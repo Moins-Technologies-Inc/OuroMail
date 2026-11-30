@@ -1288,6 +1288,105 @@ pub fn refresh(oauth: &OAuth, refresh_token: &str) -> Result<Tokens, NetError> {
     refresh_for(oauth, refresh_token, Resource::Mail)
 }
 
+/// Outcome of renewing a refresh token for Outlook on the web roaming signatures
+/// ([`refresh_outlook_signatures`]).
+///
+/// [`std::fmt::Debug`] never prints access or refresh tokens, addresses, or server prose.
+#[derive(Clone, PartialEq, Eq)]
+pub enum OutlookSignatureAuth {
+    /// Access token (and any rotated refresh token) for `https://outlook.office.com` is ready.
+    Ready(Tokens),
+    /// The Microsoft sign-in is still valid, but does not cover Outlook roaming signatures yet.
+    ///
+    /// When Microsoft answered `Resource::Mail` with a bare `invalid_grant` and the fallback
+    /// liveness probe against the account's primary mail resource (`Resource::GraphMail`)
+    /// succeeded, `rotated` carries those returned [`Tokens`] so the caller persists any rotated
+    /// refresh token rather than burning single-use tokens.
+    ConsentNeeded {
+        /// Tokens returned by the primary-mail liveness probe, when one was performed and succeeded.
+        rotated: Option<Tokens>,
+    },
+}
+
+impl std::fmt::Debug for OutlookSignatureAuth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            OutlookSignatureAuth::Ready(_) => f.debug_tuple("Ready").field(&"<redacted>").finish(),
+            OutlookSignatureAuth::ConsentNeeded { rotated } => f.debug_struct("ConsentNeeded").field("has_rotated", &rotated.is_some()).finish(),
+        }
+    }
+}
+
+/// Strip server-supplied `error_description` prose (which can contain a UPN/email) from OAuth
+/// token errors returned by [`refresh_outlook_signatures_at`], preserving the typed error class.
+fn redact_outlook_signatures_error(err: NetError) -> NetError {
+    match err {
+        NetError::Proto(ProtoError::Auth(_)) => NetError::Proto(ProtoError::Auth(STALE.into())),
+        NetError::Proto(ProtoError::Rejected(_)) => NetError::Proto(ProtoError::Rejected("the sign-in server is temporarily unavailable".into())),
+        NetError::ConsentNeeded(_) => NetError::ConsentNeeded("the sign-in doesn't cover the requested Microsoft permission".into()),
+        other => other,
+    }
+}
+
+/// Trade a refresh token for an Outlook (`https://outlook.office.com`) access token for reading
+/// Outlook on the web roaming signatures ([`crate::outlook_signatures`]), distinguishing missing
+/// consent ([`OutlookSignatureAuth::ConsentNeeded`]) from a revoked or expired refresh token
+/// (`ProtoError::Auth`) so a consent refusal never wipes a `GraphMail` sign-in.
+///
+/// Uses [`Resource::Mail`] (`https://outlook.office.com/IMAP.AccessAsUser.All ...`, which yields
+/// `aud = https://outlook.office.com`). `mail` names how the account's primary mail is fetched
+/// ([`Resource::GraphMail`] or [`Resource::Mail`]): when Microsoft answers with a bare
+/// `invalid_grant` for `Resource::Mail` on a `GraphMail` account, the same refresh token is
+/// probed against `mail`. If that probe succeeds, [`OutlookSignatureAuth::ConsentNeeded`] returns
+/// the probe's [`Tokens`] in `rotated` so the caller persists any rotated refresh token rather
+/// than burning single-use tokens.
+pub fn refresh_outlook_signatures(oauth: &OAuth, refresh_token: &str, mail: Resource) -> Result<OutlookSignatureAuth, NetError> {
+    let endpoints = Endpoints::for_resource(oauth, Resource::Mail);
+    refresh_outlook_signatures_at(&endpoints, (&Endpoints::for_resource(oauth, mail), mail), oauth, refresh_token)
+}
+
+/// [`refresh_outlook_signatures`] at explicit endpoints (for loopback stand-in tests).
+pub fn refresh_outlook_signatures_at(
+    endpoints: &Endpoints,
+    mail: (&Endpoints, Resource),
+    oauth: &OAuth,
+    refresh_token: &str,
+) -> Result<OutlookSignatureAuth, NetError> {
+    if oauth.provider != OAuthProvider::Microsoft {
+        return Err(NetError::Config("Outlook roaming signatures are available for Microsoft accounts only".into()));
+    }
+    let client_id = client_id(oauth)?;
+    tenant(oauth)?;
+    let token_endpoint = Url::parse(&endpoints.token)?;
+    if refresh_token.is_empty() || !usable(refresh_token) {
+        return Err(NetError::Proto(ProtoError::Auth("there is no earlier sign-in to renew".into())));
+    }
+    let fields = [("grant_type", "refresh_token"), ("client_id", client_id), ("refresh_token", refresh_token), ("scope", MICROSOFT_SCOPE)];
+    match trade(&token_endpoint, &fields, refresh_token, &[refresh_token]) {
+        Ok(tokens) => Ok(OutlookSignatureAuth::Ready(tokens)),
+        Err(refused) => match (refused.about, refused.policy, refused.error) {
+            (about @ (About::Consent | About::Scope), policy, NetError::Proto(ProtoError::Auth(_)))
+            | (about, policy @ (Policy::Approval | Policy::Account), NetError::Proto(ProtoError::Auth(_))) => {
+                log::debug!("Outlook roaming signatures token refused for consent/policy (about={about:?}, policy={policy:?})");
+                Ok(OutlookSignatureAuth::ConsentNeeded { rotated: None })
+            }
+            (about, policy, error) if error.is_refused_sign_in() && mail.1 != Resource::Mail => {
+                match refresh_for_at(mail.0, oauth, refresh_token, mail.1) {
+                    Ok(tokens) => Ok(OutlookSignatureAuth::ConsentNeeded { rotated: Some(tokens) }),
+                    Err(probe) if probe.is_refused_sign_in() => Err(redact_outlook_signatures_error(error)),
+                    Err(probe) => {
+                        log::debug!(
+                            "primary mail liveness probe failed transiently during Outlook roaming signatures check (about={about:?}, policy={policy:?})"
+                        );
+                        Err(redact_outlook_signatures_error(probe))
+                    }
+                }
+            }
+            (_, _, error) => Err(redact_outlook_signatures_error(error)),
+        },
+    }
+}
+
 /// [`refresh`] for the tokens of `resource`: the same refresh token gets an access token for the
 /// mail servers or one for Microsoft Graph, whichever is asked for.
 ///
@@ -2182,6 +2281,8 @@ mod directory_tests;
 mod google_tests;
 #[cfg(test)]
 mod one_page_tests;
+#[cfg(test)]
+mod outlook_signatures_tests;
 #[cfg(test)]
 mod permission_tests;
 #[cfg(test)]
