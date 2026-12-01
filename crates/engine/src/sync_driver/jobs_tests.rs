@@ -26,7 +26,8 @@ fn nothing_at_work_blocks_nothing() {
 fn every_kind_is_listed_once() {
     let mut seen = std::collections::HashSet::new();
     assert!(JobKind::ALL.iter().all(|k| seen.insert(*k)));
-    assert_eq!(JobKind::ALL.len(), 16);
+    assert_eq!(JobKind::ALL.len(), 17);
+    assert!(JobKind::ALL.contains(&JobKind::OutlookSignatures));
 }
 
 #[test]

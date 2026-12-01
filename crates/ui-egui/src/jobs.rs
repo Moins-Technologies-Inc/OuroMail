@@ -84,6 +84,8 @@ impl MailApp {
             JobKind::SignIn => self.signing_in.is_some(),
             JobKind::AccountSetup => matches!(self.dialog, Some(Dialog::Form(Form::Account(..)))),
             JobKind::AdminConsent => self.admin_consent_busy(),
+            // Wired when the host job runner lands (Part 4).
+            JobKind::OutlookSignatures => false,
         }
     }
 
@@ -121,6 +123,8 @@ impl MailApp {
                     other => self.dialog = other,
                 },
                 JobKind::AdminConsent => self.forget_admin_consent(),
+                // Wired when the host job runner lands (Part 4).
+                JobKind::OutlookSignatures => {}
             }
         }
         // What came of unsubscribing (#1207) is the old mailbox's: its message ids may name

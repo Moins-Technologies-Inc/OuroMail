@@ -292,6 +292,10 @@ fn row(kind: JobKind, way: Way) {
         JobKind::AdminConsent => {
             assert_eq!(app.run("ui.adminConsent", json!({"account": ids.microsoft})).unwrap()["pending"], "adminConsent");
         }
+        JobKind::OutlookSignatures => {
+            assert!(!app.job_running(JobKind::OutlookSignatures));
+            return;
+        }
     }
     assert!(app.job_running(kind), "{kind:?}: the job is under way");
     // B takes A's place.
@@ -404,6 +408,7 @@ fn row(kind: JobKind, way: Way) {
         }
         // (What the dialog asked of the host goes with it: there is no answer left to let in.)
         JobKind::AccountSetup => {}
+        JobKind::OutlookSignatures => {}
         JobKind::AdminConsent => {
             let (_, tx) = take(&hosts.admin_consent);
             let _ = tx.send(AdminConsentAnswer::Approved);
@@ -468,6 +473,8 @@ fn ways(kind: JobKind) -> &'static [Way] {
         | JobKind::AdminConsent => &[Way::Poll, Way::Frame],
         // The dialog's answers are taken in by the dialog, in a frame.
         JobKind::AccountSetup => &[Way::Frame],
+        // Host job runner and live replacement coverage land in Part 4.
+        JobKind::OutlookSignatures => &[Way::Frame],
     }
 }
 
@@ -509,6 +516,7 @@ rows! {
     a_sign_in_answer_for_a_replaced_mailbox_is_let_go => SignIn,
     the_add_account_dialog_goes_with_a_replaced_mailbox => AccountSetup,
     an_approval_answer_for_a_replaced_mailbox_is_let_go => AdminConsent,
+    an_outlook_signatures_job_placeholder => OutlookSignatures,
 }
 
 // ---- sending (AU3-26) ----

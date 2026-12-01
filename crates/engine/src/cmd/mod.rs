@@ -131,6 +131,11 @@ mod offline_tests;
 mod open_conversation_tests;
 #[cfg(test)]
 mod opened_file_tests;
+pub mod outlook_signature;
+#[cfg(test)]
+mod outlook_signature_edge_tests;
+#[cfg(test)]
+mod outlook_signature_tests;
 pub mod people;
 pub mod people_merge;
 pub mod picture;
