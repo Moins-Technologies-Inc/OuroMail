@@ -658,3 +658,109 @@ fn redacted_debug_never_leaks_tokens_bodies_or_stranger_email() {
         assert!(!res_dbg.contains(secret), "result Debug leaked {secret}: {res_dbg}");
     }
 }
+
+#[test]
+fn s04_empty_rotated_refresh_falls_back_to_job_refresh_on_401_retry() {
+    let seen_refresh: Arc<Mutex<Vec<String>>> = Arc::default();
+    let seen_clone = seen_refresh.clone();
+    let list_calls = AtomicUsize::new(0);
+    let out = run_with_client(
+        job_for(eligible_account()),
+        &|_, refresh| {
+            let n = {
+                let mut guard = seen_clone.lock().unwrap();
+                guard.push(refresh.to_string());
+                guard.len()
+            };
+            if n == 1 {
+                Ok(OutlookSignatureAuth::Ready(tokens(TOKEN, "", OWNER)))
+            } else {
+                Ok(OutlookSignatureAuth::Ready(tokens(TOKEN_2, "rt-3", OWNER)))
+            }
+        },
+        &|_, _| {
+            if list_calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                Err(OutlookSignatureError::Unauthorized)
+            } else {
+                Ok(mailcraft_net::outlook_signatures::RoamingSignatureList::default())
+            }
+        },
+        &|_, _, _| panic!("empty list fetches no items"),
+    );
+    assert_eq!(out.outcome, OutlookSignaturesOutcome::Fetched(FetchedOutlookSignatures::default()));
+    assert_eq!(*seen_refresh.lock().unwrap(), vec!["rt-1".to_string(), "rt-1".to_string()]);
+    assert_eq!(out.tokens.as_ref().map(|t| t.refresh.as_str()), Some("rt-3"));
+}
+
+#[test]
+fn s05_cancel_after_401_retry_renew_stops_before_second_get() {
+    let job = job_for(eligible_account());
+    let cancel = job.cancel.clone();
+    let renew_calls = AtomicUsize::new(0);
+    let list_calls = AtomicUsize::new(0);
+    let out = run_with_client(
+        job,
+        &|_, _| {
+            let n = renew_calls.fetch_add(1, Ordering::SeqCst);
+            if n == 0 {
+                Ok(OutlookSignatureAuth::Ready(tokens(TOKEN, "rt-2", OWNER)))
+            } else {
+                cancel.store(true, Ordering::Release);
+                Ok(OutlookSignatureAuth::Ready(tokens(TOKEN_2, "rt-3", OWNER)))
+            }
+        },
+        &|_, _| {
+            list_calls.fetch_add(1, Ordering::SeqCst);
+            Err(OutlookSignatureError::Unauthorized)
+        },
+        &|_, _, _| panic!("cancelled before fetch"),
+    );
+    assert_eq!(out.outcome, OutlookSignaturesOutcome::Cancelled);
+    assert_eq!(renew_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(list_calls.load(Ordering::SeqCst), 1);
+    assert_eq!(out.tokens.as_ref().map(|t| t.refresh.as_str()), Some("rt-3"));
+}
+
+#[test]
+fn s06_fetch_loop_caps_at_max_signatures() {
+    let fetch_calls = AtomicUsize::new(0);
+    let cap = mailcraft_net::outlook_signatures::MAX_SIGNATURES;
+    let names: Vec<String> = (0..(cap + 5)).map(|i| format!("Sig {i}")).collect();
+    let out = run_with_client(
+        job_for(eligible_account()),
+        &|_, _| Ok(OutlookSignatureAuth::Ready(tokens(TOKEN, "rt-2", OWNER))),
+        &|_, _| Ok(mailcraft_net::outlook_signatures::RoamingSignatureList { names: names.clone(), new_default: None, reply_default: None }),
+        &|_, _, name| {
+            fetch_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(mailcraft_net::outlook_signatures::RoamingSignatureBody { name: name.to_string(), html: Some("<p>Hi</p>".into()), text: None })
+        },
+    );
+    assert_eq!(fetch_calls.load(Ordering::SeqCst), cap);
+    match out.outcome {
+        OutlookSignaturesOutcome::Fetched(f) => assert_eq!(f.signatures.len(), cap),
+        other => panic!("expected Fetched, got {other:?}"),
+    }
+}
+
+#[test]
+fn s07_run_with_client_rejects_personal_job_oauth() {
+    let mut job = job_for(eligible_account());
+    job.oauth.directory = Directory::Personal;
+    let renew_calls = AtomicUsize::new(0);
+    let list_calls = AtomicUsize::new(0);
+    let out = run_with_client(
+        job,
+        &|_, _| {
+            renew_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(OutlookSignatureAuth::Ready(tokens(TOKEN, "rt-2", OWNER)))
+        },
+        &|_, _| {
+            list_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(mailcraft_net::outlook_signatures::RoamingSignatureList::default())
+        },
+        &|_, _, _| panic!("ineligible must not fetch"),
+    );
+    assert_eq!(out.outcome, OutlookSignaturesOutcome::Ineligible);
+    assert_eq!(renew_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(list_calls.load(Ordering::SeqCst), 0);
+}

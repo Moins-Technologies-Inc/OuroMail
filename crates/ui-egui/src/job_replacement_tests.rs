@@ -34,6 +34,7 @@ use crate::category_sync::{CategoriesJob, CategoriesResult};
 use crate::ews_mail::EwsJob;
 use crate::jmap_mail::JmapJob;
 use crate::jobs::JobKind;
+use crate::outlook_signature_import::{FetchJob as OutlookSigJob, FetchResult as OutlookSigResult};
 use crate::rule_sync::{RulesJob, RulesResult};
 use crate::task_sync::{TasksJob, TasksResult};
 use crate::{
@@ -64,6 +65,7 @@ struct Hosts {
     check: Kept<CalendarCheckRequest, CalendarCheckResult>,
     sign_in: Kept<SignInRequest, Result<Tokens, String>>,
     admin_consent: Kept<AdminConsentRequest, AdminConsentAnswer>,
+    outlook_signatures: Kept<OutlookSigJob, OutlookSigResult>,
 }
 
 fn take<R, A>(kept: &Kept<R, A>) -> (R, mpsc::Sender<A>) {
@@ -178,6 +180,7 @@ fn hosted(mailbox: Mailbox) -> (MailApp, Hosts, Store) {
     keep!(app.services.check_calendar, hosts.check);
     keep!(app.services.sign_in, hosts.sign_in);
     keep!(app.services.admin_consent, hosts.admin_consent);
+    keep!(app.services.outlook_signatures, hosts.outlook_signatures);
     (app, hosts, store)
 }
 
@@ -292,10 +295,7 @@ fn row(kind: JobKind, way: Way) {
         JobKind::AdminConsent => {
             assert_eq!(app.run("ui.adminConsent", json!({"account": ids.microsoft})).unwrap()["pending"], "adminConsent");
         }
-        JobKind::OutlookSignatures => {
-            assert!(!app.job_running(JobKind::OutlookSignatures));
-            return;
-        }
+        JobKind::OutlookSignatures => assert!(app.start_outlook_signatures_fetch(ids.microsoft)),
     }
     assert!(app.job_running(kind), "{kind:?}: the job is under way");
     // B takes A's place.
@@ -408,7 +408,15 @@ fn row(kind: JobKind, way: Way) {
         }
         // (What the dialog asked of the host goes with it: there is no answer left to let in.)
         JobKind::AccountSetup => {}
-        JobKind::OutlookSignatures => {}
+        JobKind::OutlookSignatures => {
+            let (job, tx) = take(&hosts.outlook_signatures);
+            let _ = tx.send(OutlookSigResult {
+                account: job.account.id,
+                tokens: Some(stale),
+                outcome: mailcraft_host::outlook_signatures::OutlookSignaturesOutcome::Fetched(Default::default()),
+            });
+            app.poll_outlook_signatures();
+        }
         JobKind::AdminConsent => {
             let (_, tx) = take(&hosts.admin_consent);
             let _ = tx.send(AdminConsentAnswer::Approved);
@@ -473,8 +481,7 @@ fn ways(kind: JobKind) -> &'static [Way] {
         | JobKind::AdminConsent => &[Way::Poll, Way::Frame],
         // The dialog's answers are taken in by the dialog, in a frame.
         JobKind::AccountSetup => &[Way::Frame],
-        // Host job runner and live replacement coverage land in Part 4.
-        JobKind::OutlookSignatures => &[Way::Frame],
+        JobKind::OutlookSignatures => &[Way::Poll, Way::Frame],
     }
 }
 
@@ -516,7 +523,7 @@ rows! {
     a_sign_in_answer_for_a_replaced_mailbox_is_let_go => SignIn,
     the_add_account_dialog_goes_with_a_replaced_mailbox => AccountSetup,
     an_approval_answer_for_a_replaced_mailbox_is_let_go => AdminConsent,
-    an_outlook_signatures_job_placeholder => OutlookSignatures,
+    an_outlook_signatures_answer_for_a_replaced_mailbox_is_let_go => OutlookSignatures,
 }
 
 // ---- sending (AU3-26) ----

@@ -172,8 +172,8 @@ impl OutlookSignaturesJobs {
             self.forget();
             return None;
         };
-        if !same_sign_in_identity(&running.ran_for, live) {
-            log::info!("outlook_signatures: the account's sign-in identity changed while the job ran; let go of");
+        if !same_sign_in_identity(&running.ran_for, live) || !is_eligible(live) {
+            log::info!("outlook_signatures: the account's sign-in identity or eligibility changed while the job ran; let go of");
             self.forget();
             return None;
         }

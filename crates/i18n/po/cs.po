@@ -632,6 +632,12 @@ msgstr "Část tohoto klíče je RSA (třeba podklíč pro šifrování), který
 msgid "A picture couldn't be downloaded."
 msgstr "Obrázek se nepodařilo stáhnout."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A picture in one of the Outlook signatures exceeds the 256 KB per-picture limit."
+msgstr "Obrázek v jednom z podpisů Outlook překračuje limit 256 KB na obrázek."
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/reading/remote.rs
 #, fuzzy
@@ -727,6 +733,18 @@ msgstr "Sdílená poštovní schránka, čtená s přihlášením účtu {accoun
 #, fuzzy
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr "Krátká poznámka s odkazem na tu stránku, kterou vložíte do pošty nebo chatu. MailCraft sám nic neodesílá."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A signature has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "Podpis má v editoru neuložené změny. Uložte nebo zahoďte úpravy, nebo zvolte Ponechat oba či Přeskočit, a zkuste to znovu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "A signature with this name already exists:"
+msgstr "Podpis s tímto názvem již existuje:"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -872,6 +890,12 @@ msgstr "Název účtu"
 #, fuzzy
 msgid "Account's signature"
 msgstr "Podpis účtu"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Account:"
+msgstr "Účet:"
 
 #. android, interface, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
@@ -1486,6 +1510,12 @@ msgstr "Server Exchange, nebo IMAP?"
 #, fuzzy
 msgid "An OpenPGP secret key, protected by a passphrase"
 msgstr "Tajný klíč OpenPGP chráněný heslem"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "An Outlook signature was too large to import."
+msgstr "Podpis Outlook byl příliš velký na import."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -2816,7 +2846,7 @@ msgid "Can't sign"
 msgstr "Nelze podepsat"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "Zrušit"
@@ -3638,7 +3668,7 @@ msgid "Clipboard"
 msgstr "Schránka"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Zavřít"
@@ -3877,6 +3907,12 @@ msgstr "Připojit k Microsoftu (pošta, kalendář a kontakty)"
 msgid "Connect to show your category colours and working hours"
 msgstr "Připojte se, aby se zobrazily barvy kategorií a pracovní doba"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Connecting to Outlook timed out while reading signatures. Try again."
+msgstr "Vypršel časový limit připojení k Outlooku při čtení podpisů. Zkuste to znovu."
+
 #. what a command says
 #: crates/model/src/sync/progress.rs
 #, fuzzy
@@ -3923,7 +3959,7 @@ msgid "Contacts don't go to Deleted Items."
 msgstr "Kontakty se nepřesouvají do Odstraněné pošty."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/server_sync.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Continue"
 msgstr "Pokračovat"
@@ -4089,10 +4125,28 @@ msgid "Copy to Folder"
 msgstr "Kopírovat do složky"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not connect to Outlook to read signatures. Check your network connection and try again."
+msgstr "Nepodařilo se připojit k Outlooku pro načtení podpisů. Zkontrolujte síťové připojení a zkuste to znovu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not import the selected Outlook signatures."
+msgstr "Vybrané podpisy Outlook se nepodařilo importovat."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Could not open Google sign-in"
 msgstr "Přihlášení přes Google nešlo otevřít"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not set {name} as a default signature because it was not imported."
+msgstr "{name} nelze nastavit jako výchozí podpis, protože nebyl importován."
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -4939,7 +4993,7 @@ msgid "Discard changes"
 msgstr "Zahodit změny"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
 #, fuzzy
 msgid "Dismiss"
 msgstr "Zavřít"
@@ -7079,7 +7133,7 @@ msgid "Group {n} of {total}"
 msgstr "Skupina {n} z {total}"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "HTML"
 msgstr "HTML"
@@ -7445,7 +7499,7 @@ msgid "Illustrations"
 msgstr "Ilustrace"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Import"
 msgstr "Importovat"
@@ -7541,6 +7595,18 @@ msgid "Import an OpenPGP key (.asc)…"
 msgstr "Importovat klíč OpenPGP (.asc)…"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import from Outlook (experimental)…"
+msgstr "Importovat z Outlooku (experimentální)…"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import signatures from Outlook (experimental)"
+msgstr "Importovat podpisy z Outlooku (experimentální)"
+
+#. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import the appointments and tasks in {name} into your calendar?"
@@ -7616,6 +7682,15 @@ msgid "Imported the signature {name}"
 msgstr "Podpis {name} byl importován"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "Imported {n} signature from Outlook."
+msgid_plural "Imported {n} signatures from Outlook."
+msgstr[0] "Importován {n} podpis z Outlooku."
+msgstr[1] "Importovány {n} podpisy z Outlooku."
+msgstr[2] "Importováno {n} podpisů z Outlooku."
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Imported {what}"
@@ -7676,10 +7751,28 @@ msgid "Imported: the system keeps it, and it is listed with your certificates."
 msgstr "Importováno: uchovává ho systém a je uveden mezi vašimi certifikáty."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing Outlook signatures can only be started directly by you."
+msgstr "Import podpisů z Outlooku můžete spustit pouze přímo vy."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "Importing a .pst file isn't supported in the browser yet."
 msgstr "Import souboru .pst v prohlížeči zatím není podporován."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook is not available in this build."
+msgstr "Import podpisů z Outlooku není v tomto sestavení dostupný."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook was cancelled."
+msgstr "Import podpisů z Outlooku byl zrušen."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -8301,6 +8394,12 @@ msgstr "Udržovat zde aktuální kalendář z webu: jeho adresa končí na .ics 
 #, fuzzy
 msgid "Keep account"
 msgstr "Ponechat účet"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Keep both (rename)"
+msgstr "Ponechat oba (přejmenovat)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
@@ -9730,6 +9829,18 @@ msgid "Microsoft only lets a registered application show its sign-in page, and t
 msgstr "Microsoft dovoluje zobrazit svou přihlašovací stránku jen registrované aplikaci a toto sestavení MailCraftu zatím vlastní registraci nemá."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft refused your sign-in for this account. Sign in again from Send / Receive, then try importing signatures again."
+msgstr "Microsoft odmítl vaše přihlášení k tomuto účtu. Přihlaste se znovu v Odeslat / Přijmout a zkuste import znovu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft returned a sign-in for a different account. Nothing was imported. Sign in again with the selected account."
+msgstr "Microsoft vrátil přihlášení pro jiný účet. Nic nebylo importováno. Přihlaste se znovu vybraným účtem."
+
+#. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "Microsoft won't open this shared mailbox for you: Send/Receive tries again"
@@ -10460,6 +10571,12 @@ msgstr "Nová pošta"
 msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
 msgstr "Nová pošta, kterou Gmail zařadí do kategorií Sociální sítě, Reklamy, Aktualizace nebo Fóra, přichází bez upozornění."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "New mail default"
+msgstr "Výchozí pro nové zprávy"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt
 #, fuzzy
@@ -10607,6 +10724,12 @@ msgstr "Bez data"
 #, fuzzy
 msgid "No Microsoft account is kept in step by IMAP"
 msgstr "Žádný účet Microsoft se nesynchronizuje přes IMAP"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "No Outlook signatures found for this account."
+msgstr "Pro tento účet nebyly nalezeny žádné podpisy Outlook."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -10991,6 +11114,12 @@ msgstr "Na obvyklých místech pro tuto adresu neodpověděl žádný server. Zk
 #, fuzzy
 msgid "No sign-in with Microsoft is under way"
 msgstr "Neprobíhá žádné přihlašování přes Microsoft"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "No signatures were imported from Outlook."
+msgstr "Z Outlooku nebyly importovány žádné podpisy."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -11698,6 +11827,138 @@ msgid "One of a series: {rule}"
 msgstr "Součást řady: {rule}"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a malformed inline image."
+msgstr "Jeden z podpisů Outlook obsahuje poškozený vložený obrázek."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a non-base64 inline image that is not supported."
+msgstr "Jeden z podpisů Outlook obsahuje vložený obrázek bez kódování base64, který není podporován."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a template picture that cannot be kept safely."
+msgstr "Jeden z podpisů Outlook obsahuje obrázek šablony, který nelze bezpečně zachovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unclosed HTML tag and could not be imported."
+msgstr "Jeden z podpisů Outlook obsahuje neuzavřenou značku HTML a nelze jej importovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unsupported picture format (only PNG, JPEG, GIF, and WebP are supported)."
+msgstr "Jeden z podpisů Outlook obsahuje nepodporovaný formát obrázku (podporovány jsou pouze PNG, JPEG, GIF a WebP)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains invalid base64 image data."
+msgstr "Jeden z podpisů Outlook obsahuje neplatná obrazová data base64."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains malformed HTML image markup."
+msgstr "Jeden z podpisů Outlook obsahuje poškozený HTML kód obrázku."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains too many inline pictures."
+msgstr "Jeden z podpisů Outlook obsahuje příliš mnoho vložených obrázků."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures could not be stored in this mailbox."
+msgstr "Jeden z podpisů Outlook nelze uložit do této poštovní schránky."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the 64 KB HTML limit."
+msgstr "Jeden z podpisů Outlook překračuje limit 64 KB pro HTML."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the plain-text size limit."
+msgstr "Jeden z podpisů Outlook překračuje limit velikosti prostého textu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has HTML that is too large to inspect."
+msgstr "Jeden z podpisů Outlook má kód HTML příliš velký pro kontrolu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an HTML element with too many attributes."
+msgstr "Jeden z podpisů Outlook obsahuje prvek HTML s příliš mnoha atributy."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an invalid name and could not be imported."
+msgstr "Jeden z podpisů Outlook má neplatný název a nelze jej importovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures is too large to import."
+msgstr "Jeden z podpisů Outlook je příliš velký na import."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture address that cannot be imported."
+msgstr "Jeden z podpisů Outlook odkazuje na adresu obrázku, kterou nelze importovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture that cannot be sent in email."
+msgstr "Jeden z podpisů Outlook odkazuje na obrázek, který nelze odeslat e-mailem."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references too many embedded pictures."
+msgstr "Jeden z podpisů Outlook odkazuje na příliš mnoho vložených obrázků."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported HTML base address and could not be imported."
+msgstr "Jeden z podpisů Outlook používá nepodporovanou základní adresu HTML a nelze jej importovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported signature format."
+msgstr "Jeden z podpisů Outlook používá nepodporovaný formát podpisu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the listed Outlook signatures could not be found. Try again."
+msgstr "Jeden ze zobrazených podpisů Outlook nebyl nalezen. Zkuste to znovu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the selected Outlook signatures has no HTML or plain-text content."
+msgstr "Jeden z vybraných podpisů Outlook neobsahuje žádný HTML ani prostý text."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "One that is there already (the same title at the same time) is not made a second time: the copy on this computer goes."
@@ -12330,6 +12591,36 @@ msgstr "Pošta k odeslání"
 msgid "Outgoing mail (SMTP)"
 msgstr "Odchozí pošta (SMTP)"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in a moment."
+msgstr "Outlook je momentálně zaneprázdněn. Zkuste to za chvíli znovu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in {seconds} seconds."
+msgstr "Outlook je momentálně zaneprázdněn. Zkuste to znovu za {seconds} s."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook refused access to roaming signatures for this account. Your organisation may block roaming signature access."
+msgstr "Outlook odmítl přístup k cestovním podpisům pro tento účet. Vaše organizace může tento přístup blokovat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook returned an unexpected response while reading signatures."
+msgstr "Outlook vrátil při čtení podpisů neočekávanou odpověď."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook roaming signatures are not available for this account right now."
+msgstr "Cestovní podpisy Outlook nejsou pro tento účet momentálně dostupné."
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -12732,6 +13023,12 @@ msgstr ""
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Plain Text"
+msgstr "Prostý text"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Plain text"
 msgstr "Prostý text"
 
 #. interface
@@ -13160,6 +13457,18 @@ msgstr "Podokno čtení vpravo"
 #, fuzzy
 msgid "Reading shared mailboxes needs your permission: use Send/Receive"
 msgstr "Čtení sdílených poštovních schránek vyžaduje vaše oprávnění: použijte Odeslat/přijmout"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Reading signatures from Outlook stopped unexpectedly. Try again."
+msgstr "Čtení podpisů z Outlooku bylo neočekávaně zastaveno. Zkuste to znovu."
+
+#. interface
+#: crates/ui-egui/src/jobs.rs
+#, fuzzy
+msgid "Reading signatures from Outlook…"
+msgstr "Čtení podpisů z Outlooku…"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -13708,7 +14017,7 @@ msgid "Repeats"
 msgstr "Opakování"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Replace"
 msgstr "Nahradit"
@@ -13800,6 +14109,12 @@ msgstr "Odpovídat lidem mimo mou organizaci"
 #, fuzzy
 msgid "Reply with Meeting"
 msgstr "Odpovědět schůzkou"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Reply/forward default"
+msgstr "Výchozí pro odpovědi/přeposlání"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -13923,8 +14238,8 @@ msgstr "Restartovat a aktualizovat musí kliknout vlastník."
 msgid "Restore attachment preview warnings"
 msgstr "Obnovit upozornění před zobrazením náhledu příloh"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/outlook_signature_panel.rs
 #, fuzzy
 msgid "Retry"
 msgstr "Zkusit znovu"
@@ -13974,6 +14289,12 @@ msgstr "Obrátit pořadí"
 #, fuzzy
 msgid "Review"
 msgstr "Revize"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Review Outlook signatures"
+msgstr "Zkontrolovat podpisy Outlook"
 
 #. interface
 #: crates/ui-egui/src/ews_setup.rs
@@ -15941,6 +16262,12 @@ msgid "Sign in to Microsoft again to get the mail of {account}: press Send/Recei
 msgstr "Chcete-li dostávat poštu účtu {account}, znovu se přihlaste k Microsoftu: stiskněte Odeslat/přijmout"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Sign in to this Microsoft account first from Send / Receive, then try importing signatures again."
+msgstr "Nejprve se k tomuto účtu Microsoft přihlaste v Odeslat / Přijmout a poté zkuste podpisy importovat znovu."
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Sign in to your account"
@@ -16011,6 +16338,12 @@ msgstr "Podpisy"
 #, fuzzy
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
 msgstr "Podpisy se uchovávají v tomto počítači. Nelze je synchronizovat s Outlookem: na jiném zařízení je nastavte tam, nebo jeden vložte z Outlooku na webu (Nastavení › Podpisy)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Signatures were read from Outlook."
+msgstr "Podpisy byly načteny z Outlooku."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -16133,7 +16466,7 @@ msgid "Size relative to the window"
 msgstr "Velikost vzhledem k oknu"
 
 #. command label, interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/sync_panel.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Skip"
 msgstr "Přeskočit"
@@ -17224,6 +17557,12 @@ msgstr "Platnost digitálního podpisu vypršela."
 msgid "The Entire Series"
 msgstr "Celou řadu"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The Outlook signature import request was invalid."
+msgstr "Požadavek na import podpisů Outlook byl neplatný."
+
 #. what a command says
 #: crates/mobile/src/sync_api.rs
 #, fuzzy
@@ -17605,6 +17944,12 @@ msgstr "Certifikát, který ukazuje server {host}, není ten, kterému jste pro 
 #, fuzzy
 msgid "The certificate wasn't issued by a certification authority this computer trusts."
 msgstr "Certifikát nevydala certifikační autorita, které tento počítač důvěřuje."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The chosen default signature was not found in the imported signatures."
+msgstr "Zvolený výchozí podpis nebyl mezi importovanými podpisy nalezen."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -18234,6 +18579,12 @@ msgid "The picture was too big, so it was made smaller ({w} px wide)."
 msgstr "Obrázek byl příliš velký, takže byl zmenšen (šířka {w} px)."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The pictures in one of the Outlook signatures exceed the 512 KB total picture limit."
+msgstr "Obrázky v jednom z podpisů Outlook překračují celkový limit 512 KB."
+
+#. interface
 #: crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "The pictures would be larger than a signature's pictures may be together (512 KB)."
@@ -18352,6 +18703,18 @@ msgstr "Hledání vašeho serveru Exchange žádá začít znovu s adresou v jin
 #, fuzzy
 msgid "The search for your Exchange server was sent on to {host}, which isn't in your address's own domain."
 msgstr "Hledání vašeho serveru Exchange bylo předáno na {host}, který není ve vlastní doméně vaší adresy."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected Microsoft account is no longer in this mailbox."
+msgstr "Vybraný účet Microsoft již v této schránce není."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected account is not eligible for Outlook roaming signature import."
+msgstr "Vybraný účet nemá nárok na import cestovních podpisů Outlook."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -18761,6 +19124,12 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Podpis se pak odešle jako zde zobrazený jednodušší text, ne tak, jak byl navržen"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The signature {name} has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "Podpis {name} má v editoru neuložené změny. Uložte nebo zahoďte úpravy, nebo zvolte Ponechat oba či Přeskočit, a zkuste to znovu."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -19119,6 +19488,12 @@ msgstr "Tento účet nemá přihlášení přes Microsoft"
 #, fuzzy
 msgid "This account is no longer in the mailbox."
 msgstr "Tento účet už v poštovní schránce není."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This account is not eligible for Outlook roaming signature import. Only Microsoft 365 work or school accounts are supported."
+msgstr "Tento účet nemá nárok na import cestovních podpisů Outlook. Podporovány jsou pouze pracovní nebo školní účty Microsoft 365."
 
 #. interface
 #: crates/ui-egui/src/category_sync.rs
@@ -19632,6 +20007,12 @@ msgstr "Tato konference odhlašuje odběr na vlastní stránce, na {host}. Otev�
 #, fuzzy
 msgid "This list's page isn't one that can be opened."
 msgstr "Stránku této konference nelze otevřít."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This mailbox has reached the maximum number of saved signatures."
+msgstr "Tato poštovní schránka dosáhla maximálního počtu uložených podpisů."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -20339,6 +20720,12 @@ msgstr "Dnešek se nepodařilo přečíst."
 msgid "Tomorrow"
 msgstr "Zítra"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Too many Outlook signatures were selected in one import batch."
+msgstr "V jedné dávce importu bylo vybráno příliš mnoho podpisů Outlook."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/remote.rs
 #, fuzzy
@@ -20776,6 +21163,18 @@ msgstr "Aktualizuji {account}"
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "Místo toho použít přihlášení přes Google"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's new-mail default for this account"
+msgstr "Použít výchozí podpis Outlooku pro nové zprávy tohoto účtu"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's reply/forward default for this account"
+msgstr "Použít výchozí podpis Outlooku pro odpovědi/přeposlání tohoto účtu"
 
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/shared_mailboxes.rs
@@ -21633,6 +22032,12 @@ msgid "You're working offline: type the address."
 msgstr "Pracujete offline: napište adresu."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your Microsoft sign-in does not have permission to read Outlook roaming signatures. Sign in again or ask your administrator to grant access."
+msgstr "Vaše přihlášení Microsoft nemá oprávnění číst cestovní podpisy Outlook. Přihlaste se znovu nebo požádejte správce o udělení přístupu."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"
@@ -21895,6 +22300,12 @@ msgstr "Váš vlastní klíč odeberete jen vy, v okně"
 #, fuzzy
 msgid "Your own name."
 msgstr "Vaše vlastní jméno."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your sign-in for this account changed while reading signatures from Outlook. Try again."
+msgstr "Vaše přihlášení k tomuto účtu se během čtení podpisů z Outlooku změnilo. Zkuste to znovu."
 
 #. interface
 #: crates/ui-egui/src/mail_view.rs
@@ -27212,6 +27623,24 @@ msgstr ""
 #, fuzzy
 msgid "“{subject}” wasn't found on its server, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ nebyla nalezena na serveru, takže ji nelze přeposlat jako přílohu"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Connects to Microsoft (outlook.office.com) to read roaming signatures for the selected work or school account."
+msgstr "• Připojí se ke službě Microsoft (outlook.office.com) pro načtení cestovních podpisů vybraného pracovního nebo školního účtu."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Experimental: Microsoft may change or disable this endpoint at any time."
+msgstr "• Experimentální: Microsoft může tento koncový bod kdykoli změnit nebo zakázat."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• One-way, read-only import: nothing is written back to Outlook."
+msgstr "• Jednosměrný import pouze pro čtení: do Outlooku se nic nezapisuje."
 
 #. interface
 #: crates/ui-egui/src/credits.rs

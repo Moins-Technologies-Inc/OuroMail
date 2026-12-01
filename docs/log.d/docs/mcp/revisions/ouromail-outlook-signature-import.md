@@ -1,0 +1,1 @@
+| 2026-11-30 | minor | `never`: `signature.importOutlook` (experimental Outlook roaming signature import is owner-initiated only from File › Signatures and refused to agents in both bridged and headless MCP) |

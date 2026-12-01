@@ -372,6 +372,7 @@ pub(crate) fn panel(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if r.clicked() {
         let _ = app.run("signature.import", json!({}));
     }
+    crate::outlook_signature_import::button(app, ui);
     if let Some(note) = &app.signature_import.note {
         ui.label(egui::RichText::new(note.as_str()).color(t.red));
     }

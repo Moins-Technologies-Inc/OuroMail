@@ -379,3 +379,56 @@ fn redacted_debug_on_jobs_and_answer_never_leaks_tokens_bodies_or_stranger() {
     let ans_f = jobs.poll(&s, Some("rt-1")).unwrap();
     assert!(!format!("{ans_f:?}").contains("mallory"));
 }
+
+#[test]
+fn nb_sec_1_mid_flight_edit_to_personal_drops_answer_cleanly() {
+    let (mut s, a) = session();
+    let mut jobs = OutlookSignaturesJobs::default();
+    let (tx, rx) = channel();
+    let mut cancel = None;
+    assert!(jobs.start(&s, a, oauth(), "rt-1".into(), |job| {
+        cancel = Some(job.cancel);
+        Some(rx)
+    }));
+    // Flip account directory to personal while job is in flight (refresh unchanged).
+    s.run("account.edit", &json!({"id": a, "directory": "personal"})).unwrap();
+    tx.send(OutlookSignaturesResult { account: a, tokens: Some(own_tokens("rt-2")), outcome: OutlookSignaturesOutcome::Fetched(sample_fetched()) })
+        .unwrap();
+    assert!(jobs.poll(&s, Some("rt-1")).is_none(), "NB-SEC-1: mid-flight edit to personal must drop answer");
+    assert!(!jobs.busy());
+    assert!(cancel.unwrap().load(Ordering::Acquire));
+}
+
+#[test]
+fn s09_poll_drops_answer_when_result_account_differs() {
+    let (s, a) = session();
+    let mut jobs = OutlookSignaturesJobs::default();
+    let (tx, rx) = channel();
+    assert!(jobs.start(&s, a, oauth(), "rt-1".into(), |_| Some(rx)));
+    tx.send(OutlookSignaturesResult {
+        account: a + 999,
+        tokens: Some(own_tokens("rt-2")),
+        outcome: OutlookSignaturesOutcome::Fetched(sample_fetched()),
+    })
+    .unwrap();
+    assert!(jobs.poll(&s, Some("rt-1")).is_none(), "S09: mismatched result.account must drop answer");
+    assert!(!jobs.busy());
+}
+
+#[test]
+fn s13_start_refuses_trailing_dot_consumer_domain() {
+    let (mut s, a) = session();
+    let mut acct = s.mailbox.account(a).unwrap().clone();
+    acct.id = 99;
+    acct.email = "pat@outlook.com.".into();
+    s.mailbox.accounts.push(acct);
+    let consumer_dot = 99;
+    let mut jobs = OutlookSignaturesJobs::default();
+    let mut launched = false;
+    assert!(!jobs.start(&s, consumer_dot, oauth(), "rt-1".into(), |_| {
+        launched = true;
+        Some(channel().1)
+    }));
+    assert!(!launched, "S13: trailing-dot consumer domain must not launch");
+    assert!(!jobs.busy());
+}
