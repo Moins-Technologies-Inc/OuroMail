@@ -25,6 +25,12 @@ mod job_sign_in_tests;
 pub mod jobs;
 #[cfg(test)]
 mod mail_scope_tests;
+pub mod outlook_signatures;
+pub mod outlook_signatures_job;
+#[cfg(test)]
+mod outlook_signatures_job_tests;
+#[cfg(test)]
+mod outlook_signatures_tests;
 pub mod platform;
 pub mod secrets;
 #[cfg(test)]
