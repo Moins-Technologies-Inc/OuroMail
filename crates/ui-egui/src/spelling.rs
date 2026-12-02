@@ -206,6 +206,23 @@ impl Suggestions {
 // The menu is also the way to find a spelling error with the keyboard. The next mark is selected
 // in the editor. The menu's replacements are for the currently selected word, if it is marked.
 pub(crate) fn review(ui: &mut Ui, app: &mut MailApp) {
+    if let Some(body) = crate::proof::body_of(app) {
+        match crate::proof_workflow::for_body(app, body) {
+            crate::proof_workflow::Workflow::Rich => {
+                if ui.button(tl!("Spelling & Grammar")).clicked() {
+                    let _ = app.run("review.spelling", json!({}));
+                    ui.close();
+                }
+                return;
+            }
+            crate::proof_workflow::Workflow::Unavailable => {
+                ui.label(tl!("Spelling is unavailable on this platform"));
+                return;
+            }
+            crate::proof_workflow::Workflow::Native => {}
+        }
+    }
+
     let Some(host) = app.services.spelling.as_deref() else {
         ui.label(tl!("Spelling is unavailable on this platform"));
         return;
@@ -352,3 +369,11 @@ pub(crate) fn advance_review(app: &mut MailApp, ctx: &Context, locale: Option<&s
 
 #[cfg(test)]
 mod tests;
+
+/// The native Review command: keep its incremental/IME-aware scan rather than a rich dialog.
+pub(crate) fn start_review(app: &mut MailApp) -> Result<serde_json::Value, String> {
+    let Some(ctx) = app.ctx.clone() else { return Err(tl!("Spelling is unavailable on this platform").into()) };
+    let Some(locale) = locale(app, &ctx) else { return Err(tl!("The spelling dictionary is unavailable").into()) };
+    review_next(app, &ctx, &locale);
+    Ok(json!({"pending":"spelling"}))
+}

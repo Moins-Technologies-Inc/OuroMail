@@ -385,6 +385,11 @@ fn close(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn set(s: &mut Session, v: &Value) -> CmdResult {
+    if s.agent.is_some()
+        && let Some(why) = crate::agent::setter_reading_refusal(s, "signature.set", v)
+    {
+        return Err(bad(why));
+    }
     let name = clean_name(p::req_str(v, "name")?).ok_or_else(|| bad("`name` is empty"))?;
     let body = match (v.get("body"), p::str(v, "html"), p::str(v, "text")) {
         (Some(body), _, _) => serde_json::from_value::<RichText>(body.clone()).map_err(|e| bad(format!("`body` is not rich text: {e}")))?,

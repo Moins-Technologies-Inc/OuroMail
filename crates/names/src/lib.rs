@@ -42,6 +42,20 @@
 #[cfg(test)]
 mod tests;
 
+// What draws: the allowlist an agent's words are cleaned with (`proof.change`).
+mod draws;
+pub use draws::{
+    BidiClass, Direction, MAX_MARKS, bidi_class, correction_text, direction, draws, draws_as_written, draws_as_written_with_emoji_style, is_address,
+    is_mark, max_marks, mixed_script, script_name,
+};
+
+// Look-alike letters in an agent's words, replaced toward the owner's script (`proof.change`).
+mod lookalike;
+pub use lookalike::{look_alike, look_alikes_cleaned};
+
+mod lookalike_refusal;
+pub use lookalike_refusal::{look_alike_residue, reads_as_joiner};
+
 /// Whether `c` is one of Unicode's format characters (general category Cf, Unicode 17.0): the
 /// soft hyphen, the Arabic number signs and end-of-ayah marks, the Syriac abbreviation mark, the
 /// Arabic pound and piastre marks above, the Mongolian vowel separator, zero-width marks and

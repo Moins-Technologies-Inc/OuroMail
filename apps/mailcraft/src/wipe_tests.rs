@@ -75,6 +75,31 @@ fn everything_in_the_known_folders_goes_and_nothing_outside_them() {
     assert!(report.removed >= 7);
 }
 
+/// The grammar server the owner had downloaded and installed (File › Options › Proofing) lives
+/// in `<settings>/proofing` (`services()` gives `proof_host::service` exactly that folder), so
+/// removing everything takes it too: the archive's unpacked files, its manifest, the lock and any
+/// half-finished download or staging folder.
+#[test]
+fn the_managed_grammar_servers_folder_goes_with_the_settings() {
+    let scratch = Scratch::new("proofing");
+    fill(&scratch);
+    let installed = "config/mailcraft/proofing/languagetool/6.6";
+    scratch.file(&format!("{installed}/manifest.txt"), "manifest");
+    scratch.file(&format!("{installed}/LanguageTool-6.6/languagetool-server.jar"), "jar");
+    scratch.file(&format!("{installed}/LanguageTool-6.6/org/languagetool/resource/fr/words.txt"), "words");
+    scratch.file("config/mailcraft/proofing/languagetool/.lock", "");
+    scratch.file("config/mailcraft/proofing/languagetool/.staging-7/LanguageTool-6.6/README.md", "half");
+    scratch.file("config/mailcraft/proofing/languagetool/.download-7", "half an archive");
+
+    let report = erase(&roots(&scratch), None);
+
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert!(report.left.is_empty());
+    assert!(!scratch.join("config/mailcraft/proofing").exists(), "the grammar server's folder is left behind");
+    assert!(!scratch.join("config/mailcraft").exists());
+    assert!(report.removed >= 13, "{}", report.removed);
+}
+
 #[test]
 fn a_second_run_finds_nothing_and_reports_nothing() {
     let scratch = Scratch::new("again");

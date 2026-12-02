@@ -39,6 +39,8 @@ optdepends=(
 	'libxi: input events on X11'
 	'xdg-utils: open attachments and links with the desktop opener'
 	'xdg-desktop-portal: native file dialogs and desktop integration'
+	'java-runtime>=17: local LanguageTool grammar proofreading server'
+	'hunspell: offline spell-check dictionaries (with a language pack such as hunspell-en_us)'
 )
 makedepends=(cargo git)
 options=(!debug)

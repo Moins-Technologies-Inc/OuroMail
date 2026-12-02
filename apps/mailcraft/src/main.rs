@@ -92,6 +92,34 @@ mod opened_files;
 mod opened_flow;
 mod own_keys;
 mod picture_cache;
+mod proof_helper;
+#[cfg(test)]
+mod proof_helper_tests;
+mod proof_host;
+mod proof_host_state;
+#[cfg(test)]
+mod proof_host_state_tests;
+#[cfg(test)]
+mod proof_host_tests;
+mod proof_java;
+#[cfg(test)]
+mod proof_java_tests;
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+mod proof_native;
+#[cfg(test)]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+mod proof_native_tests;
+mod proof_protocol;
+#[cfg(test)]
+mod proof_protocol_tests;
+mod proof_supervisor;
+#[cfg(test)]
+mod proof_supervisor_tests;
+#[cfg(test)]
+mod proof_wiring_tests;
+mod proofreading;
+#[cfg(test)]
+mod proofreading_tests;
 mod quit;
 #[cfg(target_os = "macos")]
 mod quit_macos;
@@ -1138,6 +1166,9 @@ fn services(
     updates: Option<&HostUpdates>,
 ) -> Services {
     let pictures_ctx = ctx.clone();
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let proof_ctx = ctx.clone();
+    let proof_server_ctx = ctx.clone();
     let unsubscribe_ctx = ctx.clone();
     let subscription_ctx = ctx.clone();
     let pictures_kept = kept_pictures.clone();
@@ -1189,6 +1220,18 @@ fn services(
         file_dialog: Some(file_dialog),
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         spelling: Some(Box::new(spelling::NativeChecker::default())),
+        // Linux and the BSDs proofread drafts and signatures with the installed dictionaries and,
+        // when the owner turns it on, a grammar server on this computer (`proof_native`).
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        proof_native: Some(proof_native::service(std::sync::Arc::new(move || proof_ctx.request_repaint()))),
+        // Construction and status reads are passive. Only an explicit Options action admits
+        // installation discovery, a download, or a private helper bound to this window's life.
+        proof_server: Some(proof_host::service(
+            mailcraft_control_key::settings_dir().filter(|_| prefs_enabled()).map(|base| base.join("proofing")),
+            std::sync::Arc::new(move || proof_server_ctx.request_repaint()),
+        )),
+        // File › Options' connection test of a grammar server, never a draft's checker.
+        proof_check: Some(proofreading::service()),
         #[cfg(windows)]
         recent_attachments: Some(Box::new(|ctx| background(ctx, "recent attachments", recent_attachments::list))),
         // Mail arrives in pieces as the run goes (what was sent, then folder by folder), through a
@@ -1598,6 +1641,16 @@ fn already_open() {
 }
 
 fn main() -> eframe::Result {
+    // The private grammar-server helper (`proof_helper`) has no mailbox, logger, settings copy or
+    // single-instance state, so it is told apart before anything else starts. Only its fixed,
+    // bounded invocation is read, and malformed helper arguments fail closed as well.
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == proof_protocol::ENTRY) {
+        let code = match proof_protocol::parse_mode(std::env::args_os().skip(1)) {
+            Some(mode) => proof_helper::run(mode),
+            None => proof_protocol::EXIT_INVOCATION,
+        };
+        std::process::exit(code);
+    }
     // First, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     logging::install_panic_hook();

@@ -228,6 +228,8 @@ fn a_gpgconf_that_fails_hangs_or_names_nothing_is_gnupg_not_working() {
 #[test]
 fn a_program_gpgconf_leaves_running_doesnt_hold_it_up() {
     use std::time::{Duration, Instant};
+    // The `sleep`s left running here must not be taken for a managed-server test's leftovers.
+    let _serial = crate::proof_supervisor_tests::serial();
     let dir = temp("lingering");
     // What gpgconf starts keeps its output open long after gpgconf has ended.
     let gpgconf = script(&dir, "sleep 30 &\necho /run/S.gpg-agent\n", Duration::from_secs(3));

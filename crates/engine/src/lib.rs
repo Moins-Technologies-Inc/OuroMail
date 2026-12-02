@@ -60,6 +60,7 @@ pub mod private_keys;
 mod private_keys_fixtures_tests;
 #[cfg(test)]
 mod private_keys_tests;
+pub mod proof;
 pub mod sample;
 pub mod send_warnings;
 pub mod sender_warnings;

@@ -319,3 +319,15 @@ mod anchors_nss_tests;
 #[cfg(test)]
 #[cfg(all(unix, not(target_os = "macos")))]
 mod anchors_tests;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod languagetool;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod languagetool_install;
+// (`cfg(test)` on its own line, so that clippy knows the helpers that unwrap are test code.)
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod languagetool_install_tests;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod languagetool_tests;

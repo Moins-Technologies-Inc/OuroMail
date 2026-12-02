@@ -722,6 +722,9 @@ pub struct Compose {
     pub body: RichBody,
     /// HTML with a plain-text part, or plain text only.
     pub format: BodyFormat,
+    /// Languages kept with this local draft, never sent as mail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_languages: Option<Vec<mailcraft_model::proof::Language>>,
     /// The original of a reply or forward in HTML, below the owner's text. A plain-text original
     /// is quoted in the body instead, as text the owner can edit.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -968,6 +971,8 @@ pub struct Prefs {
     /// mail that is sent waits in the Outbox. Off unless the owner turns it on; kept between runs.
     #[serde(skip_serializing_if = "is_false")]
     pub offline: bool,
+    /// Local spelling and grammar preferences; checking itself is session-only.
+    pub proof: mailcraft_model::proof::ProofSettings,
     /// Wait before sending (#950, `send.wait`): the seconds a message sits in the Outbox after
     /// Send, with Undo Send, before it goes. 0 is off, as it is until the owner turns it on; read
     /// through [`Prefs::undo_send`], which keeps it to what the choice offers.
@@ -1009,6 +1014,7 @@ impl Default for Prefs {
             zoom: Prefs::ZOOM_DEFAULT,
             recent_searches: Vec::new(),
             offline: false,
+            proof: mailcraft_model::proof::ProofSettings::default(),
             undo_send_secs: 0,
         }
     }
@@ -1150,6 +1156,8 @@ pub struct Session {
     /// work on it instead of the message being written ([`Session::doc`]).
     pub signature_edit: Option<SignatureEdit>,
     pub prefs: Prefs,
+    /// Cached dictionaries and the transient spelling/grammar review walk.
+    pub proof: crate::proof::Proofing,
     pub registry: Arc<Registry>,
     /// The mailbox file, once opened from or saved to one.
     pub path: Option<PathBuf>,
@@ -1403,6 +1411,7 @@ impl Session {
             compose_seq: 0,
             signature_edit: None,
             prefs: Prefs::default(),
+            proof: crate::proof::Proofing::default(),
             registry: Arc::new(crate::cmd::registry()),
             path: None,
             dirty: false,
@@ -1705,6 +1714,11 @@ impl Session {
     /// The message the reading pane shows.
     /// The text being edited and whether it is plain: a signature open in the options, else the
     /// message being written.
+    /// Identity of the current signature editor: the existing signature generation.
+    pub fn signature_id(&self) -> Option<u64> {
+        self.signature_edit.as_ref().map(|e| e.generation)
+    }
+
     pub fn doc(&self) -> Option<(&RichBody, bool)> {
         match (&self.signature_edit, &self.compose) {
             (Some(e), _) => Some((&e.body, false)),
@@ -3424,6 +3438,7 @@ impl Session {
         // The background fetch's waits and offline flag were the old mailbox's.
         self.driver.fetch.forget();
         self.openings = self.openings.wrapping_add(1);
+        self.proof.bind_opening(self.openings);
         // What the sync driver remembered is the old mailbox's: its accounts' ids may name others.
         self.driver.reset();
         // The message Undo Send waited on was the old mailbox's.

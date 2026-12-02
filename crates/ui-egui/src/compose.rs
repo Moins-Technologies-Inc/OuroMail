@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Writing a message: recipients, subject, attachments and the body, in place of the reading pane.
 
+use crate::proof::language_label;
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::ComposeMode;
+use mailcraft_model::proof::Language;
 use serde_json::json;
 
 use crate::theme::{Tokens, paint_clipped, regular};
@@ -179,6 +181,8 @@ fn recipient_field(app: &mut MailApp, ui: &mut Ui, key: &str, label: &str, text:
 /// What the window shows of the message being written besides its body (copied out of the
 /// session once a frame, so the commands it runs can change the message meanwhile).
 struct Shown {
+    id: u64,
+    languages: Vec<Language>,
     mode: ComposeMode,
     dirty: bool,
     draft: bool,
@@ -201,6 +205,8 @@ impl Shown {
     fn of(app: &MailApp) -> Option<Shown> {
         let c = app.session.compose.as_ref()?;
         Some(Shown {
+            id: c.id,
+            languages: app.session.proof_settings_for(c.id).languages,
             mode: c.mode,
             send_at: c.send_at,
             dirty: c.dirty,
@@ -234,6 +240,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
 pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keyboard: bool) {
     let t = Tokens::get(ui.ctx());
     let Some(c) = Shown::of(app) else { return };
+    let pane = ui.available_width().max(0.0);
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
 
     // In the reading pane, what this is and the actions; a window of its own has them in its
@@ -289,6 +296,10 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
         });
         let r = ui.available_rect_before_wrap();
         ui.painter().line_segment([pos2(r.min.x + 16.0, r.min.y), pos2(r.max.x - 12.0, r.min.y)], Stroke::new(1.0, t.border));
+    }
+
+    if crate::proof_workflow::for_body(app, crate::proof::Body::Message(c.id)) == crate::proof_workflow::Workflow::Rich {
+        proof_languages(app, ui, pane, c.id, &c.languages);
     }
 
     // The body takes what is left: the owner's text, and under it the original of a reply or
@@ -584,3 +595,104 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
 #[cfg(test)]
 #[path = "recipient_suggest_tests.rs"]
 mod recipient_suggest_tests;
+
+fn text_width(ui: &Ui, text: &str, font: egui::FontId) -> f32 {
+    ui.ctx().fonts_mut(|f| f.layout_no_wrap(text.to_string(), font, egui::Color32::WHITE).size().x)
+}
+const ARROW_W: f32 = 8.0;
+const ARROW_ROOM: f32 = 18.0;
+/// The languages this draft alone is proofread in, at the bottom of its composer.
+///
+/// The selector opens all four languages; each one is chosen or unchosen, so English and French
+/// are chosen together. One is always left on: unchoosing the last is refused rather than sent as
+/// an empty list. A choice writes the draft and only the draft — `compose.set` with its id, never
+/// the global `proof.set` — and starts no dictionary, no download and no server.
+///
+/// It is a panel inside the composer's own layout, drawn before the body's ScrollArea, so it stays
+/// under the scrolling body in the reading pane and in a window of its own alike. It is painted
+/// and interacted with rather than focused: drawing it, or choosing at it, asks no keyboard.
+///
+/// Its `▾` is drawn apart from the languages' names, in the room kept for it at the selector's
+/// right end: the names give way on a narrow pane, the arrow never does.
+fn proof_languages(app: &mut MailApp, ui: &mut Ui, pane: f32, id: u64, languages: &[Language]) {
+    let t = Tokens::get(ui.ctx());
+    egui::Panel::bottom(("compose_proof_languages", id)).exact_size(32.0).frame(egui::Frame::NONE.fill(t.panel)).show(ui, |ui| {
+        // What is left of the pane before the body's lines, never more than the pane shows and
+        // never more than the composer found: a ui can grow past its pane, and the selector is
+        // not to be drawn in that overhang.
+        let r = ui.available_rect_before_wrap().intersect(ui.clip_rect());
+        let r = Rect::from_min_max(r.min, pos2((r.min.x + pane).min(r.max.x), r.max.y));
+        ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, t.border));
+        // The room kept at the selector's ends gives way on a pane too narrow to keep it: the
+        // arrow's room comes first, so that `▾` is painted in whatever is left rather than past
+        // the pane, as the captions were.
+        let keep = (ARROW_ROOM + 8.0).min(r.width().max(0.0));
+        let spare = (r.width() - keep).max(0.0);
+        let left = 16.0_f32.min(spare);
+        let right = 12.0_f32.min((spare - left).max(0.0));
+        let at = Rect::from_min_max(pos2(r.min.x + left, r.min.y + 4.0), pos2(r.max.x - right, r.max.y - 4.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+            // On a narrow reading pane the selector is the control, and the caption can give
+            // way; neither the hit rectangle nor the list of all four choices may leave it.
+            if ui.available_width() >= 240.0 {
+                ui.label(egui::RichText::new(tl!("Proofing languages")).font(regular(11.5)).color(t.text_dim));
+            }
+            let names: Vec<&str> =
+                Language::ALL.iter().filter(|language| languages.contains(language)).map(|language| language_label(*language)).collect();
+            let label = names.into_iter().fold(String::new(), |previous, last| {
+                if previous.is_empty() {
+                    last.to_string()
+                } else {
+                    crate::i18n::fmt(
+                        crate::tlc!("between proofing language names", "{others}, {last}"),
+                        &[("others", previous.as_str()), ("last", last)],
+                    )
+                }
+            });
+            let w = text_width(ui, &label, regular(12.0)).min(420.0);
+            // (The arrow's room is kept whether or not the names have any left to elide.)
+            let width = (w + 8.0 + ARROW_ROOM + 8.0).min(ui.available_width().max(0.0));
+            let (slot, _) = ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
+            let resp = ui.interact(slot, ui.scope_id().with(("compose_proof_languages_menu", id)), Sense::click());
+            app.hit.add_key(format!("proofComposeLanguages:{id}"), slot);
+            if resp.hovered() {
+                ui.painter().rect_filled(slot, 4.0, t.hover);
+            }
+            // The names, elided to what their room can hold...
+            let caption = (width - ARROW_ROOM - 16.0).max(0.0);
+            paint_clipped(ui.painter(), pos2(slot.min.x + 8.0, slot.center().y), caption, &label, regular(12.0), t.text);
+            // ...and the arrow, drawn on its own at the slot's right end: a `▾` cut into a caption
+            // elided to fit was the clipped affordance the narrow pane showed.
+            let arrow = Rect::from_center_size(pos2(slot.max.x - 12.0, slot.center().y), vec2(ARROW_W, ARROW_W)).intersect(slot);
+            app.hit.add_key(format!("proofComposeArrow:{id}"), arrow);
+            icons::paint(ui.painter(), arrow, "dropdown", t.text, t.text);
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.clone()));
+            let mut chosen = None;
+            // Choosing one language leaves the list open, so another can be chosen beside it.
+            egui::Popup::menu(&resp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                ui.set_min_width(220.0);
+                for language in Language::ALL {
+                    let on = languages.contains(&language);
+                    let row = ui.selectable_label(on, language_label(language));
+                    app.hit.add_key(format!("proofComposeLanguage:{id}:{}", language.code()), row.rect);
+                    if row.clicked() {
+                        chosen = Some(language);
+                    }
+                }
+            });
+            let Some(choice) = chosen else { return };
+            let mut next: Vec<Language> = languages.to_vec();
+            if next.contains(&choice) {
+                next.retain(|language| *language != choice);
+            } else {
+                next.push(choice);
+            }
+            // Proofing always has one language: the last one stays, and nothing is sent.
+            if !next.is_empty() {
+                let codes: Vec<&str> = next.iter().map(|language| language.code()).collect();
+                let _ = app.execute("compose.set", json!({ "compose": id, "proofLanguages": codes }));
+            }
+        });
+    });
+}

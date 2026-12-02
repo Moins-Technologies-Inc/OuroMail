@@ -141,12 +141,14 @@ pub fn object(id: &str) -> Option<Object> {
         | "junk.remove"
         | "junk.list" => Account,
         "rules.add" | "rules.remove" | "rules.enable" | "rules.list" | "rules.move" | "rules.keepOnServer" => Rule,
+        "proof.change" => Compose,
         _ if id.starts_with("signature.") => Signature,
         "compose.send" | "compose.sendLater" | "compose.discard" | "compose.close" => Compose,
         "ui.closeWindow" | "ui.eventWindow" | "ui.dialog" | "ui.closeDialog" => Window,
         "file.new" | "file.open" | "file.save" | "file.saveAs" => Mailbox,
         "edit.undo" | "edit.redo" => Undo,
         "file.options"
+        | "proof.set" | "proof.addWord" | "proof.removeWord" | "proof.ignoreRule" | "proof.forgetRules" | "proof.ignore"
         | "sync.offline"
         | "sync.waitBeforeSending"
         | "ui.downloadPicturesAutomatically"
@@ -194,6 +196,24 @@ const CALENDARS: &[&str] = &[
 /// takes only those still there on the yes (#503): their question isn't described again.
 pub const COUNTED: &[&str] = &["mail.delete", "mail.deletePermanently", "mail.move"];
 
+#[cfg(test)]
+#[path = "bind_tests.rs"]
+mod bind_tests;
+
+/// The owner's own question about a correction and its one-text form, which a question shows the
+/// owner and nobody else ([`Shown::correction`], [`Shown::for_owner`]): `Debug` never writes them.
+#[derive(Clone, PartialEq, Eq)]
+struct ForOwner {
+    question: super::CorrectionQuestion,
+    text: String,
+}
+
+impl std::fmt::Debug for ForOwner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ForOwner(..)")
+    }
+}
+
 /// What a question showed the owner, kept with it until the owner answers.
 #[derive(Clone, Debug)]
 pub struct Shown {
@@ -220,6 +240,10 @@ pub struct Shown {
     /// The calendar items (or the one event a legacy one-event command names) and the destination
     /// state, independent of unrelated UI selection.
     pinned: Option<Pinned>,
+    proof: Option<u64>,
+    /// For a correction, the owner's own question with the words it replaces and puts in
+    /// ([`Shown::correction`]); `None` when it can't be shown, and then no yes runs it.
+    owner: Option<ForOwner>,
 }
 
 #[derive(Clone, Debug)]
@@ -298,6 +322,12 @@ impl Shown {
         if shape.is_some() && pinned.is_none() {
             return None;
         }
+        let proof = proof_state(&keys, s, id, params);
+        let owner = if id == "proof.change" {
+            super::correction_question(s, params).ok().map(|question| ForOwner { text: question.render(), question })
+        } else {
+            None
+        };
         Some(Shown {
             object,
             what: what.to_string(),
@@ -309,12 +339,33 @@ impl Shown {
             held,
             people: people(s, id, object, params),
             dav,
+            proof,
+            owner,
             pinned,
         })
     }
 
     pub fn object(&self) -> Object {
         self.object
+    }
+
+    /// For a correction (`proof.change`), the owner's own question as fields: which editor, the
+    /// words it replaces, the words it puts in, and which place ([`super::CorrectionQuestion`]),
+    /// for the window to paint each on a labelled line of its own. `None` for any other command,
+    /// and for a correction whose question can't be shown (no yes runs it then). For the owner's
+    /// eyes alone: never in an answer to an agent, an error, a log or an inspection, which take
+    /// the text the gate handed on ([`super::Verdict::Ask`]).
+    pub fn correction(&self) -> Option<&super::CorrectionQuestion> {
+        self.owner.as_ref().map(|owner| &owner.question)
+    }
+
+    /// The question as one text for the owner: for a correction its labelled lines
+    /// ([`super::CorrectionQuestion::render`]: no value holds a line break, but a window that wraps
+    /// paints [`Shown::correction`] as a grid and never this text through its one-line
+    /// description), else the text the question was made with (after "An agent wants to"). For the
+    /// owner's eyes alone, as [`Shown::correction`].
+    pub fn for_owner(&self) -> &str {
+        self.owner.as_ref().map_or(self.what.as_str(), |owner| owner.text.as_str())
     }
 
     /// On the owner's yes: how far it reaches, or why nothing runs (what the question showed has
@@ -325,6 +376,18 @@ impl Shown {
                 "what `{id}` would do has changed since the owner was asked (or what it names is gone): nothing was done. Ask the owner again"
             ))
         };
+        let proof = proof_state(&self.keys, s, id, params);
+        if self.proof != proof || (id == "proof.change" && proof.is_none()) {
+            return changed();
+        }
+        // What the owner read is what a yes writes: a question that couldn't be shown is never
+        // answered, and one whose fields would now read otherwise has changed.
+        if id == "proof.change" {
+            let now = super::correction_question(s, params).ok();
+            if self.owner.is_none() || self.owner.as_ref().map(|owner| &owner.question) != now.as_ref() {
+                return changed();
+            }
+        }
         if let Some(pinned) = &self.pinned {
             // The same reader that pinned it, batch or legacy, so that an untouched question is
             // answered and one whose event, destination or routing changed is not.
@@ -776,6 +839,34 @@ fn digest<'a>(keys: &RandomState, composing: impl Iterator<Item = &'a Compose>) 
         out.0.write_u8(0xff);
     }
     out.0.finish()
+}
+
+/// The full request and target of a proofing permission, privately keyed for this question.
+fn proof_state(keys: &RandomState, s: &Session, id: &str, params: &Value) -> Option<u64> {
+    if !id.starts_with("proof.") && id != "review.spelling" {
+        return None;
+    }
+    let mut out = Digest(keys.build_hasher());
+    written(&mut out, &(id, params, s.openings(), &s.prefs))?;
+    if id == "proof.change" {
+        let correction = crate::cmd::proof::resolve_correction(s, params).ok()?;
+        written(&mut out, &(correction.from, correction.to, &correction.with, correction.review))?;
+        match correction.editor {
+            crate::proof::Editor::Signature(generation) => {
+                let edit = s.signature_edit.as_ref()?;
+                written(&mut out, &("signature", generation, &edit.signature, &edit.body, edit.dirty))?;
+            }
+            crate::proof::Editor::Compose(id) => {
+                let compose = s.composing_by_id(id)?;
+                written(&mut out, &("compose", id, compose.owner_changed, compose, s.proof_settings_for(id)))?;
+            }
+        }
+    } else if let Some(edit) = &s.signature_edit {
+        written(&mut out, &(edit.generation, &edit.signature, &edit.body, edit.dirty))?;
+    } else if let Some(compose) = &s.compose {
+        written(&mut out, &(compose.id, compose.owner_changed, compose, s.proof_settings_for(compose.id)))?;
+    }
+    Some(out.0.finish())
 }
 
 /// A hasher that serde writes into.

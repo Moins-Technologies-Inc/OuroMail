@@ -19,6 +19,7 @@
 
 use mailcraft_model::{FolderKind, Id, Mailbox, Task};
 use serde_json::{Value, json};
+use unicode_segmentation::UnicodeSegmentation;
 
 pub mod bind;
 #[cfg(test)]
@@ -253,6 +254,13 @@ const SAFE: &[&str] = &[
     "insert.symbol",
     "insert.dateTime",
     "review.wordCount",
+    "proof.check",
+    "proof.suggest",
+    "proof.status",
+    "ui.proofServer",
+    "review.spelling",
+    "proof.ignore",
+    "proof.close",
     // Folders.
     "folder.select",
     "folder.list",
@@ -570,6 +578,12 @@ const SETTINGS: &[&str] = &[
     // the owner's phishing warning.
     "mail.dismissWarnings",
     "file.options",
+    "proof.set",
+    "proof.addWord",
+    "proof.removeWord",
+    "proof.ignoreRule",
+    "proof.forgetRules",
+    "proof.change",
     // Work Offline: turned off, what waits in the Outbox goes out.
     "sync.offline",
     // Wait before sending (Undo Send): turned off, what is sent goes at the next run (#950).
@@ -718,6 +732,7 @@ const NEVER: &[&str] = &[
     // Another program (the file manager) started on the owner's screen, as for an attachment
     // (#460): only ever the owner's own click.
     "ui.openDataFolder",
+    "ui.proofDictionaryFolder",
     // The redacted log tail, and the clipboard overwritten with it.
     "ui.copyDiagnostics",
     // Only the owner may configure an OAuth registration; an agent has no route to its
@@ -814,6 +829,15 @@ pub fn no_paths(id: &str, key: &str) -> String {
 /// `id` with these params: its class, now (`"send": true`, the Outbox, Deleted Items).
 pub fn classify(s: &Session, id: &str, params: &Value) -> Access {
     let Some(base) = access(id) else { return Access::Never };
+    if id == "ui.proofServer" && !(params.is_null() || params.as_object().is_some_and(|o| o.is_empty())) {
+        return Access::Never;
+    }
+    if id == "proof.ignore" && params.get("rule").is_some_and(|r| !r.is_string()) {
+        return Access::Never;
+    }
+    if id == "proof.ignore" && p::str(params, "rule").is_some_and(|r| !r.is_empty()) {
+        return Access::Owner(Class::Settings);
+    }
     if id == "calendar.paste" {
         return paste_access(s, params);
     }
@@ -1609,7 +1633,10 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
     }
     // The signature open in File › Signatures is the owner's, whatever was allowed; and an
     // agent's signature text shows the owner everything it holds (ouromail-signature-guard).
-    if let Some(why) = open_signature_refusal(s, id, params).or_else(|| hidden_text_refusal(id, params)) {
+    // Decision 21: agent `signature.set` and `compose.set` also pass `reading_checks` line-by-line.
+    if let Some(why) =
+        open_signature_refusal(s, id, params).or_else(|| hidden_text_refusal(id, params)).or_else(|| setter_reading_refusal(s, id, params))
+    {
         return Verdict::Refuse(why);
     }
     if let Some(key) = file_named(id, params) {
@@ -1673,7 +1700,15 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
     match access {
         Access::Safe => Verdict::Run,
         Access::Never => Verdict::Refuse(format!("`{id}` isn't available to agents")),
-        Access::Owner(c) if (allow.contains(&c) || yes == Some(c)) && rest(c) => Verdict::Run,
+        Access::Owner(c) if (allow.contains(&c) || yes == Some(c)) && rest(c) => {
+            if id == "proof.change"
+                && let Ok(c) = crate::cmd::proof::resolve_correction(s, params)
+                && let Err(why) = reading_checks(&c.text, c.from, c.to, &c.with, Route::Direct)
+            {
+                return Verdict::Refuse(why.into());
+            }
+            Verdict::Run
+        }
         Access::Asked(c) if yes == Some(c) => Verdict::Run,
         Access::Owner(c) | Access::Asked(c) => {
             // The class allowed already, the question is about what else it needs.
@@ -1684,6 +1719,15 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
             // A question says what it is about, and the yes reaches that alone (`bind`).
             if bind::object(id).is_none() {
                 return Verdict::Refuse(format!("`{id}` isn't available to agents: what it acts on can't be shown to the owner"));
+            }
+            // A correction is asked about only when it can be worked out now and its question can
+            // be shown to the owner as what a yes writes: otherwise the agent is told the command's
+            // own reason (or why it can't be shown), and the owner gets no question a yes couldn't
+            // run or that would read otherwise.
+            if id == "proof.change"
+                && let Err(why) = correction_question(s, params)
+            {
+                return Verdict::Refuse(why);
             }
             let what = describe(s, id, params);
             if what.chars().count() > MAX_QUESTION {
@@ -1699,6 +1743,554 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
 /// The most characters of a question about what an agent wants (the window shows all of them;
 /// a call whose description is longer is refused rather than clipped).
 pub const MAX_QUESTION: usize = 900;
+
+/// The most characters of the words a correction replaces, and of the words it puts in, that the
+/// owner's question about it shows: each is shown whole, never clipped, so a word or a short
+/// phrase is always asked about, and a longer stretch is refused (a shorter range can be named).
+pub const MAX_CORRECTION_WORDS: usize = 80;
+
+/// Where a correction an agent asks for would be made, as the owner's question names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CorrectionIn {
+    /// The signature being edited.
+    Signature,
+    /// A message being written.
+    Message,
+}
+
+/// Which of the places holding the same words a correction is at, counted as the owner would
+/// count them: when the words begin and end with a letter or a digit and stand as a word of their
+/// own there, only the places where they stand as a word of their own (`whole_words`); otherwise
+/// every place they are written, inside other words and overlapping ones too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CorrectionPlace {
+    /// Counted from 1, from the start of the text.
+    pub number: usize,
+    /// How many such places there are (at least 2: one alone has no place note).
+    pub of: usize,
+    pub whole_words: bool,
+}
+
+/// The owner's own question about an agent's `proof.change`, as separate fields. The window paints
+/// them as a grid of labels and values ([`CorrectionQuestion::lines`]): each value set apart from
+/// the labels, a wrapped line of it indented under it; no field is ever spliced into a sentence
+/// that another field could imitate. The words put in are the agent's words cleaned by the
+/// allowlist of what draws ([`mailcraft_names::correction_text`]), and that cleaned text is what a
+/// yes writes: they are the same string, in NFC. The words replaced, and the name, are shown as
+/// they are, and only when they hold nothing that doesn't draw ([`mailcraft_names::draws_as_written`];
+/// for the words replaced, an emoji's own U+FE0F too). No field holds a line break. Neither the
+/// words put in nor the words replaced mix right-to-left characters with left-to-right ones, nor
+/// do the words put in run the other way than the rest of their line: so they read in the order
+/// they are drawn here (this window lays text out without the bidirectional algorithm; every mail
+/// program applies it). Every field is whole characters that don't join the quotation marks round
+/// it. The name is checked but not made to follow the direction rule: it is shown, never written.
+///
+/// For the owner's eyes alone: `Debug` writes none of it, and nothing an agent is answered holds it
+/// ([`bind::Shown::correction`]).
+#[derive(Clone, PartialEq, Eq)]
+pub struct CorrectionQuestion {
+    pub editor: CorrectionIn,
+    /// The signature's name or the message's subject as it is shown (`mailcraft_names::shown`, at
+    /// most [`MAX_CORRECTION_WORDS`] characters); empty when it has none.
+    pub name: String,
+    /// Which message being written it is, when more than one is open.
+    pub number: Option<u64>,
+    /// The words the correction replaces, exactly as they are in the text (asked about only when
+    /// all of them draw: what a yes removes is what is shown).
+    pub old: String,
+    /// The words it puts in their place: the agent's words cleaned, exactly as a yes writes them;
+    /// empty: the old ones are deleted.
+    pub new: String,
+    /// Which of several places with the same words it is; `None` when they are written once.
+    pub place: Option<CorrectionPlace>,
+    /// Whether the agent's text was cleaned to make `new` in any way (what the agent is told).
+    pub cleaned: bool,
+    /// Whether something was taken out of the agent's text or made plain (a character that draws
+    /// nothing, a mark the letter already carries, white space made one plain space): the owner
+    /// reads it as a line of its own. A change of encoding alone (NFC), which draws the same, gets
+    /// no line: the owner reads exactly what a yes writes either way.
+    pub removed: bool,
+    /// Whether look-alike letters of another script in the agent's text were replaced with the
+    /// letters of the script the owner's words there are written in
+    /// ([`mailcraft_names::look_alikes_cleaned`]): the owner reads it as a line of its own
+    /// ([`look_alikes_notice`]), and the agent is told the same when the change is made.
+    pub look_alikes: bool,
+}
+
+impl std::fmt::Debug for CorrectionQuestion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CorrectionQuestion(..)")
+    }
+}
+
+impl CorrectionQuestion {
+    /// The question as labelled lines, `(label, value)`, in order: the labels are the engine's own
+    /// fixed words (with numbers in some); a value is a field, quoted whole after its label, and
+    /// is never part of a label. The first line says what is asked and has no value.
+    pub fn lines(&self) -> Vec<(String, Option<String>)> {
+        self.lines_in(mailcraft_i18n::Lang::English)
+    }
+
+    /// [`CorrectionQuestion::lines`] for a window in the interface language `lang`: the line that
+    /// says look-alike letters were replaced ([`look_alikes_notice`]) is said in it.
+    pub fn lines_in(&self, lang: mailcraft_i18n::Lang) -> Vec<(String, Option<String>)> {
+        let mut out = vec![(said!("make a proofreading correction (proof.change)").in_lang(lang), None)];
+        match (self.editor, self.name.is_empty()) {
+            (CorrectionIn::Signature, false) => out.push((said!("In the signature").in_lang(lang), Some(self.name.clone()))),
+            (CorrectionIn::Signature, true) => out.push((said!("In the signature being edited, which has no name").in_lang(lang), None)),
+            (CorrectionIn::Message, false) => out.push((said!("In the message").in_lang(lang), Some(self.name.clone()))),
+            (CorrectionIn::Message, true) => out.push((said!("In the message without a subject").in_lang(lang), None)),
+        }
+        if let Some(n) = self.number {
+            out.push((said!("It is message being written {n}", n).in_lang(lang), None));
+        }
+        if self.new.is_empty() {
+            out.push((said!("Delete").in_lang(lang), Some(self.old.clone())));
+        } else {
+            out.push((said!("Replace").in_lang(lang), Some(self.old.clone())));
+            out.push((said!("With").in_lang(lang), Some(self.new.clone())));
+        }
+        if self.removed {
+            out.push((
+                said!("The agent's text was tidied: what draws nothing, a repeated mark or extra white space was taken out").in_lang(lang),
+                None,
+            ));
+        }
+        if self.look_alikes {
+            out.push((look_alikes_notice().in_lang(lang), None));
+        }
+        if let Some(place) = self.place {
+            let of = plural(place.of, "{n} place", "{n} places");
+            let number = place.number;
+            let note = if place.whole_words {
+                said!("It is place {number} of the {of} where these words stand on their own", number, of).in_lang(lang)
+            } else {
+                said!(
+                    "It is place {number} of the {of} where these characters are written (counted also where they are part of other words)",
+                    number,
+                    of
+                )
+                .in_lang(lang)
+            };
+            out.push((note, None));
+        }
+        out
+    }
+
+    /// [`CorrectionQuestion::lines`] as one text, a line each: `Label: “value”`, or the label
+    /// alone. No value holds a line break, so unwrapped the text has exactly one line per entry;
+    /// a window that wraps long lines paints [`CorrectionQuestion::lines`] as a grid instead, and
+    /// never passes this text through a one-line description, a filter or a format string.
+    pub fn render(&self) -> String {
+        let lines: Vec<String> = self
+            .lines()
+            .into_iter()
+            .map(|(label, value)| match value {
+                Some(v) => format!("{label}: \u{201c}{v}\u{201d}"),
+                None => label,
+            })
+            .collect();
+        lines.join("\n")
+    }
+}
+
+/// What the owner and the agent are told when look-alike letters of another script in an agent's
+/// words were replaced with the letters of the owner's script there: a line of the owner's
+/// question ([`CorrectionQuestion::lines_in`], in the interface language) and `notice` in the
+/// agent's answer (in English).
+pub fn look_alikes_notice() -> mailcraft_i18n::Text {
+    said!("The agent's text was tidied: look-alike letters from another script were replaced to match the surrounding text")
+}
+
+/// Refusals of a correction whose question can't be shown (each names what the agent can do).
+const TOO_LONG: &str = "`proof.change` can't be shown to the owner in full: the words it replaces and the words it puts in (once cleaned) are each at most 80 characters, and the owner is never asked about what he can't read whole. Name a shorter stretch (a word or a short phrase) and the words that go there";
+// Round fourteen (CORE13-RENEW-CORR F3): each refusal of `reading_checks` has a wording for a direct
+// route (`*_DIRECT`), where nothing is shown and nobody says yes; the reasons and remedies are the same.
+const UNSHOWABLE_OLD_DIRECT: &str = "`proof.change` won't write this: the words it would replace don't show as it is written: they hold a character that draws nothing, draws like another or changes how the text around it reads (a control or format character, a joiner, a variation selector other than an emoji's own U+FE0F, a line break, a space other than the plain one, a third or repeated mark on one letter, the Kelvin, Ångström or Ohm sign), so a change there can't be seen in full. Name a range that leaves such characters out; taking them out is the owner's to do";
+const SPLITS_DIRECT: &str = "`proof.change` won't write this: it would not take and put whole characters: the range starts or ends inside a character (a letter and its marks, an emoji sequence), or the words it puts in would join the character beside them. Name a range of whole characters, and words that begin and end with a character of their own";
+const LOOKS_THE_SAME_DIRECT: &str = "`proof.change` won't write this: the words it puts in would read the same as the words it replaces (the same letters written another way, a look-alike of the owner's apostrophe, or a space of another kind), so the change can't be seen. Such a change is the owner's to make";
+const MIXED_DIRECTION_DIRECT: &str = "`proof.change` won't write this: recipients would read it otherwise than it is written. In a paragraph that holds right-to-left text (Hebrew, Arabic, Persian, Urdu and the like) or a direction control, an agent may only replace right-to-left words with right-to-left words of the same kind, keeping the paragraph's base direction. A number, a date, punctuation or a Latin word in a right-to-left paragraph is the owner's to correct";
+const UNSHOWABLE_OLD: &str = "`proof.change` can't be shown to the owner as it is written: the words it would replace hold a character that draws nothing, draws like another or changes how the text around it reads (a control or format character, a joiner, a variation selector other than an emoji's own U+FE0F, a line break, a space other than the plain one, a third or repeated mark on one letter, the Kelvin, Ångström or Ohm sign), so the owner couldn't see all of what a yes removes. Name a range that leaves such characters out; taking them out is the owner's to do";
+const NOTHING_LEFT: &str = "`proof.change` would write nothing of `text`: once what draws nothing is taken out of it (and spaces at its ends that the replaced words don't have there), nothing is left. To delete the words, send `text` as \"\"; else send words that draw";
+const NOTHING_TO_APPROVE: &str = "`proof.change` would change nothing: `text`, once what draws nothing is taken out of it and its letters are put in NFC, is the words already there. Nothing is asked";
+pub(crate) const NOTHING_TO_APPROVE_LOOK_ALIKES: &str = "`proof.change` would change nothing: once the look-alike letters from another script in `text` are replaced with the letters of the words already there, `text` is the words already there. Nothing is asked";
+const SPLITS: &str = "`proof.change` can't be shown to the owner as whole characters: the range starts or ends inside a character (a letter and its marks, an emoji sequence), or the words it puts in would join the character beside them. Name a range of whole characters, and words that begin and end with a character of their own";
+const LOOKS_THE_SAME: &str = "`proof.change` can't be shown to the owner as a change: the words it puts in would read the same as the words it replaces (the same letters written another way, a look-alike of the owner's apostrophe, or a space of another kind), so a yes would change what he can't see. Such a change is the owner's to make";
+/// The body of [`LOOK_ALIKE_LETTERS`] and [`LOOK_ALIKE_LETTERS_DIRECT`]: what is refused, on every route.
+macro_rules! look_alike_letters {
+    ($lead:literal) => {
+        concat!($lead, "letters in it can be drawn like letters of another script. Either a whitespace-separated token it would leave in the paragraph, or one it would edit, mixes letters, marks or digits of more than one script (Common-script decimal digits — ASCII, full-width, segmented and outlined — count as Latin beside letters; full-width, mathematical and letterlike letters and Roman numerals each count as a script of their own): write every touched token in one script. One exception is allowed outside addresses: a standalone token that is only a number in ASCII digits and a Greek unit, Ω or π with at most one prefix between (`10Ω`, `4.7kΩ`, `2π`), or μ and one unit letter (`5μm`, `10μs`); two such joined by one en dash or hyphen (`10Ω–20Ω`); or one such, a slash and one unit letter (`5μm/s`); also a bare ASCII number before a range (`10–20Ω`, `10-20Ω`) or after a ratio slash (`2π/3`). Or a word it puts in is in one script but, where the paragraph or the words it puts in hold a Latin letter, or where the paragraph holds no letter of that script, made only of look-alikes of everyday Latin letters: letters of another script, or styled letters, that Unicode's look-alike list (UTS #39) reads as ASCII letters or digits, or that the fonts MailCraft draws them in draw like one (`Ԛ` for `Q`, `Լ` for `L`), punctuation beside them allowed (`рау`, `сор`, `ОК`, `ραγ`, `〇〇`, `ԚА` are refused, and `сор` among Greek words; `мир`, `Москва`, `Ελλάδα`, `Київ`, `привет` and `да` are allowed); only letters of an alphabet make such a word: digits, joiners, modifier letters (`ꜝ`, `ｰ`) and letters drawn like punctuation (`ː`, the Lisu tone letters) part words, and a Roman numeral read as Latin letters (`Ⅻ`) is refused there too. A letter drawn like punctuation may not stand directly beside letters of another script (`payノ`), `〇` may not stand directly beside a Latin letter or an ASCII digit (`〇K`, `2〇26`), a letter read as a long dash may not stand between two Latin letters (`coーop`, `xㅡray`), a Latin `O` may not stand for the owner's `〇` beside Han (`二O二六`), inside an address a Han, Hangul, Bopomofo or kana letter may not stand directly beside a Latin letter (`paypaㅣ.com`, `bi丨丨@example.com`), and a change that only puts look-alikes of everyday Latin letters (or `〇`) in place of the owner's letters they read as is refused (`2026` -> `2〇26`); a change in ASCII alone is an ordinary edit in one script, judged by the other rules, and is not refused for reading the same (`2026` -> `2O26`). Only the owner's word at the same place, byte for byte and with as many words as his, is never refused: every other word is judged, whatever script the words it replaces are in (a word moved to the place of one of another script is judged like a new one); where the paragraph holds letters of another script and no Latin one, a Latin word made only of what that script's look-alikes read as is refused too (`cop` among Cyrillic words). When look-alike letters were replaced, the words may hold nothing but ASCII, letters of words and their marks, and none of those that reads as ASCII or a long dash unless it is a letter of the owner's own non-Latin script there: a look-alike of a hyphen, apostrophe or underscore, a letter drawn like punctuation, `ǀ` or `ı` is refused too (`co‐pay` with a Cyrillic `о`); with none replaced, such a joiner is judged like any other character"
+        )
+    };
+}
+const LOOK_ALIKE_LETTERS: &str = look_alike_letters!("`proof.change` can't be shown to the owner as a change he can see: ");
+const LOOK_ALIKE_LETTERS_DIRECT: &str = look_alike_letters!("`proof.change` won't write this: ");
+const MIXED_DIRECTION: &str = "`proof.change` can't be shown to the owner as recipients would read it: in a paragraph that holds right-to-left text (Hebrew, Arabic, Persian, Urdu and the like) or a direction control, an agent may only replace right-to-left words with right-to-left words of the same kind, keeping the paragraph's base direction. A number, a date, punctuation or a Latin word in a right-to-left paragraph is the owner's to correct";
+const UNSHOWABLE_NAME: &str = "`proof.change` can't be shown to the owner: the name of the signature, or the subject of the message, it would change holds characters that show nothing or change how text reads, so the owner couldn't tell which one he is asked about. The owner can rename the signature in File › Signatures (or change the subject), and then the agent can ask again";
+
+/// The owner's question about an agent's `proof.change` ([`CorrectionQuestion`]), read with the
+/// command's own reader ([`crate::cmd::proof::resolve_correction`]), so it says what a yes writes.
+/// `Err` is the refusal for the agent, with nothing of the text in it: the command's own reason
+/// when the correction can't be worked out, or why its question can't be shown.
+pub(crate) fn correction_question(s: &Session, params: &Value) -> Result<CorrectionQuestion, String> {
+    let c = crate::cmd::proof::resolve_correction(s, params).map_err(|e| format!("`proof.change`: {e}"))?;
+    let old: String = c.text.chars().skip(c.from).take(c.to.saturating_sub(c.from)).collect();
+    // What a yes writes: the agent's words cleaned, the same string the command writes, read by the
+    // checks the direct routes run too.
+    let (new, look_alikes) = match reading_checks(&c.text, c.from, c.to, &c.with, Route::Question)? {
+        Reading::Writes { new, look_alikes } => (new, look_alikes),
+        Reading::Unchanged { look_alikes } => return Err(if look_alikes { NOTHING_TO_APPROVE_LOOK_ALIKES } else { NOTHING_TO_APPROVE }.into()),
+    };
+    let (editor, raw, number) = match c.editor {
+        crate::proof::Editor::Signature(_) => (CorrectionIn::Signature, s.signature_edit.as_ref().map_or("", |e| e.signature.name.as_str()), None),
+        crate::proof::Editor::Compose(id) => {
+            (CorrectionIn::Message, s.composing_by_id(id).map_or("", |m| m.subject.as_str()), (s.composing_count() > 1).then_some(id))
+        }
+    };
+    // The editor's name by the same rule as the words, as it is kept and as it is shown.
+    let name = mailcraft_names::shown(raw, MAX_CORRECTION_WORDS);
+    if !shows_as_written(raw) || !shows_as_written(&name) {
+        return Err(UNSHOWABLE_NAME.into());
+    }
+    let place = place_of(&c.text, &old, c.from);
+    let cleaned = new != c.with;
+    let removed = mailcraft_names::correction_text(&c.with, &old) != c.with;
+    let question = CorrectionQuestion { editor, name, number, old, new, place, cleaned, removed, look_alikes };
+    if question.render().chars().count() > MAX_QUESTION {
+        return Err(TOO_LONG.into());
+    }
+    Ok(question)
+}
+
+/// Which way an agent's correction goes: through the owner's question, or straight in when
+/// `proof.change` runs with an agent set (the agent's own draft, a signature the owner granted, and
+/// the run that carries out the owner's yes to a question, which executes the same command).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Route {
+    /// The owner is asked: the question's display limits apply too.
+    Question,
+    /// `proof.change` writes: no question is shown at this step (one may have been answered before
+    /// it), and only the reading checks apply (the owner's decision 16). Every approved question is
+    /// written through this route, so it stays after the join even when no direct route is left.
+    Direct,
+}
+
+/// What an agent's correction does once read ([`reading_checks`]).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Reading {
+    /// It writes `new` (the agent's words cleaned); `look_alikes`: letters of another script in them
+    /// were replaced ([`look_alikes_notice`]).
+    Writes { new: String, look_alikes: bool },
+    /// It would change nothing the owner can see: the words already there (in NFC, the micro sign
+    /// and the Greek mu being one letter). The question refuses it; a direct route writes nothing.
+    Unchanged { look_alikes: bool },
+}
+
+/// The reading checks of an agent's correction of the characters `from..to` of `text` with `with`,
+/// ONE function for the owner's question and for the direct routes (the owner's decisions 13 and 16):
+/// the words cleaned ([`crate::cmd::proof::agent_words`]) must leave something, be whole characters
+/// that draw (no hidden character, in what is put in or in what is replaced), not read the same as
+/// the words replaced (another encoding, U+02BC for an apostrophe, the micro sign for the mu), and pass
+/// every rule about scripts, look-alikes and direction on the paragraph ([`judge_result`]). A
+/// correction that changes nothing is [`Reading::Unchanged`]. Only the question's display limit (80
+/// characters a field) depends on `route`. Pure, and never retried.
+pub(crate) fn reading_checks(text: &str, from: usize, to: usize, with: &str, route: Route) -> Result<Reading, &'static str> {
+    read_correction(text, from, to, with, route).map_err(|why| if route == Route::Direct { on_direct_route(why) } else { why })
+}
+
+/// The refusals of [`reading_checks`] in the words of a direct route, where nothing is shown and
+/// nobody says yes (CORE13-RENEW-CORR F3): the same reasons and remedies.
+fn on_direct_route(why: &'static str) -> &'static str {
+    match why {
+        w if w == UNSHOWABLE_OLD => UNSHOWABLE_OLD_DIRECT,
+        w if w == SPLITS => SPLITS_DIRECT,
+        w if w == LOOKS_THE_SAME => LOOKS_THE_SAME_DIRECT,
+        w if w == LOOK_ALIKE_LETTERS => LOOK_ALIKE_LETTERS_DIRECT,
+        w if w == MIXED_DIRECTION => MIXED_DIRECTION_DIRECT,
+        w => w,
+    }
+}
+
+/// [`reading_checks`] with the question's wording of each refusal.
+fn read_correction(text: &str, from: usize, to: usize, with: &str, route: Route) -> Result<Reading, &'static str> {
+    let old: String = text.chars().skip(from).take(to.saturating_sub(from)).collect();
+    let Some(new) = crate::cmd::proof::agent_words(text, from, to, with) else {
+        return Err(NOTHING_LEFT);
+    };
+    let look_alikes = crate::cmd::proof::look_alikes_replaced(text, from, to, with);
+    if route == Route::Question && (old.chars().count() > MAX_CORRECTION_WORDS || new.chars().count() > MAX_CORRECTION_WORDS) {
+        return Err(TOO_LONG);
+    }
+    if !whole_characters(text, from, to, &new) || !shows_as_written(&new) {
+        return Err(SPLITS);
+    }
+    if !shows_as_written_old(&old) || old.chars().any(compatibility_sign) {
+        return Err(UNSHOWABLE_OLD);
+    }
+    // The micro sign and the Greek mu are one letter to the eye (sec M1; round 7 M2).
+    if nothing_changes(&old, &new) {
+        return Ok(Reading::Unchanged { look_alikes });
+    }
+    let old_nfc = mailcraft_model::proof::nfc(&old);
+    let mu_seq = |t: &str| t.chars().filter(|&c| matches!(c, '\u{b5}' | '\u{3bc}')).collect::<Vec<char>>();
+    let old_mu = mu_seq(&old_nfc);
+    let new_mu = mu_seq(&new);
+    let both_forms = old_mu.iter().chain(&new_mu).any(|&c| c == '\u{b5}') && old_mu.iter().chain(&new_mu).any(|&c| c == '\u{3bc}');
+    let swapped_mu = !old_mu.is_empty() && !new_mu.is_empty() && both_forms && old_mu != new_mu;
+    if swapped_mu || read_the_same(&old, &new) {
+        return Err(LOOKS_THE_SAME);
+    }
+    // Invariant R: every rule about scripts and direction is judged on the paragraph as it will
+    // stand (and as it stands), never on the words put in or replaced alone.
+    judge_result(text, from, to, &old, &new, look_alikes)?;
+    Ok(Reading::Writes { new, look_alikes })
+}
+
+/// Whether `words` show to the owner exactly as they are written: every character draws, by the
+/// names crate's allowlist ([`mailcraft_names::draws_as_written`]: no control, format or other
+/// default-ignorable character, nothing unassigned or private, no line break, a mark only on a
+/// character before it), and the words, quoted, stay apart from the quotation marks round them
+/// (they don't begin or end with a character that joins its neighbour).
+fn shows_as_written(words: &str) -> bool {
+    let quoted = format!("\u{201c}{words}\u{201d}");
+    let mut parts = quoted.graphemes(true);
+    mailcraft_names::draws_as_written(words) && parts.next() == Some("\u{201c}") && parts.next_back() == Some("\u{201d}")
+}
+
+/// [`shows_as_written`] for the words a correction replaces, which may also hold an emoji's own
+/// colour selector ([`mailcraft_names::draws_as_written_with_emoji_style`]).
+fn shows_as_written_old(words: &str) -> bool {
+    let quoted = format!("\u{201c}{words}\u{201d}");
+    let mut parts = quoted.graphemes(true);
+    mailcraft_names::draws_as_written_with_emoji_style(words) && parts.next() == Some("\u{201c}") && parts.next_back() == Some("\u{201d}")
+}
+
+/// Invariant R: the rules about direction and scripts, judged on the editor's paragraph as it will
+/// stand after replacing the characters `from..to` of `text` (`old`) with `new`, and as it stands.
+/// The paragraph is the editor's line between `\n`s: one `<div>` (or `<li>`) of the HTML a message
+/// is sent with, none with a `dir`, and one line of its plain text (crates/mime-model/src/rich.rs
+/// `to_html_with`); a paragraph separator inside it (U+2029 and the rest of Bidi_Class B) parts it
+/// for a plain-text reader only, so the line is judged whole and the direction guard also on the
+/// part the range is in. Pure, and linear in the line.
+pub(crate) fn judge_result(text: &str, from: usize, to: usize, old: &str, new: &str, look_alikes: bool) -> Result<(), &'static str> {
+    let Some((head, tail)) = line_round(text, from, to) else { return Err(SPLITS) };
+    let before = format!("{head}{old}{tail}");
+    let after = format!("{head}{new}{tail}");
+    direction_rule(&before, &after, head, tail, old, new)?;
+    script_rule(&after, head.len(), head.len().saturating_add(new.len()))?;
+    script_rule(&before, head.len(), head.len().saturating_add(old.len()))?;
+    // Round ten (the owner's D-words): after every rule of round eight, so their reasons come
+    // first, a new word made only of another script's look-alikes, a look-alike joiner, or a
+    // replaced letter landing on the owner's I/l/1 or O/0 is refused too.
+    if mailcraft_names::look_alike_residue(head, old, tail, new, look_alikes) {
+        return Err(LOOK_ALIKE_LETTERS);
+    }
+    Ok(())
+}
+
+/// The editor's line (its paragraph, [`judge_result`]) round the characters `from..to` of `text`:
+/// what stands before them in it and what stands after.
+pub(crate) fn line_round(text: &str, from: usize, to: usize) -> Option<(&str, &str)> {
+    let (a, b) = (byte_at(text, from)?, byte_at(text, to)?);
+    let start = text.get(..a).and_then(|t| t.rfind('\n')).map_or(0, |i| i.saturating_add(1));
+    let end = text.get(b..).and_then(|t| t.find('\n')).map_or(text.len(), |i| b.saturating_add(i));
+    Some((text.get(start..a)?, text.get(b..end)?))
+}
+
+/// Whether the cleaned words `new` are the words `old` already there (in NFC, the micro sign and
+/// the Greek mu being one letter to the eye): [`correction_question`]'s "nothing to approve".
+pub(crate) fn nothing_changes(old: &str, new: &str) -> bool {
+    let fold = |t: &str| t.replace('\u{b5}', "\u{3bc}");
+    fold(new) == fold(&mailcraft_model::proof::nfc(old))
+}
+
+/// A character that sets direction by itself: the embeddings, overrides and isolates and their
+/// ends, and the left-to-right, right-to-left and Arabic letter marks.
+fn direction_control(c: char) -> bool {
+    matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{200e}' | '\u{200f}' | '\u{61c}')
+}
+
+/// A paragraph separator for a plain-text reader (Bidi_Class B), other than the editor's `\n`.
+fn plain_break(c: char) -> bool {
+    matches!(c, '\r' | '\u{1c}'..='\u{1e}' | '\u{85}' | '\u{2029}')
+}
+
+/// The direction rule of invariant R. A paragraph with no right-to-left character (Bidi_Class R,
+/// AL, AN) and no direction control, before and after, is asked whatever the change (the owner's
+/// decision: a reader that forces right-to-left layout on such a paragraph may draw punctuation at
+/// its ends at the other end, and that is accepted). A paragraph that holds
+/// right-to-left text is asked only when it held no direction control, the old and the new words
+/// are both right-to-left letters of one kind (R, or AL) with their marks and spaces, spaced alike
+/// at their ends, and the first strong letter of the paragraph, and of its plain-text part, is of
+/// the same class before and after (its base direction stays). Nothing else is.
+fn direction_rule(before: &str, after: &str, head: &str, tail: &str, old: &str, new: &str) -> Result<(), &'static str> {
+    use mailcraft_names::{BidiClass, bidi_class};
+    let rtl = |t: &str| t.chars().any(|c| matches!(bidi_class(c), BidiClass::R | BidiClass::AL | BidiClass::AN));
+    let control = |t: &str| t.chars().any(direction_control);
+    let part_head = head.rsplit(plain_break).next().unwrap_or("");
+    let part_tail = tail.split(plain_break).next().unwrap_or("");
+    if !rtl(before) && !rtl(after) && !control(before) && !control(after) {
+        return Ok(());
+    }
+    if control(before) {
+        return Err(MIXED_DIRECTION);
+    }
+    let letters = |t: &str, class: BidiClass| {
+        t.chars().any(|c| bidi_class(c) == class)
+            && t.chars().all(|c| {
+                c == ' ' || (mailcraft_names::is_mark(c) && bidi_class(c) == BidiClass::Neutral) || (c.is_alphabetic() && bidi_class(c) == class)
+            })
+    };
+    let one_kind = (letters(old, BidiClass::R) && letters(new, BidiClass::R)) || (letters(old, BidiClass::AL) && letters(new, BidiClass::AL));
+    // Decision 20 explicitly permits putting the owner's geresh right to an apostrophe. No other
+    // character may change in this exception; controls and the paragraph/part's first strong class
+    // remain checked below. Only a geresh in a Hebrew word, not numeric punctuation, qualifies: one
+    // whose whitespace-separated word in the owner's line holds a right-to-left letter (Bidi_Class R).
+    // The word is read from the line, not from the range the agent draws (round seventeen,
+    // CORE16-RENEW-SEC F5), so a wider range over the space or the Hebrew word before `123׳` changes
+    // nothing.
+    let line: Vec<char> = head.chars().chain(old.chars()).chain(tail.chars()).collect();
+    let shift = head.chars().count();
+    let in_word = |i: usize| line.get(i).is_some_and(|c| !c.is_whitespace());
+    let hebrew_word = |i: usize| {
+        let left = (0..i).rev().take_while(|&j| in_word(j)).count();
+        let right = (i.saturating_add(1)..line.len()).take_while(|&j| in_word(j)).count();
+        line.get(i.saturating_sub(left)..i.saturating_add(right).saturating_add(1))
+            .is_some_and(|w| w.iter().any(|&c| c.is_alphabetic() && bidi_class(c) == BidiClass::R))
+    };
+    let towards_geresh = !REFUSE_TOWARDS_THE_APOSTROPHE
+        && old.chars().count() == new.chars().count()
+        && old.chars().zip(new.chars()).any(|(a, b)| a != b)
+        && old
+            .chars()
+            .zip(new.chars())
+            .enumerate()
+            .all(|(k, (a, b))| a == b || (a == '\u{5f3}' && matches!(b, '\'' | '\u{2018}' | '\u{2019}') && hebrew_word(shift.saturating_add(k))));
+
+    let spaced = old.starts_with(' ') == new.starts_with(' ') && old.ends_with(' ') == new.ends_with(' ');
+    let first = |t: &str| t.chars().map(bidi_class).find(|k| matches!(k, BidiClass::L | BidiClass::R | BidiClass::AL));
+    let part = |words: &str| format!("{part_head}{words}{part_tail}");
+    if (one_kind || towards_geresh) && spaced && first(before) == first(after) && first(&part(old)) == first(&part(new)) {
+        Ok(())
+    } else {
+        Err(MIXED_DIRECTION)
+    }
+}
+
+/// The script rule of invariant R: every whitespace-separated token of `paragraph` that the bytes
+/// `a..b` touch or adjoin is judged whole as single-script ([`mailcraft_names::mixed_script`]).
+fn script_rule(paragraph: &str, a: usize, b: usize) -> Result<(), &'static str> {
+    let start = paragraph
+        .get(..a)
+        .and_then(|t| t.char_indices().rev().find(|(_, c)| c.is_whitespace()).map(|(i, c)| i.saturating_add(c.len_utf8())))
+        .unwrap_or(0);
+    let end = paragraph.get(b..).and_then(|t| t.find(char::is_whitespace)).map_or(paragraph.len(), |i| b.saturating_add(i));
+    let span = paragraph.get(start..end).unwrap_or("");
+    for token in span.split(char::is_whitespace).filter(|t| !t.is_empty()) {
+        if mailcraft_names::mixed_script(token) {
+            return Err(LOOK_ALIKE_LETTERS);
+        }
+    }
+    Ok(())
+}
+
+/// The byte where the character `n` of `text` starts (its end for `n` = its length).
+fn byte_at(text: &str, n: usize) -> Option<usize> {
+    text.char_indices().map(|(i, _)| i).chain(std::iter::once(text.len())).nth(n)
+}
+
+/// Whether the byte `at` of `text` is between two whole characters (UAX #29 grapheme clusters).
+fn grapheme_edge(text: &str, at: usize) -> bool {
+    matches!(unicode_segmentation::GraphemeCursor::new(at, text.len(), true).is_boundary(text, 0), Ok(true))
+}
+
+/// Whether replacing the characters `from..to` of `text` with `with` takes and puts whole
+/// characters: the range starts and ends between whole characters, and the words put in begin and
+/// end there too, in the text a yes makes (nothing of them joins what stands beside them).
+fn whole_characters(text: &str, from: usize, to: usize, with: &str) -> bool {
+    let (Some(a), Some(b)) = (byte_at(text, from), byte_at(text, to)) else { return false };
+    let (Some(before), Some(after)) = (text.get(..a), text.get(b..)) else { return false };
+    let made = format!("{before}{with}{after}");
+    grapheme_edge(text, a) && grapheme_edge(text, b) && grapheme_edge(&made, a) && grapheme_edge(&made, a.saturating_add(with.len()))
+}
+
+/// Whether the owner would read `new` as the same as `old` (which differ; both hold plain spaces
+/// only): the same letters to the dictionary's own key (case, apostrophes and canonical
+/// equivalence folded, [`mailcraft_model::proof::key`]) once every character UTS #39 reads as an
+/// apostrophe is one ([`mailcraft_names::reads_as_joiner`], the owner's decision 13), when the
+/// difference is not, character for character, a change of case or one between the straight and the
+/// curly apostrophe. So a decomposed accent for a composed one, `ʼ`, `ˈ`, `ꞌ`, `ʹ`, `＇` or U+0313 for
+/// an apostrophe and the Kelvin, Ångström and Ohm signs for their letters read the same; `teh` →
+/// `Teh` and `it's` → `it’s` don't. A look-alike of a hyphen or an underscore for the owner's is
+/// asked, as the owner's decision 11 has it (`555-1234` → `555‑1234`). Whether a look-alike the
+/// owner typed put right to `'`, `’` or `‘` reads the same too is [`REFUSE_TOWARDS_THE_APOSTROPHE`].
+fn read_the_same(old: &str, new: &str) -> bool {
+    let apostrophe_of = |c: char| if mailcraft_names::reads_as_joiner(c) == Some('\'') { '\'' } else { c };
+    let plain = |t: &str| mailcraft_model::proof::key(&t.chars().map(apostrophe_of).collect::<String>());
+    if plain(old) != plain(new) {
+        return false;
+    }
+    let apostrophe = |c: char| matches!(c, '\'' | '\u{2018}' | '\u{2019}');
+    let towards = |a: char, b: char| !REFUSE_TOWARDS_THE_APOSTROPHE && apostrophe(b) && mailcraft_names::reads_as_joiner(a) == Some('\'');
+    let seen = |a: char, b: char| {
+        a == b
+            || (apostrophe(a) && apostrophe(b))
+            || towards(a, b)
+            || (!compatibility_sign(a) && !compatibility_sign(b) && a.to_lowercase().eq(b.to_lowercase()))
+    };
+    !(old.chars().count() == new.chars().count() && old.chars().zip(new.chars()).all(|(a, b)| seen(a, b)))
+}
+
+/// The owner's choice (round fifteen, his decision 20 on CORE14-RENEW-CORR F2): whether the agent
+/// putting `'`, `’` or `‘` in place of an apostrophe look-alike the owner typed (`it´s` -> `it's`,
+/// `don′t` -> `don’t`, `Hawaiʻi` -> `Hawai'i`) is refused as reading the same (`true`, the swap the
+/// other way's rule), or asked as an ordinary correction (`false`, decided: only an agent replacing
+/// the owner's apostrophe with a look-alike, or one look-alike with another, reads the same:
+/// `Hawai'i` -> `Hawaiʻi` stays refused).
+const REFUSE_TOWARDS_THE_APOSTROPHE: bool = false;
+
+/// The Kelvin, Ångström and Ohm signs: drawn as the letters K, Å and Ω, which they are
+/// canonically equivalent to.
+fn compatibility_sign(c: char) -> bool {
+    matches!(c, '\u{212a}' | '\u{212b}' | '\u{2126}')
+}
+
+/// Which of the places of `text` holding `words` is the one starting at the character `from`
+/// ([`CorrectionPlace`]); `None` when they are written only once.
+fn place_of(text: &str, words: &str, from: usize) -> Option<CorrectionPlace> {
+    let at = byte_at(text, from)?;
+    if words.is_empty() {
+        return None;
+    }
+    // A letter, a digit or a joiner beside the words, or a mark joined to them, makes them part of
+    // a longer word there.
+    let joined = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || mailcraft_names::is_joiner(c));
+    let alone = |start: usize| {
+        let end = start.saturating_add(words.len());
+        let before = text.get(..start).and_then(|t| t.chars().next_back());
+        let after = text.get(end..).and_then(|t| t.chars().next());
+        !joined(before) && !joined(after) && grapheme_edge(text, start) && grapheme_edge(text, end)
+    };
+    let word_like = words.chars().next().is_some_and(char::is_alphanumeric) && words.chars().next_back().is_some_and(char::is_alphanumeric);
+    let whole_words = word_like && alone(at);
+    let (mut number, mut of, mut pos) = (1usize, 0usize, 0usize);
+    while let Some(found) = text.get(pos..).and_then(|rest| rest.find(words)) {
+        let start = pos.saturating_add(found);
+        if !whole_words || alone(start) {
+            of = of.saturating_add(1);
+            if start < at {
+                number = number.saturating_add(1);
+            }
+        }
+        // On past this place's first character, so that overlapping places count too.
+        let step = text.get(start..).and_then(|rest| rest.chars().next()).map_or(1, char::len_utf8);
+        pos = start.saturating_add(step);
+        if pos > text.len() {
+            break;
+        }
+    }
+    (of > 1).then_some(CorrectionPlace { number: number.min(of), of, whole_words })
+}
 
 /// The refusal when nobody can be asked (headless); `asked`: the owner is asked every time
 /// ([`Access::Asked`]), and no `--allow` covers it.
@@ -2197,11 +2789,49 @@ fn item_text(s: &Session, item: &crate::SelectedEvent) -> String {
 /// What a call would do, in a sentence that follows "An agent wants to …" (for the owner's
 /// question; never trusted for anything else).
 pub fn describe(s: &Session, id: &str, params: &Value) -> String {
+    if id == "proof.change" {
+        // Never print a complete checked body, private settings or even an unbounded explicit
+        // replacement. The same reader as mutation identifies this editor, range and effect.
+        // This is the text the gate hands on (to the headless server's refusal and the window's
+        // record of the question), so it has none of the words: the owner reads those in
+        // [`correction_question`]'s fields, through [`bind::Shown::correction`] alone.
+        return match crate::cmd::proof::resolve_correction(s, params) {
+            Ok(correction) => {
+                let editor = match correction.editor {
+                    crate::proof::Editor::Signature(id) => format!("signature editor {id}"),
+                    crate::proof::Editor::Compose(id) => format!("draft {id}"),
+                };
+                format!(
+                    "replace characters {}..{} in {editor} with {} (proof.change)",
+                    correction.from,
+                    correction.to,
+                    // The words a yes writes (an agent's, cleaned), so that the count agrees with
+                    // the owner's question.
+                    plural(
+                        crate::cmd::proof::agent_words(&correction.text, correction.from, correction.to, &correction.with)
+                            .map_or(correction.with.chars().count(), |w| w.chars().count()),
+                        "{n} character",
+                        "{n} characters"
+                    )
+                )
+            }
+            Err(_) => "run Change (proof.change); no current correction".into(),
+        };
+    }
     // What the window would lose (`unsaved`) is said in words, never shown as params.
     let form = matches!(id, "ui.closeDialog" | "ui.dialog" | "ui.closeWindow");
     let mut bare = params.clone();
     if !form && let Some(fields) = bare.as_object_mut() {
         fields.remove("unsaved");
+    }
+    // A proofing approval describes the requested action, not its binding-only copies of the
+    // complete draft and private dictionary/settings state. The binding still hashes raw params.
+    if matches!(id, "proof.change" | "review.spelling")
+        && let Some(fields) = bare.as_object_mut()
+    {
+        for key in ["expectedText", "expectedSettings", "mailboxOpening", "spelling", "grammar"] {
+            fields.remove(key);
+        }
     }
     let mut what = what_it_does(s, id, &bare);
     // A category new on a list kept in step with Outlook, which the call gives an item or a rule
@@ -3083,6 +3713,8 @@ pub(crate) const EDITS_THE_EDITOR: &[&str] = &[
     "insert.picture",
     // Puts the calendar's text in with `compose.type`.
     "insert.calendar",
+    // Proofreading edits the editor in front (Decision 14).
+    "proof.change",
 ];
 
 /// The signature commands that change the open signature in place when they name it (or name
@@ -3160,6 +3792,400 @@ pub(crate) fn hidden_text_refusal(id: &str, params: &Value) -> Option<String> {
     Some(format!(
         "`{id}` gives a signature text that holds a character which would draw nothing ({what}): the owner couldn't see it when asked, and every message signed with it would carry it, so an agent's signature text may hold none. Nothing was done; send the text without it"
     ))
+}
+
+/// Collect every link href stored in `body` (both direct runs and table cells), including `tel:`
+/// links omitted from [`mailcraft_model::rich::RichText::to_plain`] when digits match (SEC-F5).
+fn collect_rich_links(body: &mailcraft_model::rich::RichText) -> Vec<&str> {
+    let mut links = Vec::new();
+    for p in body.paragraphs() {
+        for run in &p.runs {
+            if let Some(url) = run.style.link.as_deref() {
+                links.push(url);
+            }
+            if let Some(table) = run.table.as_deref() {
+                for row in table.rows() {
+                    for cell in row {
+                        for line in &cell.lines {
+                            for c in line {
+                                if let Some(url) = c.style.link.as_deref() {
+                                    links.push(url);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    links
+}
+
+/// Normalize only plain ASCII spaces (`' '`) the way [`mailcraft_names::correction_text`] does
+/// (collapsing runs and matching `old`'s edge whitespace), without touching any non-ASCII space,
+/// control, format, mark, or normalization form.
+fn plain_ascii_space_norm(s: &str, old: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut space = false;
+    for c in s.chars() {
+        if c == ' ' {
+            space = true;
+        } else {
+            if std::mem::take(&mut space) {
+                out.push(' ');
+            }
+            out.push(c);
+        }
+    }
+    let lead = old.starts_with(char::is_whitespace);
+    let trail = old.ends_with(char::is_whitespace);
+    if out.is_empty() {
+        return if space && lead && trail { " ".to_string() } else { String::new() };
+    }
+    if space && trail {
+        out.push(' ');
+    }
+    if !lead && let Some(rest) = out.strip_prefix(' ') {
+        return rest.to_string();
+    }
+    out
+}
+
+/// Decision 21 (choice E; SEC-14 F5): run [`reading_checks`] with whole-line context on agent
+/// `signature.set` and `compose.set` text so every text an agent writes meets the same look-alike,
+/// apostrophe, and direction rules as `proof.change`. Returns `Some(reason)` when refused.
+pub(crate) fn setter_reading_refusal(s: &Session, id: &str, params: &Value) -> Option<String> {
+    match id {
+        "signature.set" => {
+            let raw_name = p::str(params, "name").unwrap_or("");
+            // SEC-F1: refuse control characters (\n, \r, \t, etc.) in `name` so they cannot split
+            // look-alikes across lines or desync lookup against `cmd::signature::set`'s `clean_name`.
+            if raw_name.chars().any(char::is_control) {
+                return Some(UNSHOWABLE_OLD_DIRECT.replace("`proof.change`", "`signature.set`"));
+            }
+            let cleaned_name = mailcraft_model::clean_name(raw_name);
+            let existing = cleaned_name.as_deref().and_then(|name| s.mailbox.signatures.iter().find(|x| x.name.eq_ignore_ascii_case(name)));
+            if let Some(name) = cleaned_name.as_deref() {
+                let prior_name = existing.map_or("", |x| x.name.as_str());
+                if let Some(why) = check_setter_text(id, prior_name, name) {
+                    return Some(why);
+                }
+            }
+            // SEC-F2: decode HTML/RichText using the exact same parser as `cmd::signature::set`
+            // before running `check_setter_text` so HTML character references are caught at the gate;
+            // for plain `text`, check the raw string directly before `Signature::plain_text` strips `U+FFFC`.
+            let prior_body = existing.map_or_else(String::new, |x| x.body().to_plain());
+            if params.get("body").is_none()
+                && p::str(params, "html").is_none()
+                && let Some(text) = p::str(params, "text")
+                && let Some(why) = check_setter_text(id, &prior_body, text)
+            {
+                return Some(why);
+            }
+            let next_rich = match (params.get("body"), p::str(params, "html"), p::str(params, "text")) {
+                (Some(body), _, _) => serde_json::from_value::<mailcraft_model::rich::RichText>(body.clone()).ok(),
+                (None, Some(html), _) if html.len() <= crate::cmd::format::MAX_PASTE => Some(mailcraft_mime_model::rich::from_html(html)),
+                (None, None, Some(text)) => Some(mailcraft_model::signature::Signature::plain_text("", text).body().clone()),
+                _ => None,
+            };
+            if let Some(rich) = next_rich {
+                let next_body = rich.to_plain();
+                if let Some(why) = check_setter_text(id, &prior_body, &next_body) {
+                    return Some(why);
+                }
+                // SEC-F5: walk every link href (including `tel:` links omitted from `to_plain()`
+                // and links inside table cells) that was not already present verbatim in `existing`.
+                let prior_links: std::collections::HashSet<&str> =
+                    existing.map(|x| collect_rich_links(x.body()).into_iter().collect()).unwrap_or_default();
+                for url in collect_rich_links(&rich) {
+                    if !prior_links.contains(url)
+                        && let Some(why) = check_setter_text(id, "", url)
+                    {
+                        return Some(why);
+                    }
+                }
+            }
+            None
+        }
+        "compose.set" => {
+            let prior = s.compose_named(params).or(s.compose.as_ref());
+            for (key, old_val) in [
+                ("to", prior.map_or("", |c| c.to.as_str())),
+                ("cc", prior.map_or("", |c| c.cc.as_str())),
+                ("bcc", prior.map_or("", |c| c.bcc.as_str())),
+                ("replyTo", prior.map_or("", |c| c.reply_to.as_str())),
+                ("subject", prior.map_or("", |c| c.subject.as_str())),
+            ] {
+                if let Some(raw) = p::str(params, key) {
+                    let next = raw.replace(['\r', '\n'], " ");
+                    if let Some(why) = check_setter_text(id, old_val, &next) {
+                        return Some(why);
+                    }
+                }
+            }
+            if let Some(next_body) = p::str(params, "body") {
+                let prior_body = prior.map_or_else(String::new, |c| c.body.plain());
+                if let Some(why) = check_setter_text(id, &prior_body, next_body) {
+                    return Some(why);
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+/// Whole-line diff check for Decision 21: splits `prior` and `next` into lines and runs
+/// [`reading_checks`] on each changed line with the full line context (`head`, `old`, `tail`,
+/// `new`, `replaced`) so CJK-beside-address, `sym_intro`, apostrophe, and direction rules see
+/// surrounding owner text identically to `proof.change`.
+fn check_setter_text(id: &str, prior: &str, next: &str) -> Option<String> {
+    let norm = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
+    let prior_n = norm(prior);
+    let next_n = norm(next);
+    let prior_lines: Vec<&str> = prior_n.split('\n').collect();
+    let next_lines: Vec<&str> = next_n.split('\n').collect();
+    let count = prior_lines.len().max(next_lines.len());
+    let reword = |why: &str| why.replace("`proof.change`", &format!("`{id}`"));
+    let is_ws = |g: &str| g.chars().all(char::is_whitespace);
+    for i in 0..count {
+        let p_line = prior_lines.get(i).copied().unwrap_or("");
+        let n_line = next_lines.get(i).copied().unwrap_or("");
+        if p_line == n_line {
+            continue;
+        }
+        let p_g: Vec<&str> = p_line.graphemes(true).collect();
+        let n_g: Vec<&str> = n_line.graphemes(true).collect();
+        let mut prefix = p_g.iter().zip(n_g.iter()).take_while(|(a, b)| a == b).count();
+        let max_suffix = p_g.len().saturating_sub(prefix).min(n_g.len().saturating_sub(prefix));
+        let suffix = p_g.iter().rev().zip(n_g.iter().rev()).take(max_suffix).take_while(|(a, b)| a == b).count();
+        let mut p_end = p_g.len().saturating_sub(suffix);
+        let mut n_end = n_g.len().saturating_sub(suffix);
+
+        // SEC-F4: expand any diff boundary inside a whitespace-delimited token (or merging two
+        // tokens by deleting the space between them) outward to token boundaries so partial edits
+        // and deletions (e.g. `драураӏ` -> `раураӏ`) submit the full resulting token to
+        // `reading_checks` / `look_alike_residue`.
+        let merges_in_next = n_end == prefix
+            && prefix > 0
+            && n_end < n_g.len()
+            && !is_ws(n_g.get(prefix.saturating_sub(1)).copied().unwrap_or(" "))
+            && !is_ws(n_g.get(n_end).copied().unwrap_or(" "));
+        let left_inside = prefix > 0
+            && !is_ws(p_g.get(prefix.saturating_sub(1)).copied().unwrap_or(" "))
+            && (merges_in_next
+                || (p_end > prefix && !is_ws(p_g.get(prefix).copied().unwrap_or(" ")))
+                || (n_end > prefix && !is_ws(n_g.get(prefix).copied().unwrap_or(" "))));
+        let left_append_space = prefix > 0
+            && p_end == prefix
+            && n_end > prefix
+            && is_ws(n_g.get(prefix).copied().unwrap_or(""))
+            && !is_ws(p_g.get(prefix.saturating_sub(1)).copied().unwrap_or(" "))
+            && {
+                let mut start = prefix;
+                while start > 0 && !is_ws(p_g.get(start.saturating_sub(1)).copied().unwrap_or(" ")) {
+                    start = start.saturating_sub(1);
+                }
+                let tok: String = p_g.get(start..prefix).unwrap_or(&[]).concat();
+                mailcraft_names::draws_as_written(&tok) && !tok.chars().any(compatibility_sign) && mailcraft_model::proof::nfc(&tok) == tok
+            };
+        if left_inside || left_append_space {
+            while prefix > 0 && !is_ws(p_g.get(prefix.saturating_sub(1)).copied().unwrap_or(" ")) {
+                prefix = prefix.saturating_sub(1);
+            }
+        }
+        let right_inside = p_end < p_g.len()
+            && !is_ws(p_g.get(p_end).copied().unwrap_or(" "))
+            && (merges_in_next
+                || (p_end > prefix && !is_ws(p_g.get(p_end.saturating_sub(1)).copied().unwrap_or(" ")))
+                || (n_end > prefix && !is_ws(n_g.get(n_end.saturating_sub(1)).copied().unwrap_or(" "))));
+        let right_prepend_space = p_end < p_g.len()
+            && p_end == prefix
+            && n_end > prefix
+            && is_ws(n_g.get(n_end.saturating_sub(1)).copied().unwrap_or(""))
+            && !is_ws(p_g.get(p_end).copied().unwrap_or(" "))
+            && {
+                let mut end = p_end;
+                while end < p_g.len() && !is_ws(p_g.get(end).copied().unwrap_or(" ")) {
+                    end = end.saturating_add(1);
+                }
+                let tok: String = p_g.get(p_end..end).unwrap_or(&[]).concat();
+                mailcraft_names::draws_as_written(&tok) && !tok.chars().any(compatibility_sign) && mailcraft_model::proof::nfc(&tok) == tok
+            };
+        if right_inside || right_prepend_space {
+            while p_end < p_g.len() && n_end < n_g.len() && !is_ws(p_g.get(p_end).copied().unwrap_or(" ")) {
+                p_end = p_end.saturating_add(1);
+                n_end = n_end.saturating_add(1);
+            }
+        }
+
+        let from: usize = p_g.get(..prefix).unwrap_or(&[]).iter().map(|g| g.chars().count()).sum();
+        let to: usize = p_g.get(..p_end).unwrap_or(&[]).iter().map(|g| g.chars().count()).sum();
+        let old: String = p_g.get(prefix..p_end).unwrap_or(&[]).concat();
+        let with: String = n_g.get(prefix..n_end).unwrap_or(&[]).concat();
+
+        // SEC-F2 + SEC-F3: enforce strict drawing allowlist (rejects non-drawing chars, blanks,
+        // variation selectors, non-ASCII spaces, tabs, bare/duplicate/soft-dot/Zalgo marks),
+        // compatibility signs (U+212A/212B/2126), and NFC form unconditionally on BOTH setters.
+        if !mailcraft_names::draws_as_written(&with) || with.chars().any(compatibility_sign) {
+            return Some(reword(UNSHOWABLE_OLD_DIRECT));
+        }
+        if mailcraft_model::proof::nfc(&with) != with {
+            return Some(reword(LOOKS_THE_SAME_DIRECT));
+        }
+        // Reject apostrophe look-alikes (U+02BC, U+02C8, U+A78C, etc.) introduced even in brand-new text.
+        if with.chars().any(|c| mailcraft_names::reads_as_joiner(c) == Some('\'') && !matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '`')) {
+            return Some(reword(LOOKS_THE_SAME_DIRECT));
+        }
+        // A line holding only plain ASCII spaces has no glyphs to spoof.
+        if p_line.chars().all(|c| c == ' ') && n_line.chars().all(|c| c == ' ') {
+            continue;
+        }
+        // Pure single-direction RTL on a brand-new line (e.g. a Persian/Hebrew name on its own line)
+        // has no mixed direction or controls; check it via a same-direction baseline so direction_rule
+        // permits it while still enforcing script_rule and look_alike_residue.
+        let is_pure_rtl = |t: &str, cls: mailcraft_names::BidiClass| {
+            t.chars().any(|c| mailcraft_names::bidi_class(c) == cls)
+                && t.chars().all(|c| {
+                    c == ' '
+                        || (mailcraft_names::is_mark(c) && mailcraft_names::bidi_class(c) == mailcraft_names::BidiClass::Neutral)
+                        || (c.is_alphabetic() && mailcraft_names::bidi_class(c) == cls)
+                })
+        };
+        let (check_line, check_from, check_to, check_old) = if p_line.is_empty() && !with.chars().any(direction_control) {
+            if is_pure_rtl(&with, mailcraft_names::BidiClass::AL) {
+                let base = if with == "\u{0627}" { "\u{0628}" } else { "\u{0627}" };
+                (base, 0, 1, base)
+            } else if is_pure_rtl(&with, mailcraft_names::BidiClass::R) {
+                let base = if with == "\u{05d0}" { "\u{05d1}" } else { "\u{05d0}" };
+                (base, 0, 1, base)
+            } else {
+                (p_line, from, to, old.as_str())
+            }
+        } else {
+            (p_line, from, to, old.as_str())
+        };
+        // SEC-F3: run the shared reading_checks with whole-line context, and refuse if look-alikes
+        // were cleaned, if the cleaned text differs from `with` (beyond plain ASCII space norm), or
+        // if `Reading::Unchanged` is returned on a changed line (`p_line != n_line`).
+        match reading_checks(check_line, check_from, check_to, &with, Route::Direct) {
+            Err(why) => return Some(reword(why)),
+            Ok(Reading::Writes { look_alikes: true, .. }) => {
+                return Some(reword(LOOK_ALIKE_LETTERS_DIRECT));
+            }
+            Ok(Reading::Writes { new: cleaned, look_alikes: false }) => {
+                if cleaned != plain_ascii_space_norm(&with, check_old) {
+                    return Some(reword(LOOKS_THE_SAME_DIRECT));
+                }
+            }
+            Ok(Reading::Unchanged { look_alikes }) => {
+                return Some(reword(if look_alikes { LOOK_ALIKE_LETTERS_DIRECT } else { LOOKS_THE_SAME_DIRECT }));
+            }
+        }
+        // Option A (SEC-F4-R3): state-based resulting-line class invariant.
+        // On any changed line, every look-alike token in `n_line` (except untouched pre-existing
+        // tokens strictly outside the edited span on an already-Latin line that stays Latin,
+        // preserving owner text as in `c10`/`c11`) must have genuine same-script clean context on
+        // `n_line` (excluding look-alike tokens and CJK/kana single-stroke or radical punctuation
+        // look-alikes) and must not accompany a non-Latin-to-Latin transition.
+        let edit_byte_start: usize = n_g.get(..prefix).unwrap_or(&[]).iter().map(|g| g.len()).sum();
+        let edit_byte_end: usize = edit_byte_start.saturating_add(n_g.get(prefix..n_end).unwrap_or(&[]).iter().map(|g| g.len()).sum());
+        let has_latin = |s: &str| s.chars().any(|c| c.is_alphabetic() && mailcraft_names::script_name(c) == Some("Latin"));
+        let tok_look_alike =
+            |tok: &str| (!mailcraft_names::is_address(tok) || !has_latin(tok)) && mailcraft_names::look_alike_residue("", "", "", tok, false);
+        let is_stroke_punct_cjk = |c: char| {
+            matches!(
+                u32::from(c),
+                0x1173
+                    | 0x1196
+                    | 0x2E80..=0x2EFF
+                    | 0x2F00..=0x2FD5
+                    | 0x30CB
+                    | 0x30CE
+                    | 0x30ED
+                    | 0x30FC
+                    | 0x3161
+                    | 0x3163
+                    | 0x31C0..=0x31E3
+                    | 0x4E00
+                    | 0x4E09
+                    | 0x4E28
+                    | 0x4E36
+                    | 0x4E3F
+                    | 0x4E42
+                    | 0x4E8C
+                    | 0x5341
+                    | 0x535C
+                    | 0x53E3
+                    | 0x5DE5
+                    | 0xA7F7
+            )
+        };
+        let is_clean_context_tok = |u: &str| {
+            !tok_look_alike(u)
+                && u.chars().any(|c| {
+                    if !c.is_alphabetic()
+                        || mailcraft_names::is_mark(c)
+                        || mailcraft_names::reads_as_joiner(c).is_some()
+                        || mailcraft_names::script_name(c).is_none()
+                        || is_stroke_punct_cjk(c)
+                    {
+                        return false;
+                    }
+                    let mut buf = [0u8; 4];
+                    !mailcraft_names::look_alike_residue("", "", "", c.encode_utf8(&mut buf), false)
+                })
+        };
+        let mut n_toks: Vec<(usize, usize, &str)> = Vec::new();
+        let mut cur_start: Option<usize> = None;
+        for (bi, ch) in n_line.char_indices() {
+            if ch.is_whitespace() {
+                if let Some(st) = cur_start.take()
+                    && let Some(slice) = n_line.get(st..bi)
+                {
+                    n_toks.push((st, bi, slice));
+                }
+            } else if cur_start.is_none() {
+                cur_start = Some(bi);
+            }
+        }
+        if let Some(st) = cur_start
+            && let Some(slice) = n_line.get(st..)
+        {
+            n_toks.push((st, n_line.len(), slice));
+        }
+        let p_has_latin = has_latin(p_line);
+        let n_has_latin = has_latin(n_line);
+        let pure_rtl_new_line = p_line.is_empty()
+            && !n_line.chars().any(direction_control)
+            && (is_pure_rtl(n_line, mailcraft_names::BidiClass::AL) || is_pure_rtl(n_line, mailcraft_names::BidiClass::R));
+        if pure_rtl_new_line {
+            continue;
+        }
+        for (idx, &(tok_start, tok_end, tok)) in n_toks.iter().enumerate() {
+            if !tok_look_alike(tok) {
+                continue;
+            }
+            let untouched = tok_end <= edit_byte_start || tok_start >= edit_byte_end;
+            if p_has_latin && n_has_latin && untouched {
+                continue;
+            }
+            if !p_has_latin && n_has_latin {
+                return Some(reword(LOOK_ALIKE_LETTERS_DIRECT));
+            }
+            let clean_ctx: String = n_toks
+                .iter()
+                .enumerate()
+                .filter(|&(j, &(_, _, u))| j != idx && is_clean_context_tok(u))
+                .map(|(_, &(_, _, u))| u)
+                .collect::<Vec<&str>>()
+                .join(" ");
+            if mailcraft_names::look_alike_residue(&clean_ctx, "", "", tok, false) {
+                return Some(reword(LOOK_ALIKE_LETTERS_DIRECT));
+            }
+        }
+    }
+    None
 }
 
 /// The refusal of an agent's command that changed the signature open in File › Signatures,

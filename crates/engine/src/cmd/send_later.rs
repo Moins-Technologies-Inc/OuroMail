@@ -146,12 +146,14 @@ pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     s.mailbox.move_message(id, drafts)?;
     let now = s.now();
     let snapshot = m.draft_signature;
+    let proof_languages = m.proof_languages;
     let m = s.mailbox.message_mut(id)?;
     // No time stays on the draft (it can be given one again), and it is dated now. It keeps its
     // HTML signature's snapshot (which the move out of the Outbox lets go of), so that it opens
     // with that signature as it was sent.
     m.draft = true;
     m.draft_signature = snapshot;
+    m.proof_languages = proof_languages;
     // Written again it is an ordinary message, whose text is the emoji (#1544).
     m.reaction = false;
     m.held.clear();
