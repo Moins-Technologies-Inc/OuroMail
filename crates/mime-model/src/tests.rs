@@ -566,6 +566,8 @@ fn message() -> impl Strategy<Value = Message> {
             draft: true,
             // Local draft signature metadata is not carried by Internet mail.
             draft_signature: Some(local_draft_signature("proptest")),
+            // Nor are a draft's own proofing languages.
+            proof_languages: Some(vec![mailcraft_model::proof::Language::FrCa, mailcraft_model::proof::Language::EnUs]),
             pinned: true,
             snooze: Some(mailcraft_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
             warnings_dismissed: vec!["external".into()],

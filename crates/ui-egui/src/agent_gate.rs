@@ -85,6 +85,11 @@ fn err(e: impl std::fmt::Display) -> Outcome {
     Outcome::Done(json!({"ok": false, "error": e.to_string()}))
 }
 
+/// Whether the front agent question on screen is a proofreading correction question.
+pub(crate) fn has_correction_question(app: &MailApp) -> bool {
+    app.asking.front().is_some_and(|a| a.shown.correction().is_some())
+}
+
 /// A request from an agent: `Some` when the gate settles it (refused, asked about, or run
 /// here), `None` when it goes on as anybody's (looking, a screenshot into the answer).
 pub fn screen(app: &mut MailApp, req: &ControlRequest, allow: &[Class]) -> Option<Outcome> {
@@ -97,6 +102,9 @@ pub fn screen(app: &mut MailApp, req: &ControlRequest, allow: &[Class]) -> Optio
     match req.method.as_str() {
         "engine.commands" | "mailbox.inspect" | "ui.inspect" | "ui.alerts" | "ui.parity" | "ui.resize" | "ui.focus" | "app.status" => None,
         "ui.screenshot" if given("path") => Some(err("agents don't name files: the screenshot comes back in the answer (leave out `path`)")),
+        "ui.screenshot" if app.asking.front().is_some_and(|a| a.shown.correction().is_some()) => {
+            Some(err("the owner is being asked about a proofreading correction: screenshots aren't taken while it is on screen"))
+        }
         "ui.screenshot" => None,
         "ui.click" | "ui.move" | "ui.drag" | "ui.key" | "ui.text" => {
             if !allow.contains(&Class::Input) {
@@ -212,6 +220,9 @@ fn queue(
         shown,
         windows: crate::windows::seen(app),
     });
+    if has_correction_question(app) {
+        app.cancel_agent_screenshots();
+    }
     Outcome::Pending
 }
 
@@ -616,7 +627,24 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         ui.set_width(width);
         ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
         ui.label(egui::RichText::new(tl!("An Agent Is Asking")).font(semibold(14.0)).color(t.text));
-        ui.label(egui::RichText::new(text).color(t.text));
+        if let Some(correction) = a.shown.correction() {
+            let lang = crate::i18n::current();
+            for (label, value) in correction.lines_in(lang) {
+                match value {
+                    Some(v) => {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(egui::RichText::new(format!("{label}:")).font(semibold(13.0)).color(t.text));
+                            ui.label(egui::RichText::new(format!("\u{201c}{v}\u{201d}")).color(t.text));
+                        });
+                    }
+                    None => {
+                        ui.label(egui::RichText::new(label).color(t.text));
+                    }
+                }
+            }
+        } else {
+            ui.label(egui::RichText::new(text).color(t.text));
+        }
         if !warned.is_empty() {
             ui.label(egui::RichText::new(tl!("Check the recipients before this message goes:")).font(semibold(13.0)).color(t.text));
             for line in &warned {

@@ -292,6 +292,9 @@ pub struct Message {
     pub answered: bool,
     pub forwarded: bool,
     pub draft: bool,
+    /// Local draft proofing languages, never a mail header or a server property.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub proof_languages: Option<Vec<crate::proof::Language>>,
     /// The HTML signature this draft was last saved with, or this message waiting in the Outbox
     /// was sent with ([`crate::draft_signature`]): the signature as it was inserted, the fragment
     /// embedded in the body and its pictures' Content-IDs, kept locally so that a reopened draft,
@@ -614,6 +617,7 @@ impl Message {
     /// out of the requests themselves, and so out of what `sync.request` and its kind answer.
     pub fn for_server(mut self) -> Message {
         self.draft_signature = None;
+        self.proof_languages = None;
         self
     }
 

@@ -125,6 +125,8 @@ enum Setup {
     /// The account is a Microsoft account whose list of categories is kept in step with
     /// Outlook's, and MailCraft may change it there; the first contact is the account's (#661).
     Synced,
+    /// A draft with a proofing finding to correct.
+    ProofDraft,
 }
 
 /// One row for every command an agent can be asked about: its params in the sample mailbox and
@@ -253,6 +255,14 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("ui.desktopAlerts", r#"{"newMail": true}"#, Setup::None),
     ("ui.closeToTray", r#"{"value": true}"#, Setup::None),
     ("ui.reminderPopups", r#"{"value": false}"#, Setup::None),
+    // Proofing: what changes the owner's settings, and a correction of a draft (#954, Decision 14).
+    ("proof.set", r#"{"checkGrammar": true}"#, Setup::None),
+    ("proof.addWord", r#"{"word": "Zorblat"}"#, Setup::None),
+    ("proof.removeWord", r#"{"word": "Zorblat"}"#, Setup::None),
+    ("proof.ignoreRule", r#"{"rule": "SYNTHETIC_RULE"}"#, Setup::None),
+    ("proof.forgetRules", "{}", Setup::None),
+    ("proof.ignore", r#"{"rule": "SYNTHETIC_RULE"}"#, Setup::None),
+    ("proof.change", r#"{"text": "document"}"#, Setup::ProofDraft),
     ("ui.repliesInWindow", "{}", Setup::None),
     ("ui.attachmentPictures", "{}", Setup::None),
     ("ui.swipeAction", r#"{"direction": "left", "action": "archive"}"#, Setup::None),
@@ -371,6 +381,24 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
             let download = mailcraft_model::remote::CategoriesDownload { account: i.account, email, categories: vec![red], complete: true };
             a.session.run("sync.applyCategories", &json!({"download": download})).unwrap();
             a.session.run("sync.categoryWrites", &json!({"account": i.account, "allowed": true})).unwrap();
+        }
+        Setup::ProofDraft => {
+            a.execute("mail.new", json!({"subject": "Proof"})).unwrap();
+            a.execute("compose.set", json!({"body": "the documet"})).unwrap();
+            if let Some(c) = a.session.compose.as_mut() {
+                c.owner_changed = false;
+            }
+            a.session.prefs.proof.check_grammar = true;
+            let cid = a.session.compose_id().unwrap();
+            let input = json!({
+                "again": true,
+                "grammar": [{"start": 4, "end": 11, "kind": "grammar", "suggestions": ["document"]}],
+                "expectedText": "the documet",
+                "expectedSettings": a.session.proof_settings_for(cid),
+                "mailboxOpening": a.session.openings(),
+                "composeId": cid
+            });
+            a.session.run("review.spelling", &input).unwrap();
         }
         Setup::Step(redo) => {
             a.execute("junk.add", json!({"list": "safe", "entry": "z@example.org"})).unwrap();

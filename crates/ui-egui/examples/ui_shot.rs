@@ -44,6 +44,13 @@
 //! has the running version be one newly installed that didn't start twice running, with 0.4.2
 //! kept to go back to.
 //! `{"host": {"ownKeys": true}}` lists two made-up keys of the owner's in File › Options › Security (#30).
+//! `{"host": {"proofing": true}}` checks spelling and grammar with a stand-in: "mispelt" is a
+//! spelling mistake (suggesting "misspelt"), "have" a grammar one and "verbose" a matter of style,
+//! each with a made-up explanation. `{"host": {"proofServer": "running"}}` (or another phase:
+//! `"unchecked"`, `"notInstalled"`, `"downloading"`, `"extracting"`, `"installed"`, `"stopped"`,
+//! `"failed integrity"`, `"failed archive"`, `"failed"`, `"javaMissing"`, `"javaTooOld"`) is the
+//! built-in grammar server's status as File › Options reads it; every button is refused, and
+//! nothing is checked, downloaded or started.
 //! `{"host": {"pictures": true}}` lets pictures on the web be downloaded, each a drawn stand-in
 //! (nothing is fetched), so that the pictures bar offers what it does in the app.
 //! `{"host": {"tasksWork": true}}` has every Microsoft account's To Do work, so that the window
@@ -433,6 +440,82 @@ impl BackgroundSave for StandInSaver {
     fn flush(&self) {}
 }
 
+/// Spelling and grammar as a stand-in checks them (see the header): nothing is asked of the
+/// system or of a server.
+struct StandInProof;
+
+impl mailcraft_ui_egui::proof_service::ProofService for StandInProof {
+    fn spelling(&self, request: mailcraft_ui_egui::proof_service::SpellingRequest) -> Receiver<mailcraft_ui_egui::proof_service::SpellingReply> {
+        use mailcraft_model::proof::{Diagnostic, Kind, Source, Span};
+        let diagnostics = request
+            .text
+            .match_indices("mispelt")
+            .map(|(start, word)| {
+                Diagnostic::new(Span { start, end: start + word.len() }, Kind::Spelling, Source::Local).suggesting(["misspelt".into()])
+            })
+            .collect();
+        let (tx, rx) = channel();
+        let _ = tx.send(mailcraft_ui_egui::proof_service::SpellingReply { diagnostics, ..Default::default() });
+        rx
+    }
+    fn grammar(&self, request: mailcraft_ui_egui::proof_service::GrammarRequest) -> Receiver<mailcraft_ui_egui::proof_service::GrammarReply> {
+        use mailcraft_model::proof::{Diagnostic, Kind, Source, Span};
+        let diagnostics = [("have", Kind::Grammar, "has"), ("verbose", Kind::Style, "clear")]
+            .into_iter()
+            .flat_map(|(word, kind, with)| {
+                request.text.match_indices(word).map(move |(start, _)| {
+                    Diagnostic::new(Span { start, end: start + word.len() }, kind, Source::Server)
+                        .saying("A made-up explanation, for the screenshot.")
+                        .suggesting([with.into()])
+                })
+            })
+            .collect();
+        let (tx, rx) = channel();
+        let _ = tx.send(mailcraft_ui_egui::proof_service::GrammarReply { diagnostics, checked_segments: 1, ..Default::default() });
+        rx
+    }
+    fn suggest(&self, _: mailcraft_ui_egui::proof_service::SuggestionRequest) -> Receiver<mailcraft_ui_egui::proof_service::SuggestionReply> {
+        let (tx, rx) = channel();
+        let _ = tx.send(mailcraft_ui_egui::proof_service::SuggestionReply { suggestions: vec!["misspelt".into()], ..Default::default() });
+        rx
+    }
+}
+
+/// The built-in grammar server as File › Options reads it (see the header); it does nothing.
+struct StandInProofServer(mailcraft_ui_egui::proof_server::Status);
+
+impl mailcraft_ui_egui::proof_server::ManagedServer for StandInProofServer {
+    fn status(&self) -> mailcraft_ui_egui::proof_server::Status {
+        self.0.clone()
+    }
+    fn request(&self, _: mailcraft_ui_egui::proof_server::Action) -> Result<(), mailcraft_ui_egui::proof_server::Issue> {
+        Err(mailcraft_ui_egui::proof_server::Issue::Unavailable)
+    }
+}
+
+/// The status a script names (see the header), or None for a name it doesn't know.
+fn proof_server_status(said: &str) -> Option<mailcraft_ui_egui::proof_server::Status> {
+    use mailcraft_ui_egui::proof_server::{Issue, Java, Phase, Status};
+    let installed = |phase| Status { phase, java: Java::Available, version: "6.6".into(), epoch: 1, ..Default::default() };
+    Some(match said {
+        "unchecked" => Status { phase: Phase::Unchecked, ..Default::default() },
+        "notInstalled" => Status { phase: Phase::NotInstalled, java: Java::Available, ..Default::default() },
+        "downloading" => {
+            Status { phase: Phase::Downloading, java: Java::Available, downloaded_bytes: 96_000_000, total_bytes: 254_000_000, ..Default::default() }
+        }
+        "extracting" => Status { phase: Phase::Extracting, java: Java::Available, ..Default::default() },
+        "installed" => installed(Phase::Installed),
+        "stopped" => installed(Phase::Stopped),
+        "running" => Status { endpoint: Some("http://127.0.0.1:18444".into()), ..installed(Phase::Running) },
+        "failed integrity" => Status { phase: Phase::Failed, java: Java::Available, issue: Some(Issue::IntegrityFailed), ..Default::default() },
+        "failed archive" => Status { phase: Phase::Failed, java: Java::Available, issue: Some(Issue::InvalidArchive), ..Default::default() },
+        "failed" => Status { phase: Phase::Failed, java: Java::Available, ..Default::default() },
+        "javaMissing" => Status { phase: Phase::NotInstalled, java: Java::Missing, issue: Some(Issue::JavaMissing), ..Default::default() },
+        "javaTooOld" => Status { phase: Phase::NotInstalled, java: Java::TooOld, issue: Some(Issue::JavaTooOld), ..Default::default() },
+        _ => return None,
+    })
+}
+
 /// The services of a stand-in host: Microsoft 365 takes the mail of every company's domain,
 /// sign-ins and approvals end the way the script says, and nothing else is ever asked.
 fn stand_in(host: &Arc<Mutex<Host>>) -> Services {
@@ -714,6 +797,17 @@ fn main() {
         lines.iter().find_map(|l| l.pointer("/host/updates").and_then(|v| v.as_str())?.strip_prefix("didntStart ").map(str::to_string))
     {
         services.update_start.didnt_start = Some((env!("CARGO_PKG_VERSION").to_string(), kept));
+    }
+    // Spelling and grammar checked by a stand-in, and the built-in grammar server's status, when a
+    // line says (see the header).
+    if lines.iter().any(|l| l.pointer("/host/proofing").is_some()) {
+        services.proof_native = Some(Arc::new(StandInProof));
+    }
+    if let Some(said) = lines.iter().find_map(|l| l.pointer("/host/proofServer").and_then(|v| v.as_str())) {
+        match proof_server_status(said) {
+            Some(status) => services.proof_server = Some(Arc::new(StandInProofServer(status))),
+            None => eprintln!("ui_shot: no proofServer status {said:?}"),
+        }
     }
     // The owner's own keys (#30), when a line says (`{"host": {"ownKeys": true}}`): a smartcard's
     // certificate and a GnuPG key, made up, and GnuPG trusting nothing.

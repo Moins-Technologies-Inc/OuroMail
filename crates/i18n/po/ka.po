@@ -895,7 +895,7 @@ msgid "Actual Size"
 msgstr "რეალური ზომა"
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
 #, fuzzy
 msgid "Add"
 msgstr "დამატება"
@@ -1046,6 +1046,12 @@ msgstr "დავალების დამატება მისამა�
 msgid "Add a task to {address} (it waits here until To Do is allowed)"
 msgstr "დავალების დამატება მისამართზე {address} (აქ დაელოდება, სანამ To Do-ს ნებართვა არ მიეცემა)"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Add a word"
+msgstr "სიტყვის დამატება"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt
 #, fuzzy
@@ -1139,6 +1145,12 @@ msgstr ""
 #, fuzzy
 msgid "Add to Contacts"
 msgstr "კონტაქტებში დამატება"
+
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Add to Dictionary"
+msgstr "ლექსიკონში დამატება"
 
 #. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
@@ -1581,6 +1593,12 @@ msgstr "ჩანაწერი, რომელსაც ეს გადა�
 #, fuzzy
 msgid "An authority on the way to a trusted one doesn't allow the certificate to be used this way."
 msgstr "სანდოსკენ მიმავალ ჯაჭვში ერთ-ერთი ცენტრი სერტიფიკატის ასე გამოყენებას არ უშვებს."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "An existing installation is never overwritten, and temporary files are cleaned up when possible."
+msgstr "არსებული ინსტალაცია არასოდეს გადაიწერება, დროებითი ფაილები კი შესაძლებლობისამებრ იშლება."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -2100,6 +2118,12 @@ msgstr "სერვერის გამოკითხვა…"
 msgid "Asking your domain's DNS…"
 msgstr "თქვენი დომენის DNS-ის გამოკითხვა…"
 
+#. interface
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Asking…"
+msgstr "მიმდინარეობს მოთხოვნა…"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt
 #, fuzzy
@@ -2582,6 +2606,12 @@ msgstr "მუქი"
 msgid "Bookmark"
 msgstr "სანიშნე"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Both were computed from the official HTTPS archive when the pin was prepared; they are not signed or supplied by upstream."
+msgstr "ორივე გამოთვლილია ოფიციალური HTTPS არქივიდან ფიქსირებული მნიშვნელობის მომზადებისას; ისინი არც ხელმოწერილია და არც საწყისი პროექტის მოწოდებულია."
+
 #. command label
 #: crates/engine/src/cmd/calendar_settings.rs
 #, fuzzy
@@ -2595,7 +2625,7 @@ msgid "Bring in"
 msgstr "შემოტანა"
 
 #. interface
-#: crates/ui-egui/src/recent_attachments.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/recent_attachments.rs
 #, fuzzy
 msgid "Browse…"
 msgstr "არჩევა…"
@@ -2605,6 +2635,18 @@ msgstr "არჩევა…"
 #, fuzzy
 msgid "Building the index search answers from; until it is done, some older mail is searched more slowly"
 msgstr "იქმნება ინდექსი, რომლითაც ძიება პასუხობს; დასრულებამდე ზოგიერთი ძველი ფოსტა უფრო ნელა მოიძებნება"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Built-in Proofing Server"
+msgstr "ჩაშენებული შემოწმების სერვერი"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Built-in server:"
+msgstr "ჩაშენებული სერვერი:"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -2875,6 +2917,12 @@ msgid "Cancel This Meeting?"
 msgstr "გავაუქმო ეს შეხვედრა?"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancel download"
+msgstr "ჩამოტვირთვის გაუქმება"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Cancellations from the server of {account}:"
@@ -2885,6 +2933,18 @@ msgstr "გაუქმებები {account}-ის სერვერიდ
 #, fuzzy
 msgid "Cancelled"
 msgstr "გაუქმებულია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancelling…"
+msgstr "უქმდება…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancelling… the work stops once its cleanup has finished."
+msgstr "უქმდება… სამუშაო შეწყდება გასუფთავების დასრულებისთანავე."
 
 #. interface, name
 #: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/tasks_view.rs
@@ -3035,6 +3095,12 @@ msgstr ""
 msgid "Certificates"
 msgstr "სერტიფიკატები"
 
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Change"
+msgstr "შეცვლა"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -3116,6 +3182,12 @@ msgstr "ამ ანგარიშის სახელის, სერვ�
 #, fuzzy
 msgid "Change this account's name, sign-in and mail to keep offline"
 msgstr "ამ ანგარიშის სახელის, შესვლისა და ოფლაინ შესანახი ფოსტის შეცვლა"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Change to"
+msgstr "შეცვლა ამით"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -3211,6 +3283,12 @@ msgstr "ხელახლა შემოწმება"
 msgid "Check Calendar Connection"
 msgstr "კალენდრის კავშირის შემოწმება"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Check Every Rule Again"
+msgstr "ყველა წესის ხელახლა შემოწმება"
+
 #. command label, interface
 #: crates/engine/src/cmd/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -3229,6 +3307,12 @@ msgstr "ახლავე შემოწმება"
 msgid "Check Recipients"
 msgstr "მიმღებების შემოწმება"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Check Spelling"
+msgstr "მართლწერის შემოწმება"
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
@@ -3240,6 +3324,12 @@ msgstr "დაკავშირებამდე ორივე სერვ�
 #, fuzzy
 msgid "Check daily for new versions of MailCraft, and download and install them when you quit? Only GitHub is asked; nothing about you or your mail is sent."
 msgstr "შევამოწმო ყოველდღე MailCraft-ის ახალი ვერსიები და გასვლისას ჩამოვტვირთო და დავაინსტალირო? მხოლოდ GitHub-ს მივმართავთ; თქვენზე ან თქვენს ფოსტაზე არაფერი იგზავნება."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check every rule again"
+msgstr "ყველა წესის ხელახლა შემოწმება"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -3259,6 +3349,24 @@ msgstr "განახლებების შემოწმება"
 msgid "Check for new versions"
 msgstr "ახალი ვერსიების შემოწმება"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Check grammar with a LanguageTool server"
+msgstr "გრამატიკის შემოწმება LanguageTool სერვერით"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check installation"
+msgstr "ინსტალაციის შემოწმება"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check spelling as you write"
+msgstr "მართლწერის შემოწმება წერისას"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -3276,6 +3384,12 @@ msgstr "შეამოწმეთ ანგარიშის პარამ�
 #, fuzzy
 msgid "Check the recipients before this message goes:"
 msgstr "სანამ წერილი გაიგზავნება, შეამოწმეთ მიმღებები:"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check while typing, not only when asked"
+msgstr "შემოწმება აკრეფისას და არა მხოლოდ მოთხოვნით"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3326,7 +3440,7 @@ msgid "Checking: the report comes in a moment…"
 msgstr "შემოწმება: მოხსენება მალე გამოჩნდება…"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/updates.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Checking…"
 msgstr "შემოწმება…"
@@ -3630,8 +3744,8 @@ msgstr ""
 msgid "Clipboard"
 msgstr "გაცვლის ბუფერი"
 
-#. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#. android, interface, name, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "დახურვა"
@@ -3665,6 +3779,12 @@ msgstr "ძიების დახურვა"
 #, fuzzy
 msgid "Close Signature"
 msgstr "ხელმოწერის დახურვა"
+
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Close Spelling & Grammar"
+msgstr "მართლწერისა და გრამატიკის დახურვა"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -4564,8 +4684,8 @@ msgstr[1] "დაყოვნებული წერილები: {n}; შ�
 msgid "Delayed until {when}"
 msgstr "დაყოვნებულია, გაიგზავნება {when}"
 
-#. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#. android, command label, interface, name, ribbon, ribbon location, what a command says
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/agent.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Delete"
 msgstr "წაშლა"
@@ -4813,6 +4933,24 @@ msgstr "დიაგნოსტიკა დაკოპირდა. არა
 #, fuzzy
 msgid "Diagram"
 msgstr "სქემა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Dictionaries"
+msgstr "ლექსიკონები"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Dictionary Folder"
+msgstr "ლექსიკონების საქაღალდე"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Dictionary folder"
+msgstr "ლექსიკონების საქაღალდე"
 
 #. command label
 #: crates/engine/src/cmd/mail.rs
@@ -5102,8 +5240,8 @@ msgstr "მზადაა: განახლებულია"
 msgid "Done: {n} new"
 msgstr "მზადაა: ახალი {n}"
 
-#. ribbon location
-#: crates/engine/src/cmd/send_receive.rs
+#. interface, ribbon location
+#: crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download"
 msgstr "ჩამოტვირთვა"
@@ -5143,6 +5281,12 @@ msgstr "სურათების ჩამოტვირთვა მთე�
 #, fuzzy
 msgid "Download Pictures in Mail Automatically"
 msgstr "ფოსტაში სურათების ავტომატურად ჩამოტვირთვა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Download fetches the official LanguageTool server archive over HTTPS from its own project and unpacks it into MailCraft's own folder. The licences and notices that come with LanguageTool stay in the installed copy, which is where they remain; the archive itself is not kept after that. Nothing is downloaded until you press Download."
+msgstr "ჩამოტვირთვა HTTPS-ით იღებს LanguageTool სერვერის ოფიციალურ არქივს თავად პროექტისგან და ხსნის მას MailCraft-ის საქაღალდეში. LanguageTool-თან ერთად მოწოდებული ლიცენზიები და შენიშვნები რჩება დაინსტალირებულ ასლში; თავად არქივი ამის შემდეგ არ ინახება. არაფერი ჩამოიტვირთება, სანამ ჩამოტვირთვას არ დააჭერთ."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -5247,6 +5391,18 @@ msgstr "ჩამოტვირთვა: {done} / {all}"
 #, fuzzy
 msgid "Downloading {done} of {all} · {large} large messages download when opened"
 msgstr "ჩამოტვირთვა: {done} / {all} · დიდი წერილები ({large}) გახსნისას ჩამოიტვირთება"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Downloading… {percent}% ({so_far} of {total})"
+msgstr "ჩამოიტვირთება… {percent}% ({so_far} / {total})"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Downloading… {so_far} so far"
+msgstr "ჩამოიტვირთება… ჯერჯერობით {so_far}"
 
 #. interface, ribbon
 #: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
@@ -5603,6 +5759,18 @@ msgid "Ends on a day"
 msgstr "მთავრდება გარკვეულ დღეს"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "English (Canada)"
+msgstr "ინგლისური (კანადა)"
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "English (United States)"
+msgstr "ინგლისური (ამერიკის შეერთებული შტატები)"
+
+#. interface
 #: crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Enter a date and a time."
@@ -5685,6 +5853,12 @@ msgstr "ყოველკვირა"
 #, fuzzy
 msgid "Every weekday"
 msgstr "ყოველ სამუშაო დღეს"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Every word is looked at against every dictionary that is on, and a word is right when any of them knows it: English and French in one sentence need no switching."
+msgstr "ყოველი სიტყვა მოწმდება ყველა ჩართული ლექსიკონით და სიტყვა სწორია, თუ რომელიმე მათგანი იცნობს მას: ერთ წინადადებაში ინგლისური და ფრანგული გადართვას არ საჭიროებს."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarMapping.kt
@@ -5897,6 +6071,12 @@ msgstr "ექსპორტირება…"
 #, fuzzy
 msgid "External"
 msgstr "გარე"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Extracting… how much is left is not known."
+msgstr "იხსნება… უცნობია, რამდენი დარჩა."
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -6568,6 +6748,18 @@ msgstr "თავისუფალი"
 msgid "Free and Busy Times"
 msgstr "თავისუფალი და დაკავებული დრო"
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "French (Canada)"
+msgstr "ფრანგული (კანადა)"
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "French (France)"
+msgstr "ფრანგული (საფრანგეთი)"
+
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
 #, fuzzy
@@ -7010,6 +7202,18 @@ msgstr "Google-ით შესვლაზე უარი ითქვა"
 msgid "Grab bag"
 msgstr "შერეული"
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Grammar is checked by a LanguageTool server; this build has none to ask."
+msgstr "გრამატიკას ამოწმებს LanguageTool სერვერი; ამ ვერსიას არ აქვს ისეთი, რომელსაც ჰკითხავს."
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Grammar:"
+msgstr "გრამატიკა:"
+
 #. interface, name
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs
 #, fuzzy
@@ -7410,6 +7614,24 @@ msgstr "თუ თქვენი საკუთარი ადმინის
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "თუ გაქვთ, აქ ჩასვით მისი აპლიკაციის (კლიენტის) ID. ის Microsoft Entra-ს აპლიკაციის რეგისტრაციიდან მოდის: საჯარო კლიენტი გადამისამართების URI-ით http://localhost, ნებისმიერი დირექტორიის ანგარიშებისა და პირადი ანგარიშებისთვის."
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Ignore Grammar Rule"
+msgstr "გრამატიკული წესის იგნორირება"
+
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Ignore Once"
+msgstr "ერთხელ იგნორირება"
+
+#. interface, name
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Ignore This Rule"
+msgstr "ამ წესის იგნორირება"
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -7718,17 +7940,35 @@ msgstr "„გასაგზავნებში“: თავის დრო
 msgid "In the folder pane's order"
 msgstr "საქაღალდეების პანელის რიგით"
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. interface, what a command says
+#: crates/engine/src/agent.rs crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "In the message"
 msgstr "წერილში"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the message without a subject"
+msgstr "უთემო შეტყობინებაში"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "In the selection"
 msgstr "მონიშნულში"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the signature"
+msgstr "ხელმოწერაში"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the signature being edited, which has no name"
+msgstr "რედაქტირებად უსახელო ხელმოწერაში"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -7941,6 +8181,24 @@ msgid "Issued to"
 msgstr "ვის გაიცა"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It could not be unpacked into MailCraft's folder."
+msgstr "ვერ მოხერხდა მისი გახსნა MailCraft-ის საქაღალდეში."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It did not answer in time."
+msgstr "დროულად არ უპასუხა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It did not start."
+msgstr "არ გაეშვა."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "It goes as mail from the Outbox at the next Send/Receive, with the item attached as an iCalendar file."
@@ -7976,6 +8234,12 @@ msgstr "ის მეხსიერებაში ინახება მხ
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "მას ანგარიშის {who} სერვერი ინახავს და აქ შეტანილი ცვლილებები ჯერ უკან არ იგზავნება, ამიტომ აქ მისი გაერთიანება შეუძლებელია."
 
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is message being written {n}"
+msgstr "ეს არის დასაწერი შეტყობინება {n}"
+
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -7999,6 +8263,18 @@ msgstr "ახლა ის არის: {when}."
 #, fuzzy
 msgid "It is on this device only: nothing is sent to or fetched from a server."
 msgstr "ის მხოლოდ ამ მოწყობილობაზეა: სერვერზე არაფერი იგზავნება და არც იქიდან მოდის."
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is place {number} of the {of} where these characters are written (counted also where they are part of other words)"
+msgstr "ეს არის ადგილი {number} {of}-დან, სადაც ეს სიმბოლოებია დაწერილი (ითვლება სხვა სიტყვების ნაწილად ყოფნისასაც)"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is place {number} of the {of} where these words stand on their own"
+msgstr "ეს არის ადგილი {number} {of}-დან, სადაც ეს სიტყვები ცალკე დგას"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -8144,6 +8420,30 @@ msgstr "იან"
 #, fuzzy
 msgid "January"
 msgstr "იანვარი"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Java 17 or newer is needed to start it."
+msgstr "გასაშვებად საჭიროა Java 17 ან უფრო ახალი."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer is not installed. MailCraft never installs Java: install it yourself, then press Check installation."
+msgstr "Java 17 ან უფრო ახალი არ არის დაინსტალირებული. MailCraft არასოდეს აინსტალირებს Java-ს: დააინსტალირეთ თავად, შემდეგ დააჭირეთ ინსტალაციის შემოწმებას."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer is not installed. MailCraft never installs Java: install it yourself."
+msgstr "Java 17 ან უფრო ახალი არ არის დაინსტალირებული. MailCraft არასოდეს აინსტალირებს Java-ს: დააინსტალირეთ თავად."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer: found."
+msgstr "Java 17 ან უფრო ახალი: ნაპოვნია."
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
@@ -8375,6 +8675,12 @@ msgstr "გაგზავნილის ასლის შენახვა"
 msgid "Kept Public key"
 msgstr "შენახული საჯარო გასაღები"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Kept as it is: the built-in server is the one in use."
+msgstr "უცვლელად დარჩა: გამოიყენება ჩაშენებული სერვერი."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
 #, fuzzy
@@ -8434,6 +8740,18 @@ msgstr "იარლიყი"
 #, fuzzy
 msgid "Language"
 msgstr "ენა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "LanguageTool needs Java 17 or newer, installed separately; MailCraft will not install it."
+msgstr "LanguageTool-ს სჭირდება ცალკე დაინსტალირებული Java 17 ან უფრო ახალი; MailCraft მას არ დააინსტალირებს."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "LanguageTool needs Java 17 or newer, which MailCraft does not download or install."
+msgstr "LanguageTool-ს სჭირდება Java 17 ან უფრო ახალი, რომელსაც MailCraft არც ჩამოტვირთავს და არც აინსტალირებს."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -8548,6 +8866,12 @@ msgstr ""
 #: crates/net/src/sync.rs
 msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tries} runs; Retry Skipped Messages tries them again"
 msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Let MailCraft download and run LanguageTool on this computer"
+msgstr "MailCraft-ისთვის LanguageTool-ის ჩამოტვირთვისა და გაშვების ნების დართვა ამ კომპიუტერზე"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8946,6 +9270,12 @@ msgid "Mail, calendar, people and tasks, written from scratch in Rust. It runs n
 msgstr "ფოსტა, კალენდარი, ადამიანები და დავალებები, ნულიდან დაწერილი Rust-ზე. ის მშობლიურად მუშაობს macOS-ზე, Windows-ზე, Linux-სა და BSD-ზე, ასევე ბრაუზერში."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft can fetch the official LanguageTool server and keep it in MailCraft's own folder. It needs Java 17 or newer, which MailCraft does not install. Nothing is checked, downloaded, started, or stopped except by a button below."
+msgstr "MailCraft-ს შეუძლია ოფიციალური LanguageTool სერვერის მიღება და საკუთარ საქაღალდეში შენახვა. მას სჭირდება Java 17 ან უფრო ახალი, რომელსაც MailCraft არ აინსტალირებს. არაფერი მოწმდება, ჩამოიტვირთება, ეშვება ან ჩერდება, გარდა ქვემოთ მოცემული ღილაკით."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "MailCraft can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
@@ -8968,6 +9298,12 @@ msgstr "MailCraft ამ სერვერზე ამ გზით შეს�
 #, fuzzy
 msgid "MailCraft carries the software below. The Rust libraries of its core are listed with their versions in the source repository."
 msgstr "MailCraft შეიცავს ქვემოთ ჩამოთვლილ პროგრამებს. მისი ბირთვის Rust ბიბლიოთეკები ვერსიებით ჩამოთვლილია წყაროს რეპოზიტორიაში."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft could not verify the LanguageTool files."
+msgstr "MailCraft-მა ვერ გადაამოწმა LanguageTool-ის ფაილები."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
@@ -8999,6 +9335,12 @@ msgstr "MailCraft-მა თქვენი ბოლო ცვლილებ�
 msgid "MailCraft couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
 msgstr "MailCraft-მა გვერდზე ვერ გადადო შენახული საფოსტო ყუთი, რომლის წაკითხვაც ვერ შეძლო, ამიტომ ამჯერად ცვლილებები არ ინახება. გაათავისუფლეთ ადგილი და აპლიკაცია ხელახლა გაუშვით."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft does not install Java."
+msgstr "MailCraft არ აინსტალირებს Java-ს."
+
 #. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
@@ -9022,6 +9364,12 @@ msgstr "MailCraft ჯერ ვერ შეუცვლის სახელ�
 #, fuzzy
 msgid "MailCraft doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993)."
 msgstr "MailCraft ჯერ არ უჭერს მხარს POP-ს. სანაცვლოდ გამოიყენეთ თქვენი პროვაიდერის IMAP სერვერი (ჩვეულებრივ imap.<your domain>, პორტი 993)."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft has not looked yet, or found a Java it could not probe."
+msgstr "MailCraft-ს ჯერ არ მოუძებნია, ან იპოვა Java, რომლის შემოწმებაც ვერ შეძლო."
 
 #. interface
 #: crates/ui-egui/src/software.rs
@@ -10129,6 +10477,12 @@ msgid "Name somebody to invite first"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Name the grammar server's address first."
+msgstr "ჯერ მიუთითეთ გრამატიკის სერვერის მისამართი."
+
+#. interface
 #: crates/ui-egui/src/scheduling.rs
 #, fuzzy
 msgid "Name the people to invite on the Appointment page: their time shows here."
@@ -10529,6 +10883,24 @@ msgid "Next week"
 msgstr "შემდეგი კვირა"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: install it yourself, then press Check installation."
+msgstr "შემდეგ: დააინსტალირეთ თავად, შემდეგ დააჭირეთ ინსტალაციის შემოწმებას."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: press Check installation to look at what is on this computer."
+msgstr "შემდეგ: დააჭირეთ ინსტალაციის შემოწმებას, რათა ნახოთ, რა არის ამ კომპიუტერზე."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: press Check installation. MailCraft does not install Java."
+msgstr "შემდეგ: დააჭირეთ ინსტალაციის შემოწმებას. MailCraft არ აინსტალირებს Java-ს."
+
+#. interface
 #: crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Nickname"
@@ -10735,6 +11107,12 @@ msgstr "თარიღის გარეშე"
 #: crates/ui-egui/src/forms.rs
 msgid "No day fits this pattern"
 msgstr ""
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "No dictionary was found: spelling is not checked."
+msgstr "ლექსიკონი ვერ მოიძებნა: მართლწერა არ მოწმდება."
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
@@ -10969,6 +11347,12 @@ msgstr "მართლწერის ვარიანტები არ ა
 msgid "No such account"
 msgstr "ასეთი ანგარიში არ არსებობს"
 
+#. interface
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "No suggestions"
+msgstr "შემოთავაზებები არ არის"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
 #, fuzzy
@@ -11083,7 +11467,7 @@ msgid "None of those messages is in this mailbox any more."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "None yet."
 msgstr "ჯერ არაფერი."
@@ -11200,6 +11584,12 @@ msgstr "ყველაფრის წაშლა ვერ მოხერხ
 #, fuzzy
 msgid "Not in Outlook's list: no colour there"
 msgstr "Outlook-ის სიაში არ არის: იქ ფერი არ ექნება"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Not in dictionary:"
+msgstr "არ არის ლექსიკონში:"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -11326,6 +11716,12 @@ msgstr "ცარიელია: აქ გახსნილს ჩაან�
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "სანამ ყველაფერი არ წაიკითხება, თქვენს ფოსტას არაფერი ემატება."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Nothing is repaired or replaced automatically."
+msgstr "არაფერი სწორდება ან იცვლება ავტომატურად."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -11506,6 +11902,12 @@ msgstr "ოქტომბერი"
 #, fuzzy
 msgid "Off"
 msgstr "გამორთულია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Off: Review › Spelling & Grammar checks the message when it is asked to."
+msgstr "გამორთულია: განხილვა › მართლწერა და გრამატიკა წერილს ამოწმებს მოთხოვნისას."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Freshness.kt
@@ -11766,6 +12168,18 @@ msgid "Only the beginning of this message is here. The rest downloads with the n
 msgstr "აქ ამ წერილის მხოლოდ დასაწყისია. დანარჩენი შემდეგი გაგზავნა/მიღებისას ჩამოიტვირთება."
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Only the first 100,000 characters were checked."
+msgstr "შემოწმდა მხოლოდ პირველი 100 000 სიმბოლო."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Only the first 4,000 places are shown."
+msgstr "ნაჩვენებია მხოლოდ პირველი 4000 ადგილი."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Only the first {n} are shown: type more of the name to find somebody else."
@@ -11776,6 +12190,12 @@ msgstr "ნაჩვენებია მხოლოდ პირველი 
 #, fuzzy
 msgid "Only the meeting's organizer can change its time."
 msgstr "შეხვედრის დროის შეცვლა მხოლოდ მის ორგანიზატორს შეუძლია."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Only the owner or a script can operate the built-in grammar server; an agent may read its status but never change it."
+msgstr "ჩაშენებულ გრამატიკის სერვერს მართავს მხოლოდ მფლობელი ან სკრიპტი; აგენტს შეუძლია მისი მდგომარეობის წაკითხვა, მაგრამ არასოდეს — შეცვლა."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -12855,10 +13275,22 @@ msgid "Promotions"
 msgstr "აქციები"
 
 #. ribbon, ribbon location
-#: crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/proof.rs crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Proofing"
 msgstr "კორექტურა"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Proofing languages"
+msgstr "შემოწმების ენები"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Proofreading is available in a rich-text editor, not in HTML source."
+msgstr "შემოწმება ხელმისაწვდომია ფორმატირებული ტექსტის რედაქტორში და არა HTML კოდში."
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/folder.rs crates/ui-egui/src/ribbon.rs
@@ -13122,6 +13554,12 @@ msgstr "გაზიარებულის წაკითხვა"
 #, fuzzy
 msgid "Reading your automatic replies from the server…"
 msgstr "თქვენი ავტომატური პასუხების წაკითხვა სერვერიდან…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Reading: {names}"
+msgstr "იკითხება: {names}"
 
 #. name
 #: crates/ui-egui/src/credits.rs
@@ -13491,6 +13929,12 @@ msgstr ""
 msgid "Remove from Calendar"
 msgstr "კალენდრიდან ამოშლა"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Remove from Dictionary"
+msgstr "ლექსიკონიდან წაშლა"
+
 #. interface
 #: crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -13502,6 +13946,12 @@ msgstr "რჩეულებიდან ამოშლა"
 #, fuzzy
 msgid "Remove from Safe or Blocked Senders"
 msgstr "სანდო ან დაბლოკილი გამგზავნებიდან ამოშლა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove it from the dictionary"
+msgstr "ლექსიკონიდან წაშლა"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -13638,8 +14088,8 @@ msgstr "შესვლის განახლება…"
 msgid "Repeats"
 msgstr "მეორდება"
 
-#. command label, interface, ribbon
-#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon, what a command says
+#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Replace"
 msgstr "ჩანაცვლება"
@@ -13899,7 +14349,7 @@ msgid "Reverse the order"
 msgstr "თანმიმდევრობის შებრუნება"
 
 #. ribbon location
-#: crates/engine/src/cmd/writing_tools.rs
+#: crates/engine/src/cmd/proof.rs crates/engine/src/cmd/writing_tools.rs
 #, fuzzy
 msgid "Review"
 msgstr "განხილვა"
@@ -14127,7 +14577,7 @@ msgid "Saturday"
 msgstr "შაბათი"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Save"
 msgstr "შენახვა"
@@ -15226,6 +15676,12 @@ msgid "September"
 msgstr "სექტემბერი"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Server"
+msgstr "სერვერი"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Server Certificate"
@@ -16209,8 +16665,50 @@ msgstr "ფოსტისთვის მაქსიმალური ად�
 msgid "Spelling"
 msgstr "მართლწერა"
 
+#. command label, interface
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Spelling & Grammar"
+msgstr "მართლწერა და გრამატიკა"
+
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Spelling & Grammar Settings"
+msgstr "მართლწერისა და გრამატიკის პარამეტრები"
+
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Spelling and grammar are both turned off in File › Options."
+msgstr "მართლწერაც და გრამატიკაც გამორთულია: ფაილი › პარამეტრები."
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Spelling check is complete."
+msgstr "მართლწერის შემოწმება დასრულდა."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is busy; the message is checked again when it changes."
+msgstr "მართლწერის შემოწმება დაკავებულია; წერილი ხელახლა შემოწმდება, როცა შეიცვლება."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is checked by the host, and this build has none to ask."
+msgstr "მართლწერას ამოწმებს მასპინძელი სისტემა, ამ ვერსიას კი არ აქვს სერვისი, რომელსაც ჰკითხავს."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is not checked: this build has no spelling service to ask."
+msgstr "მართლწერა არ მოწმდება: ამ ვერსიას არ აქვს მართლწერის სერვისი."
+
+#. interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Spelling is unavailable on this platform"
 msgstr "ამ პლატფორმაზე მართლწერის შემოწმება მიუწვდომელია"
@@ -16264,13 +16762,19 @@ msgid "Start over"
 msgstr "თავიდან დაწყება"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Start server"
+msgstr "სერვერის გაშვება"
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Start time:"
 msgstr "დაწყების დრო:"
 
 #. interface
-#: crates/ui-egui/src/sync_panel.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Starting…"
 msgstr "იწყება…"
@@ -16348,6 +16852,12 @@ msgid "Stop processing more rules"
 msgstr "შემდგომი წესების დამუშავების შეწყვეტა"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Stop server"
+msgstr "სერვერის შეჩერება"
+
+#. interface
 #: crates/ui-egui/src/chrome.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Stop this Send/Receive; what has arrived stays"
@@ -16384,10 +16894,16 @@ msgid "Stopped; carries on from here next time"
 msgstr "შეჩერდა; შემდეგ ჯერზე აქედან გაგრძელდება"
 
 #. interface
-#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Stopping…"
 msgstr "ჩერდება…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Stopping… the server stops once the helper has been reaped."
+msgstr "ჩერდება… სერვერი შეჩერდება დამხმარე პროცესის დასრულებისთანავე."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -16424,6 +16940,12 @@ msgstr "სტილის წესი, რომლის გაგზავ�
 #, fuzzy
 msgid "Style that can't be sent"
 msgstr "სტილი, რომლის გაგზავნაც შეუძლებელია"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Style:"
+msgstr "სტილი:"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -16502,6 +17024,12 @@ msgstr "ანგარიშის პარამეტრების შე�
 #, fuzzy
 msgid "Suggest Recipients"
 msgstr "მიმღებთა შემოთავაზება"
+
+#. command label, interface
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Suggestions"
+msgstr "შემოთავაზებები"
 
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
@@ -16825,6 +17353,12 @@ msgid "Tentatively accepted on {when}"
 msgstr "პირობითად მიღებულია {when}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Test the connection"
+msgstr "კავშირის შემოწმება"
+
+#. interface
 #: crates/ui-egui/src/credits.rs
 #, fuzzy
 msgid "Testers are credited when they say so; see docs/contributors.md."
@@ -17017,6 +17551,18 @@ msgid "That file isn't a key file: it is empty, or larger than one is."
 msgstr "ეს ფაილი გასაღების ფაილი არ არის: ის ცარიელია ან ზედმეტად დიდი."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "That folder's path holds a NUL character, which no folder may have. Nothing was changed: the folder in the settings stays as it was."
+msgstr "ამ საქაღალდის მისამართი შეიცავს NUL სიმბოლოს, რომელიც არცერთ საქაღალდეს არ შეიძლება ჰქონდეს. არაფერი შეცვლილა: პარამეტრებში მითითებული საქაღალდე უცვლელი რჩება."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "That folder's path is longer than 1024 bytes, which is the most a setting keeps. Nothing was changed: the folder in the settings stays as it was."
+msgstr "ამ საქაღალდის მისამართი 1024 ბაიტზე გრძელია, რაც პარამეტრის მაქსიმუმია. არაფერი შეცვლილა: პარამეტრებში მითითებული საქაღალდე უცვლელი რჩება."
+
+#. interface
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "That is not a domain"
@@ -17082,6 +17628,12 @@ msgstr "ეს სურათი იმაზე დიდია, რამდ�
 msgid "That picture is no longer part of the import."
 msgstr "ეს სურათი აღარ არის იმპორტის ნაწილი."
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "That server is on another computer, and File › Options does not allow one."
+msgstr "ეს სერვერი სხვა კომპიუტერზეა, ფაილი › პარამეტრები კი ამის ნებას არ იძლევა."
+
 #. what a command says
 #: crates/mobile/src/jobs.rs crates/mobile/src/sync.rs crates/mobile/src/sync_api.rs
 #, fuzzy
@@ -17129,6 +17681,12 @@ msgstr "ციფრულ ხელმოწერას ვადა გაუ
 #, fuzzy
 msgid "The Entire Series"
 msgstr "მთელი სერია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The Java on this computer is older than 17."
+msgstr "ამ კომპიუტერზე Java 17-ზე ძველია."
 
 #. what a command says
 #: crates/mobile/src/sync_api.rs
@@ -17244,6 +17802,18 @@ msgstr "მისამართების სიაში ამ სახე
 msgid "The address of the calendar"
 msgstr "კალენდრის მისამართი"
 
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "The agent's text was tidied: look-alike letters from another script were replaced to match the surrounding text"
+msgstr "აგენტის ტექსტი გაიწმინდა: სხვა დამწერლობის მსგავსი ასოები შეიცვალა გარემომცველი ტექსტის შესაბამისად"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "The agent's text was tidied: what draws nothing, a repeated mark or extra white space was taken out"
+msgstr "აგენტის ტექსტი გაიწმინდა: ამოღებულია უხილავი სიმბოლოები, გამეორებული ნიშნები ან ზედმეტი ინტერვალები"
+
 #. interface
 #: crates/ui-egui/src/approval.rs
 #, fuzzy
@@ -17273,6 +17843,36 @@ msgstr "ბრაუზერს ფაილების მისამარ�
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "ბრაუზერი სისტემიდან ფაილებს არ ხსნის"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The built-in grammar server is not available in this build or on this computer."
+msgstr "ჩაშენებული გრამატიკის სერვერი მიუწვდომელია ამ ვერსიაში ან ამ კომპიუტერზე."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The built-in grammar server is not running."
+msgstr "ჩაშენებული გრამატიკის სერვერი არ მუშაობს."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The built-in grammar server's address is not one this computer may use."
+msgstr "ჩაშენებული გრამატიკის სერვერის მისამართი არ არის ისეთი, რომლის გამოყენებაც ამ კომპიუტერს შეუძლია."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The built-in server is busy with another request; nothing else was started."
+msgstr "ჩაშენებული სერვერი სხვა მოთხოვნით არის დაკავებული; სხვა არაფერი გაშვებულა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The built-in server is not available in this build or on this computer, so there is nothing here to check, download, or start."
+msgstr "ჩაშენებული სერვერი მიუწვდომელია ამ ვერსიაში ან ამ კომპიუტერზე, ამიტომ აქ არაფერია შესამოწმებელი, ჩამოსატვირთი ან გასაშვები."
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
@@ -17614,11 +18214,29 @@ msgstr "დომენი {domain} Exchange-ის ავტომატურ�
 msgid "The domain {domain} names a server for automatic setup (Autodiscover). Exchange servers are found that way, and some hosting providers use it for their IMAP mail too. Which is yours? Only the DNS was asked to find it, never the server itself."
 msgstr "დომენი {domain} ავტომატური დაყენებისთვის (Autodiscover) სერვერს ასახელებს. ასე Exchange სერვერები მოიძებნება, ზოგიერთი ჰოსტინგ-პროვაიდერი კი მას თავისი IMAP ფოსტისთვისაც იყენებს. რომელია თქვენი? მის მოსაძებნად მხოლოდ DNS-ს მივმართეთ და არასოდეს თავად სერვერს."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The download did not finish."
+msgstr "ჩამოტვირთვა არ დასრულდა."
+
 #. what a command says
 #: crates/mobile/src/fetch.rs
 #, fuzzy
 msgid "The download was called off."
 msgstr "ჩამოტვირთვა გაუქმდა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The downloaded archive could not be read, so nothing was installed."
+msgstr "ჩამოტვირთული არქივი ვერ წაიკითხა, ამიტომ არაფერი დაინსტალირდა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The downloaded archive could not be read."
+msgstr "ჩამოტვირთული არქივი ვერ წაიკითხა."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -17731,6 +18349,48 @@ msgid "The full report is in:"
 msgstr "სრული მოხსენება აქ არის:"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar check failed."
+msgstr "გრამატიკის შემოწმება ვერ მოხერხდა."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar check was set aside."
+msgstr "გრამატიკის შემოწმება გადაიდო."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server is busy; the message is checked again when it changes."
+msgstr "გრამატიკის სერვერი დაკავებულია; წერილი ხელახლა შემოწმდება, როცა შეიცვლება."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server is not available."
+msgstr "გრამატიკის სერვერი მიუწვდომელია."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server refused the message."
+msgstr "გრამატიკის სერვერმა წერილი უარყო."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server took too long to answer."
+msgstr "გრამატიკის სერვერმა პასუხს ძალიან დიდხანს მოანდომა."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server's answer was unreadable."
+msgstr "გრამატიკის სერვერის პასუხი წაუკითხავი იყო."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "The greys the dark theme is drawn in: neutral, or tinted blue. The light theme stays as it is."
@@ -17807,6 +18467,18 @@ msgstr "გასაღები, რომლითაც ის შეიქ�
 #, fuzzy
 msgid "The key was removed from this computer."
 msgstr "გასაღები ამ კომპიუტერიდან წაიშალა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The last operation did not finish, and no further detail was reported."
+msgstr "ბოლო ოპერაცია არ დასრულდა და დამატებითი დეტალები არ მოწოდებულა."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The last operation was cancelled."
+msgstr "ბოლო ოპერაცია გაუქმდა."
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -17959,10 +18631,22 @@ msgid "The message is too large to download on the phone."
 msgstr "წერილი ზედმეტად დიდია ტელეფონზე ჩამოსატვირთად."
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The message is too long for the grammar server."
+msgstr "წერილი ძალიან გრძელია გრამატიკის სერვერისთვის."
+
+#. interface
 #: crates/ui-egui/src/attachment_open.rs
 #, fuzzy
 msgid "The message isn't there any more"
 msgstr "წერილი აღარ არსებობს"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The message text is sent only to a LanguageTool server on this computer. Remote grammar servers are not supported."
+msgstr "წერილის ტექსტი იგზავნება მხოლოდ ამ კომპიუტერზე არსებულ LanguageTool სერვერთან. დისტანციური გრამატიკის სერვერები მხარდაჭერილი არ არის."
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -18324,6 +19008,12 @@ msgstr "სერვერმა უპასუხა Exchange Web Services-ი
 #, fuzzy
 msgid "The server answered, but not as an Exchange server does. Check its address in Server settings."
 msgstr "სერვერმა უპასუხა, მაგრამ არა ისე, როგორც Exchange სერვერი პასუხობს. შეამოწმეთ მისი მისამართი სერვერის პარამეტრებში."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The server answered:"
+msgstr "სერვერმა უპასუხა:"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -18697,6 +19387,42 @@ msgid "The space the folder's own messages take on this computer"
 msgstr "ადგილი, რომელსაც საქაღალდის საკუთარი წერილები ამ კომპიუტერზე იკავებს"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check came back unreadable."
+msgstr "მართლწერის შემოწმების შედეგი წაუკითხავი იყო."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check failed."
+msgstr "მართლწერის შემოწმება ვერ მოხერხდა."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check took too long."
+msgstr "მართლწერის შემოწმებამ ძალიან დიდხანს გასტანა."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was refused."
+msgstr "მართლწერის შემოწმება უარყოფილია."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was set aside."
+msgstr "მართლწერის შემოწმება გადაიდო."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was too long."
+msgstr "ტექსტი ძალიან გრძელი იყო მართლწერის შესამოწმებლად."
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "The spelling dictionary is unavailable"
@@ -18838,6 +19564,12 @@ msgstr "აქ გასახსნელი მონაცემების 
 msgid "There is no earlier version to go back to."
 msgstr "დასაბრუნებელი წინა ვერსია არ არსებობს."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "There is no installed copy to start."
+msgstr "გასაშვები დაინსტალირებული ასლი არ არის."
+
 #. what a command says
 #: crates/mobile/src/fetch.rs
 #, fuzzy
@@ -18957,6 +19689,12 @@ msgstr "ისინი საფოსტო სერვერიდანა�
 #, fuzzy
 msgid "They are saved to a file you choose, which you attach to the issue on GitHub. They are never put in the link."
 msgstr "ისინი შეინახება თქვენ მიერ არჩეულ ფაილში, რომელსაც GitHub-ზე საკითხს მიამაგრებთ. ბმულში ისინი არასოდეს ჩაიწერება."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "They do not match the checksum pinned in this MailCraft build, or its installed-file manifest."
+msgstr "ისინი არ ემთხვევა MailCraft-ის ამ ვერსიაში ფიქსირებულ საკონტროლო ჯამს ან მის დაინსტალირებული ფაილების სიას."
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -19198,10 +19936,34 @@ msgid "This build can't unsubscribe in one click."
 msgstr "MailCraft-ის ეს ვერსია ერთი დაწკაპებით გამოწერის გაუქმებას ვერ ახერხებს."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This build cannot run a built-in LanguageTool server. Turn this switch off to use the address kept in Server: install LanguageTool yourself and name its address there."
+msgstr "ამ ვერსიას არ შეუძლია ჩაშენებული LanguageTool სერვერის გაშვება. გამორთეთ ეს გადამრთველი, რათა გამოიყენოთ სერვერის ველში მითითებული მისამართი: დააინსტალირეთ LanguageTool თავად და იქ მიუთითეთ მისი მისამართი."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "This build cannot run the built-in grammar server."
+msgstr "ამ ვერსიას არ შეუძლია ჩაშენებული გრამატიკის სერვერის გაშვება."
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "This build doesn't check for new versions."
 msgstr "ეს ანაწყობი ახალ ვერსიებს არ ამოწმებს."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This build has no folder dialog: type the folder instead."
+msgstr "ამ ვერსიას არ აქვს საქაღალდის არჩევის ფანჯარა: ამის ნაცვლად აკრიფეთ საქაღალდე."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "This build has no grammar server to ask."
+msgstr "ამ ვერსიას არ აქვს გრამატიკის სერვერი, რომელსაც ჰკითხავს."
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -19232,6 +19994,12 @@ msgstr "ეს კატეგორია სერვერზე შენა
 #, fuzzy
 msgid "This certificate's key is of a kind MailCraft doesn't use: only ECDSA on P-256 or P-384 is imported here."
 msgstr "ამ სერტიფიკატის გასაღები ისეთი ტიპისაა, რომელსაც MailCraft არ იყენებს: აქ შემოიტანება მხოლოდ ECDSA P-256 ან P-384-ზე."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This computer cannot perform that operation."
+msgstr "ამ კომპიუტერს არ შეუძლია ამ ოპერაციის შესრულება."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -19888,6 +20656,12 @@ msgstr "ამ ხელმოწერის შენახვა შეუძ
 #, fuzzy
 msgid "This signature has a picture or its own layout. Change it on the computer."
 msgstr "ამ ხელმოწერას სურათი ან საკუთარი განლაგება აქვს. შეცვალეთ ის კომპიუტერზე."
+
+#. why a command can't run
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "This signature is authored HTML. Choose Rich text in File › Signatures only if you want to convert it before proofreading."
+msgstr "ეს ხელმოწერა ხელით დაწერილი HTML-ია. ფორმატირებული ტექსტი აირჩიეთ ფაილი › ხელმოწერებში მხოლოდ მაშინ, თუ გსურთ მისი გარდაქმნა შემოწმებამდე."
 
 #. interface
 #: crates/ui-egui/src/compat.rs
@@ -20701,6 +21475,12 @@ msgid "Use https:// instead"
 msgstr "https://-ის გამოყენება"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Use installed dictionaries"
+msgstr "დაინსტალირებული ლექსიკონების გამოყენება"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "Use my own working hours"
@@ -21031,6 +21811,12 @@ msgid "What was cut has changed since; cut it again to paste it"
 msgstr "ამოჭრილი მას შემდეგ შეიცვალა; ჩასასმელად თავიდან ამოჭერით"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "What was downloaded did not match the checksum this build pins for the official archive."
+msgstr "ჩამოტვირთული არ დაემთხვა საკონტროლო ჯამს, რომელსაც ეს ვერსია ოფიციალური არქივისთვის აფიქსირებს."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -21124,6 +21910,12 @@ msgstr "სადაც ბარათის თანახმად გას
 msgid "Where they differ, the kept contact has:"
 msgstr "სადაც ისინი განსხვავდება, დატოვებულ კონტაქტს აქვს:"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Whether Java 17 or newer is installed is not known."
+msgstr "უცნობია, დაინსტალირებულია თუ არა Java 17 ან უფრო ახალი."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
@@ -21177,6 +21969,12 @@ msgstr "Windows-ის სერტიფიკატების საცა�
 #, fuzzy
 msgid "Windows keeps the certificate and its private key in your certificate store, and asks you before MailCraft uses it."
 msgstr "Windows სერტიფიკატს და მის პირად გასაღებს თქვენს სერტიფიკატების საცავში ინახავს და MailCraft-ის მიერ გამოყენებამდე გეკითხებათ."
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "With"
+msgstr "ჩანაცვლება"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -21768,6 +22566,12 @@ msgid "Your own name."
 msgstr "თქვენი სახელი."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Your own words"
+msgstr "თქვენი სიტყვები"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Z on top"
@@ -21810,6 +22614,12 @@ msgid "`account` is required"
 msgstr "`account` სავალდებულოა"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "`action` is \"check\", \"download\", \"start\", \"stop\" or \"cancel\""
+msgstr "`action` არის \"check\", \"download\", \"start\", \"stop\" ან \"cancel\""
+
+#. interface
 #: crates/ui-egui/src/favorites_sync.rs
 #, fuzzy
 msgid "`answer.folders` is a list of {path, kind}"
@@ -21850,6 +22660,12 @@ msgstr "`newMail` და `reminders` არის true ან false"
 #, fuzzy
 msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` არის installsItself ან didntStart"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "`ui.proofServer` takes only `action`"
+msgstr "`ui.proofServer` იღებს მხოლოდ `action`-ს"
 
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
@@ -22268,6 +23084,13 @@ msgctxt "between e-mail addresses"
 msgid "{others}, {last}"
 msgstr "{others}, {last}"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgctxt "between proofing language names"
+msgid "{others}, {last}"
+msgstr "{others}, {last}"
+
 #. what a command says, why a command can't run
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -22286,11 +23109,23 @@ msgstr "ბრაუზერში ვერ შესრულდება"
 msgid "can't be read"
 msgstr "ვერ იკითხება"
 
-#. what a command says
-#: crates/engine/src/import_tree.rs
+#. interface, what a command says
+#: crates/engine/src/import_tree.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "cancelled"
 msgstr "გაუქმებულია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "cancelling…"
+msgstr "უქმდება…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "checking the installation…"
+msgstr "მოწმდება ინსტალაცია…"
 
 #. what a command says
 #: crates/engine/src/cmd/send_later.rs
@@ -22346,6 +23181,12 @@ msgstr "სერვერთან {host} დაკავშირება ვ
 msgid "day"
 msgstr "დღე"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "downloading…"
+msgstr "ჩამოიტვირთება…"
+
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs crates/proto/src/imap/password.rs
 #, fuzzy
@@ -22369,6 +23210,18 @@ msgstr "ყველა დომენიდან @{domain}"
 #, fuzzy
 msgid "expected and replacement must be on one line"
 msgstr "მოსალოდნელი და ჩამნაცვლებელი ტექსტი ერთ ხაზზე უნდა იყოს"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "extracting…"
+msgstr "იხსნება…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "failed"
+msgstr "ვერ მოხერხდა"
 
 #. folder name
 #: crates/model/src/mailbox.rs
@@ -22497,6 +23350,12 @@ msgstr "დარჩა {time}"
 #, fuzzy
 msgid "incomplete"
 msgstr "არასრული"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "installed, not running"
+msgstr "დაინსტალირებულია, არ მუშაობს"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -22695,6 +23554,12 @@ msgstr "მისი სახელი ისეთი არ არის, რ
 #, fuzzy
 msgid "larger than {mb} MB: bring it in with File › Import"
 msgstr "{mb} მბ-ზე დიდია: შემოიტანეთ მენიუდან ფაილი › იმპორტი"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "make a proofreading correction (proof.change)"
+msgstr "მართლწერის შესწორების შეტანა (proof.change)"
 
 #. what a command says
 #: crates/engine/src/session.rs
@@ -23050,6 +23915,24 @@ msgid "not an address that can be sent to"
 msgstr "ამ მისამართზე გაგზავნა შეუძლებელია"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not available on this computer"
+msgstr "ამ კომპიუტერზე მიუწვდომელია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not checked yet"
+msgstr "ჯერ არ შემოწმებულა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not installed"
+msgstr "არ არის დაინსტალირებული"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
@@ -23228,6 +24111,12 @@ msgstr "მხოლოდ წასაკითხი"
 msgid "replies can go to at most {n} addresses"
 msgstr "პასუხი მაქსიმუმ {n} მისამართზე შეიძლება გაიგზავნოს"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "running"
+msgstr "მუშაობს"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -23324,6 +24213,24 @@ msgstr "საჭიროა შესვლა"
 msgid "someone@example.org or @example.org"
 msgstr "someone@example.org ან @example.org"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "starting…"
+msgstr "ეშვება…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "stopped"
+msgstr "შეჩერებულია"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "stopping…"
+msgstr "ჩერდება…"
+
 #. what a command says
 #: crates/model/src/signature.rs
 #, fuzzy
@@ -23341,6 +24248,12 @@ msgstr "ეს ღონისძიება არ მეორდება"
 #, fuzzy
 msgid "that is not a picture that can be shown"
 msgstr "ეს არ არის სურათი, რომლის ჩვენებაც შესაძლებელია"
+
+#. what a command says
+#: crates/model/src/rich/body.rs
+#, fuzzy
+msgid "that is not a stretch of the text"
+msgstr "ეს ტექსტის მონაკვეთი არ არის"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -25678,14 +26591,14 @@ msgstr "{name}: არ არის წერილის, კალენდრ
 msgid "{n} GB"
 msgstr "{n} გბ"
 
-#. what a command says
-#: crates/model/src/message.rs
+#. interface, what a command says
+#: crates/model/src/message.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "{n} KB"
 msgstr "{n} კბ"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "{n} MB"
 msgstr "{n} მბ"
@@ -25769,6 +26682,12 @@ msgid "{n} byte"
 msgid_plural "{n} bytes"
 msgstr[0] "{n} ბაიტი"
 msgstr[1] "{n} ბაიტი"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} bytes"
+msgstr "{n} ბაიტი"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -25991,6 +26910,14 @@ msgid "{n} found in the address list"
 msgid_plural "{n} found in the address list"
 msgstr[0] "მისამართების სიაში ნაპოვნია: {n}"
 msgstr[1] "მისამართების სიაში ნაპოვნია: {n}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} grammar rule is quiet"
+msgid_plural "{n} grammar rules are quiet"
+msgstr[0] "{n} გრამატიკული წესი დადუმებულია"
+msgstr[1] "{n} გრამატიკული წესი დადუმებულია"
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -26389,7 +27316,7 @@ msgstr[0] "არ უპასუხა: {n}"
 msgstr[1] "არ უპასუხა: {n}"
 
 #. interface
-#: crates/ui-egui/src/import_pst.rs
+#: crates/ui-egui/src/import_pst.rs crates/ui-egui/src/proof.rs
 #, fuzzy
 msgid "{n} note"
 msgid_plural "{n} notes"
@@ -26986,10 +27913,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Capitalizes after you finish typing a word. Undo restores what you typed."
 #~ msgstr "სიტყვის აკრეფის შემდეგ მის პირველ ასოს ადიდებს. გაუქმება აღადგენს აკრეფილ ტექსტს."
-
-#, fuzzy
-#~ msgid "Spelling & Grammar"
-#~ msgstr "მართლწერა და გრამატიკა"
 
 #, fuzzy
 #~ msgid "As the people you write to see it"

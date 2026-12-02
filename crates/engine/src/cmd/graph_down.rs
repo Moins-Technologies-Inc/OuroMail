@@ -353,6 +353,7 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     if sent {
         m.draft = false;
         m.server_draft = None;
+        m.proof_languages = None;
     }
     // And the other way: one taken for sent because it was new to this mailbox in Sent Items (a
     // draft another program moved there, or in an account added fresh) is a draft again once the

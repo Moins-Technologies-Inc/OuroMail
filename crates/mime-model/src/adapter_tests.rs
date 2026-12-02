@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mailcraft_model::{Address, Attachment, Body, FlagStatus, Importance, Message, Original};
 
-use crate::{from_model, parse, parse_fetched, to_model};
+use crate::{from_model, parse, parse_fetched, to_model, write, write_mbox, write_placed};
 
 /// The limits `mailcraft-mime` keeps of its own are the model's: a stamp it keeps apart is one
 /// the model reads, and an original it keeps is one the model takes.
@@ -82,4 +82,41 @@ fn a_fetched_signed_message_keeps_its_original() {
     assert_eq!(m.original_bytes(), Some(&signed[..]));
     assert!(m.has_original());
     assert!(parse(signed).original.is_none());
+}
+
+/// A draft's proofing languages are this computer's own (the local mailbox file keeps them, CONTRACT
+/// §5): nothing of them is in the message the format carries, whether written for sending
+/// (`write`), for a copy placed on a server (`write_placed`) or into an mbox file (`write_mbox`),
+/// and a message read back has none. The converted message is the same with and without them.
+#[test]
+fn a_drafts_proofing_languages_never_reach_its_mime() {
+    use mailcraft_mime::WriteOptions;
+    use mailcraft_model::proof::Language;
+    let without = Message {
+        subject: "Quarterly figures".into(),
+        from: Address::new("Avery Quinn", "avery@example.org"),
+        to: vec![Address::new("Blake", "blake@example.org")],
+        date: 1_700_000_000,
+        body: Body { text: "Hello\n\nAvery".into(), html: Some("<p>Hello</p><p>Avery</p>".into()) },
+        draft: true,
+        ..Message::default()
+    };
+    let with = Message { proof_languages: Some(vec![Language::EnCa, Language::FrCa, Language::EnUs, Language::FrFr]), ..without.clone() };
+    assert_eq!(from_model(&with), from_model(&without), "the converted message carries nothing of the proofing languages");
+    for opts in [WriteOptions::default(), WriteOptions { include_bcc: true, offset_minutes: -330 }] {
+        let written = [
+            (write(&with, &opts), write(&without, &opts)),
+            (write_placed(&with, &opts, "placed-1"), write_placed(&without, &opts, "placed-1")),
+            (write_mbox(&[&with, &with], &opts), write_mbox(&[&without, &without], &opts)),
+        ];
+        for (bytes, plain) in written {
+            assert_eq!(bytes, plain, "the bytes are those of the same message without proofing languages");
+            let text = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
+            for code in ["en-ca", "fr-ca", "en-us", "fr-fr", "prooflanguages", "proof_languages"] {
+                assert!(!text.contains(code), "{code} reached the written message: {text}");
+            }
+        }
+        assert_eq!(parse(&write(&with, &opts)).proof_languages, None);
+        assert!(crate::parse_mbox(&write_mbox(&[&with], &opts)).iter().all(|m| m.proof_languages.is_none()));
+    }
 }

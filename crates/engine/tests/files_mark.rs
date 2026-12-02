@@ -35,6 +35,7 @@ const OTHER_WRITERS: &[(&str, &str)] = &[
     ("crates/engine/src/io.rs", "reads a file named from outside"),
     ("crates/engine/src/import_pst.rs", "the import's own report"),
     ("crates/net/src/update_download.rs", "a new version of the program, checked by its signature"),
+    ("crates/net/src/languagetool_install.rs", "the LanguageTool the owner asked to download, checked by its pinned digest"),
     ("crates/ui-egui/src/theme.rs", "its tests"),
     ("apps/mailcraft/src/control_server.rs", "the control channel's key"),
     ("apps/mailcraft/src/desktop_icons.rs", "the desktop's entry for the program"),
@@ -44,6 +45,10 @@ const OTHER_WRITERS: &[(&str, &str)] = &[
     ("apps/mailcraft/src/logging.rs", "the log"),
     ("apps/mailcraft/src/migrate_settings.rs", "the one-time copy of MailCraft's settings folder into OuroMail's"),
     ("apps/mailcraft/src/picture_cache.rs", "pictures kept for the window, never handed out"),
+    (
+        "apps/mailcraft/src/proof_supervisor.rs",
+        "the managed grammar server's private runtime folder and its server.properties, removed when it stops",
+    ),
     ("apps/mailcraft/src/self_update.rs", "the program's own update"),
     ("apps/mailcraft/src/single_instance.rs", "a lock"),
     ("apps/mailcraft-cli/src/main.rs", "its tests"),

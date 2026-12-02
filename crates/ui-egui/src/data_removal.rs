@@ -198,6 +198,9 @@ impl MailApp {
         self.shared_calendar_tokens.clear();
         self.forget_calendar_jobs();
         self.forget_directory(None);
+        self.proof = crate::proof::Proof::default();
+        self.proof_workflows = crate::proof_workflow::Workflows::default();
+        self.proof_dictionary_pick = None;
         // The Graph run or Inbox check under way is let go of: its answer is nobody's.
         self.forget_graph_jobs();
         // And the jobs that renew a sign-in for themselves (free/busy, the automatic replies, the

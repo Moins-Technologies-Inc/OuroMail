@@ -10,6 +10,10 @@ use super::find::{Place, moved};
 use super::{Format, ListKind, MAX_CHARS, MAX_FIND, RichText, Style, clean_line};
 use crate::ModelError;
 
+#[cfg(test)]
+#[path = "proof_range_tests.rs"]
+mod proof_range_tests;
+
 /// Most undo steps one message keeps.
 pub const MAX_UNDO: usize = 100;
 
@@ -417,6 +421,39 @@ impl RichBody {
             *s = Selection { anchor: shift(s.anchor), head: shift(s.head) };
             Ok(())
         })?;
+        self.typing = None;
+        Ok(())
+    }
+
+    /// Put `with` in place of `from..to` (a proofing correction, #954): as one step of the
+    /// message's undo, and in the look the first character there had, so that correcting a word
+    /// inside bold text or a link leaves the rest of it as it was. The caret goes after what was
+    /// put in.
+    ///
+    /// A range that is not one of the text (past its end, or in reverse order)
+    /// is an error and changes nothing, so that a correction worked out for a text that has since
+    /// changed can never land on other words: the caller compares the body it checked with the
+    /// body as it is now before asking.
+    pub fn replace_range(&mut self, from: usize, to: usize, with: &str) -> Result<(), ModelError> {
+        let len = self.text.len();
+        if from > to || to > len {
+            return Err(ModelError::Invalid("that is not a stretch of the text".into()));
+        }
+        if from == to {
+            return Ok(());
+        }
+        // The look is the replaced text's own, taken before it goes: what is put in looks as what
+        // it stands for did, so correcting a word inside bold or a link leaves the rest as it was.
+        // (`style_at` answers with the look of the character *before* a position, so the first
+        // character of the range is asked for as the one after its own start.)
+        self.edit(false, |t, s| {
+            let style = t.style_at(from.saturating_add(1));
+            t.delete(from, to)?;
+            let end = t.insert(from, with, &style)?;
+            *s = Selection::caret(end);
+            Ok(())
+        })?;
+        self.pending = None;
         self.typing = None;
         Ok(())
     }

@@ -1,0 +1,1 @@
+| 2026-11-22 | ouromail-proofing: Spelling with installed dictionaries and optional local LanguageTool grammar on Linux and FreeBSD, per-message proofing languages, Review › Proofing › Spelling & Grammar |

@@ -257,9 +257,14 @@ pub(crate) struct Layout {
     paras: Vec<Para>,
     height: f32,
     /// How full the font atlas was when the paragraphs were last checked. It only fills up,
-    /// except when it is made anew (the theme's text settings changed, or it was full): then the
-    /// glyphs the galleys point at are gone, and everything is laid out again.
+    /// except when it is made anew because it was full: then the glyphs the galleys point at are
+    /// gone, and everything is laid out again.
     atlas: f32,
+    /// How egui wrote glyphs into the atlas when the paragraphs were last checked. When that
+    /// changes (light and dark write them differently) egui starts a new atlas, which the rest of
+    /// the window may fill as far as the old one before the body is laid out: everything is laid
+    /// out again then too, or the galleys point at other glyphs and draw as fragments of them.
+    text: Option<egui::epaint::text::TextOptions>,
     /// How many paragraphs were laid out so far, for tests.
     laid: usize,
     /// How many times egui laid out a paragraph's text so far, for tests.
@@ -270,12 +275,13 @@ impl Layout {
     /// Bring the layout up to `doc`: the paragraphs that changed (and only those) are laid out
     /// again. Whether anything did.
     fn sync(&mut self, ctx: &egui::Context, paragraphs: &[Paragraph], pictures: &[Picture], key: LayoutKey, t: &Tokens, width: f32) -> bool {
-        let atlas = ctx.fonts(|f| f.font_atlas_fill_ratio());
-        if self.key != Some(key) || atlas < self.atlas {
+        let (atlas, text) = ctx.fonts(|f| (f.font_atlas_fill_ratio(), *f.options()));
+        if self.key != Some(key) || atlas < self.atlas || self.text != Some(text) {
             self.paras.clear();
             self.key = Some(key);
         }
         self.atlas = atlas;
+        self.text = Some(text);
         let numbers = numbers(paragraphs);
         let same = |new: usize, old: usize| matches!((paragraphs.get(new), numbers.get(new), self.paras.get(old)), (Some(p), Some(n), Some(o)) if o.number == *n && o.source == *p);
         let (n_new, n_old) = (paragraphs.len(), self.paras.len());
@@ -762,6 +768,22 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         }
     };
     resync(&mut layout, app);
+    let owner = match which {
+        Which::Message => app.session.compose_id().map(crate::proof::Body::Message),
+        Which::Signature => app.session.signature_id().map(crate::proof::Body::Signature),
+    };
+    let workflow = owner.map(|body| crate::proof_workflow::for_body(app, body)).unwrap_or(crate::proof_workflow::Workflow::Unavailable);
+    let checked = if workflow == crate::proof_workflow::Workflow::Rich {
+        if let Some(owner) = owner {
+            let text = body(app, which).map(|(b, _)| b.plain()).unwrap_or_default();
+            crate::proof::run(app, &ctx, owner, &text);
+            app.proof.places(owner, &text)
+        } else {
+            Vec::new()
+        }
+    } else {
+        Vec::new()
+    };
 
     let (rect, _) = ui.allocate_exact_size(vec2(width, layout.height.max(min_height)), Sense::hover());
     let resp = ui.interact(rect, id, if editable { Sense::click_and_drag() } else { Sense::hover() });
@@ -776,7 +798,8 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         resp.request_focus();
     }
     let mut reveal = ctx.data_mut(|d| d.remove_temp::<bool>(id.with("reveal-spelling")).unwrap_or_default());
-    let spelling_locale = (editable && which == Which::Message).then(|| spelling::locale(app, &ctx)).flatten();
+    let spelling_locale =
+        (editable && which == Which::Message && workflow == crate::proof_workflow::Workflow::Native).then(|| spelling::locale(app, &ctx)).flatten();
     let spelling_time = ctx.input(|input| input.time);
 
     // A selected picture of a signature is made wider or narrower by its corner.
@@ -881,6 +904,11 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     }
     // A right click: the caret goes where it is, unless that is on the selection; then the text's
     // menu, whose items do what their keys do (`crate::text_menu`).
+    // Headless tests aim a real secondary press/release inside this synthetic plain-text body.
+    #[cfg(test)]
+    if let Some(owner) = owner {
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("proof-body-first-word", owner)), origin + egui::vec2(12.0, 9.0)));
+    }
     if editable {
         let secondary = resp.secondary_clicked();
         if secondary {
@@ -905,18 +933,35 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             let _ = app.execute("compose.select", json!({"from": at, "to": at}));
             st.column = None;
         }
-        // Both take pictures: a signature, and a message's text since #547.
-        let takes = crate::text_menu::Takes::Pictures;
-        let mut chosen = None;
-        crate::text_menu::body(&resp, now(app, which).is_some_and(|(sel, _)| !sel.is_empty()), takes, |ui| {
-            st.spelling_menu.as_ref().is_some_and(|suggestions| suggestions.show(ui, &mut chosen))
-        });
-        if let Some(word) = chosen
-            && let Some(suggestions) = st.spelling_menu.take()
+        if workflow == crate::proof_workflow::Workflow::Rich
+            && let Some(owner) = owner
         {
-            suggestions.apply(app, word);
-            resp.request_focus();
-            resync(&mut layout, app);
+            if resp.hovered() && ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+                crate::proof::close_menu(app, owner);
+            }
+            if resp.secondary_clicked() {
+                let pointer = ui.input(|i| i.pointer.interact_pos());
+                let text = body(app, which).map(|(b, _)| b.plain()).unwrap_or_default();
+                let at = pointer.and_then(|p| layout.char_under(p - origin));
+                crate::proof::right_click(app, owner, &text, at, pointer.unwrap_or(rect.left_top()));
+            }
+        }
+        if let Some(owner) = owner.filter(|owner| workflow == crate::proof_workflow::Workflow::Rich && crate::proof::menu_open(app, *owner)) {
+            crate::proof::menu(app, &ctx, &resp, owner);
+        } else {
+            // Both take pictures: a signature, and a message's text since #547.
+            let takes = crate::text_menu::Takes::Pictures;
+            let mut chosen = None;
+            crate::text_menu::body(&resp, now(app, which).is_some_and(|(sel, _)| !sel.is_empty()), takes, |ui| {
+                st.spelling_menu.as_ref().is_some_and(|suggestions| suggestions.show(ui, &mut chosen))
+            });
+            if let Some(word) = chosen
+                && let Some(suggestions) = st.spelling_menu.take()
+            {
+                suggestions.apply(app, word);
+                resp.request_focus();
+                resync(&mut layout, app);
+            }
         }
     }
 
@@ -1046,7 +1091,7 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         resync(&mut layout, app);
     }
 
-    if which == Which::Message {
+    if which == Which::Message && workflow == crate::proof_workflow::Workflow::Native {
         // A pending review must not move the caret beneath an IME candidate.
         let review_locale = if ime_composition { None } else { spelling_locale.as_deref() };
         spelling::advance_review(app, &ctx, review_locale);
@@ -1072,6 +1117,15 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             paint_selection(painter, p, at, sel, fill);
         }
         painter.galley(at, p.galley.clone(), t.text);
+        for place in checked.iter().filter(|place| !p.source.signature && place.from < p.end() && place.to > p.start) {
+            let ink = match place.kind {
+                mailcraft_model::proof::Kind::Spelling => t.red,
+                mailcraft_model::proof::Kind::Grammar => t.blue,
+                mailcraft_model::proof::Kind::Style => t.orange,
+            };
+            let span = place.from.saturating_sub(p.start).min(p.chars)..place.to.saturating_sub(p.start).min(p.chars);
+            paint_spelling(painter, p, at, span, ink, &mut (0, 0));
+        }
         if let (Some(locale), Some(host)) = (spelling_locale.as_deref(), app.services.spelling.as_deref()) {
             if p.needs_spelling(locale, spelling_time) {
                 if checks < 8 {
@@ -1407,6 +1461,10 @@ mod wide_picture_tests;
 #[cfg(test)]
 #[path = "spreadsheet_tests.rs"]
 mod spreadsheet_tests;
+
+#[cfg(test)]
+#[path = "atlas_tests.rs"]
+mod atlas_tests;
 
 /// The HTML is one picture and nothing else that reads (a browser's Copy Image, #1217). A table
 /// or a rule (whose words `Block::text` doesn't hold) or a second picture is more than the one

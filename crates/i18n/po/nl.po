@@ -881,7 +881,7 @@ msgid "Actual Size"
 msgstr "Werkelijke grootte"
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
 #, fuzzy
 msgid "Add"
 msgstr "Toevoegen"
@@ -1027,6 +1027,12 @@ msgstr "Een taak toevoegen aan {address}"
 msgid "Add a task to {address} (it waits here until To Do is allowed)"
 msgstr "Een taak aan {address} toevoegen (deze wacht hier tot To Do is toegestaan)"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Add a word"
+msgstr "Een woord toevoegen"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AppDrawer.kt
 #, fuzzy
@@ -1118,6 +1124,12 @@ msgstr ""
 #: crates/engine/src/cmd/people.rs crates/ui-egui/src/address_book.rs crates/ui-egui/src/ribbon.rs
 msgid "Add to Contacts"
 msgstr "Toevoegen aan contactpersonen"
+
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Add to Dictionary"
+msgstr "Aan woordenlijst toevoegen"
 
 #. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
@@ -1544,6 +1556,12 @@ msgstr "Een afspraak die hiermee zou verplaatsen, wordt in een eigen venster gew
 #, fuzzy
 msgid "An authority on the way to a trusted one doesn't allow the certificate to be used this way."
 msgstr "Een certificeringsautoriteit op de weg naar een vertrouwde staat het gebruik van dit certificaat niet toe."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "An existing installation is never overwritten, and temporary files are cleaned up when possible."
+msgstr "Een bestaande installatie wordt nooit overschreven, en tijdelijke bestanden worden waar mogelijk opgeruimd."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -2035,6 +2053,12 @@ msgstr "Bezig de server te vragen…"
 msgid "Asking your domain's DNS…"
 msgstr "Bezig het DNS van uw domein te vragen…"
 
+#. interface
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Asking…"
+msgstr "Bezig met vragen…"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt
 #, fuzzy
@@ -2507,6 +2531,12 @@ msgstr "Vet"
 msgid "Bookmark"
 msgstr "Bladwijzer"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Both were computed from the official HTTPS archive when the pin was prepared; they are not signed or supplied by upstream."
+msgstr "Beide zijn berekend uit het officiële HTTPS-archief toen de vaste controlesom werd voorbereid; ze zijn niet ondertekend of geleverd door het oorspronkelijke project."
+
 #. command label
 #: crates/engine/src/cmd/calendar_settings.rs
 msgid "Bring Calendar to Front"
@@ -2519,7 +2549,7 @@ msgid "Bring in"
 msgstr "Inlezen"
 
 #. interface
-#: crates/ui-egui/src/recent_attachments.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/recent_attachments.rs
 #, fuzzy
 msgid "Browse…"
 msgstr "Bladeren…"
@@ -2529,6 +2559,18 @@ msgstr "Bladeren…"
 #, fuzzy
 msgid "Building the index search answers from; until it is done, some older mail is searched more slowly"
 msgstr "De index waar zoeken de antwoorden uit haalt, wordt opgebouwd; totdat die klaar is, worden sommige oudere berichten langzamer doorzocht"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Built-in Proofing Server"
+msgstr "Ingebouwde controleserver"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Built-in server:"
+msgstr "Ingebouwde server:"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -2790,6 +2832,12 @@ msgid "Cancel This Meeting?"
 msgstr "Deze vergadering annuleren?"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancel download"
+msgstr "Download annuleren"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Cancellations from the server of {account}:"
@@ -2800,6 +2848,18 @@ msgstr "Annuleringen van de server van {account}:"
 #, fuzzy
 msgid "Cancelled"
 msgstr "Geannuleerd"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancelling…"
+msgstr "Bezig met annuleren…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Cancelling… the work stops once its cleanup has finished."
+msgstr "Bezig met annuleren… het werk stopt zodra het opruimen klaar is."
 
 #. interface, name
 #: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/tasks_view.rs
@@ -2950,6 +3010,12 @@ msgstr "Vieren"
 msgid "Certificates"
 msgstr "Certificaten"
 
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Change"
+msgstr "Wijzigen"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid ""
@@ -3028,6 +3094,12 @@ msgstr "De naam, de servers en de aanmelding van dit account wijzigen"
 #, fuzzy
 msgid "Change this account's name, sign-in and mail to keep offline"
 msgstr "De naam, de aanmelding en de offline te bewaren e-mail van dit account wijzigen"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Change to"
+msgstr "Wijzigen in"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -3118,6 +3190,12 @@ msgstr "Opnieuw controleren"
 msgid "Check Calendar Connection"
 msgstr "Agendaverbinding controleren"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Check Every Rule Again"
+msgstr "Alle regels opnieuw controleren"
+
 #. command label, interface
 #: crates/engine/src/cmd/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
 msgid "Check Names"
@@ -3135,6 +3213,12 @@ msgstr "Nu controleren"
 msgid "Check Recipients"
 msgstr "Ontvangers controleren"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Check Spelling"
+msgstr "Spelling controleren"
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Check both servers before you connect."
@@ -3145,6 +3229,12 @@ msgstr "Controleer beide servers voordat u verbindt."
 #, fuzzy
 msgid "Check daily for new versions of MailCraft, and download and install them when you quit? Only GitHub is asked; nothing about you or your mail is sent."
 msgstr "Wilt u dagelijks controleren op nieuwe versies van MailCraft, en die downloaden en installeren wanneer u afsluit? Alleen GitHub wordt geraadpleegd; er wordt niets over u of uw e-mail verzonden."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check every rule again"
+msgstr "Alle regels opnieuw controleren"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -3161,6 +3251,24 @@ msgstr "Controleren op updates"
 #, fuzzy
 msgid "Check for new versions"
 msgstr "Controleren op nieuwe versies"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Check grammar with a LanguageTool server"
+msgstr "Grammatica controleren met een LanguageTool-server"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check installation"
+msgstr "Installatie controleren"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check spelling as you write"
+msgstr "Spelling controleren tijdens het typen"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -3179,6 +3287,12 @@ msgstr "De instellingen van het account controleren"
 #, fuzzy
 msgid "Check the recipients before this message goes:"
 msgstr "Controleer de ontvangers voordat dit bericht wordt verzonden:"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check while typing, not only when asked"
+msgstr "Controleren tijdens het typen, niet alleen op verzoek"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -3229,7 +3343,7 @@ msgid "Checking: the report comes in a moment…"
 msgstr "Bezig met controleren: het rapport komt zo…"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/updates.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Checking…"
 msgstr "Bezig met controleren…"
@@ -3526,8 +3640,8 @@ msgstr "Klik om {name} te selecteren; dubbelklik om het te openen"
 msgid "Clipboard"
 msgstr "Klembord"
 
-#. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#. android, interface, name, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 msgid "Close"
 msgstr "Sluiten"
 
@@ -3556,6 +3670,12 @@ msgstr "Zoeken sluiten"
 #: crates/engine/src/cmd/signature.rs
 msgid "Close Signature"
 msgstr "Handtekening sluiten"
+
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Close Spelling & Grammar"
+msgstr "Spelling en grammatica sluiten"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -4424,8 +4544,8 @@ msgstr[1] "{n} uitgestelde berichten: het volgende gaat {when}"
 msgid "Delayed until {when}"
 msgstr "Uitgesteld tot {when}"
 
-#. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#. android, command label, interface, name, ribbon, ribbon location, what a command says
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/agent.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 msgid "Delete"
 msgstr "Verwijderen"
 
@@ -4661,6 +4781,24 @@ msgstr "Diagnose gekopieerd. Er is niets verzonden."
 #: crates/ui-egui/src/ribbon.rs
 msgid "Diagram"
 msgstr "Diagram"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Dictionaries"
+msgstr "Woordenlijsten"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Dictionary Folder"
+msgstr "Map met woordenlijsten"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Dictionary folder"
+msgstr "Map met woordenlijsten"
 
 #. command label
 #: crates/engine/src/cmd/mail.rs
@@ -4943,8 +5081,8 @@ msgstr "Gereed: bijgewerkt"
 msgid "Done: {n} new"
 msgstr "Gereed: {n} nieuw"
 
-#. ribbon location
-#: crates/engine/src/cmd/send_receive.rs
+#. interface, ribbon location
+#: crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/backstage.rs
 msgid "Download"
 msgstr "Downloaden"
 
@@ -4978,6 +5116,12 @@ msgstr "Afbeeldingen in alle e-mail downloaden"
 #: crates/ui-egui/src/lib.rs
 msgid "Download Pictures in Mail Automatically"
 msgstr "Afbeeldingen in e-mail automatisch downloaden"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Download fetches the official LanguageTool server archive over HTTPS from its own project and unpacks it into MailCraft's own folder. The licences and notices that come with LanguageTool stay in the installed copy, which is where they remain; the archive itself is not kept after that. Nothing is downloaded until you press Download."
+msgstr "Downloaden haalt het officiële archief van de LanguageTool-server via HTTPS bij het eigen project op en pakt het uit in de map van MailCraft. De licenties en vermeldingen die bij LanguageTool horen, blijven in de geïnstalleerde kopie; het archief zelf wordt daarna niet bewaard. Er wordt niets gedownload totdat u op Downloaden drukt."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -5082,6 +5226,18 @@ msgstr "Bezig {done} van {all} te downloaden"
 #, fuzzy
 msgid "Downloading {done} of {all} · {large} large messages download when opened"
 msgstr "Bezig {done} van {all} te downloaden · {large} grote berichten worden gedownload bij het openen"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Downloading… {percent}% ({so_far} of {total})"
+msgstr "Bezig met downloaden… {percent}% ({so_far} van {total})"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Downloading… {so_far} so far"
+msgstr "Bezig met downloaden… tot nu toe {so_far}"
 
 #. interface, ribbon
 #: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
@@ -5414,6 +5570,18 @@ msgid "Ends on a day"
 msgstr "Eindigt op een dag"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "English (Canada)"
+msgstr "Engels (Canada)"
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "English (United States)"
+msgstr "Engels (Verenigde Staten)"
+
+#. interface
 #: crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Enter a date and a time."
@@ -5495,6 +5663,12 @@ msgstr "Elke week"
 #, fuzzy
 msgid "Every weekday"
 msgstr "Elke werkdag"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Every word is looked at against every dictionary that is on, and a word is right when any of them knows it: English and French in one sentence need no switching."
+msgstr "Elk woord wordt vergeleken met elke ingeschakelde woordenlijst, en een woord is goed als een van hen het kent: Engels en Frans in één zin hoeven niet te worden omgeschakeld."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarMapping.kt
@@ -5699,6 +5873,12 @@ msgstr "Exporteren…"
 #, fuzzy
 msgid "External"
 msgstr "Extern"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Extracting… how much is left is not known."
+msgstr "Bezig met uitpakken… hoeveel er nog over is, is niet bekend."
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -6331,6 +6511,18 @@ msgstr "Vrij"
 msgid "Free and Busy Times"
 msgstr "Vrije en bezette tijden"
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "French (Canada)"
+msgstr "Frans (Canada)"
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "French (France)"
+msgstr "Frans (Frankrijk)"
+
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
 #, fuzzy
@@ -6757,6 +6949,18 @@ msgstr "Aanmelden met Google is geweigerd"
 msgid "Grab bag"
 msgstr "Allerlei"
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Grammar is checked by a LanguageTool server; this build has none to ask."
+msgstr "Grammatica wordt gecontroleerd door een LanguageTool-server; deze versie heeft er geen om te vragen."
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Grammar:"
+msgstr "Grammatica:"
+
 #. interface, name
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs
 #, fuzzy
@@ -7147,6 +7351,24 @@ msgstr "Als u zelf een beheerdersaccount hebt, kunt u zich met de eerste keuze d
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "Als u er een hebt, plak hier de toepassings-id (client). Die komt uit een app-registratie in Microsoft Entra: een openbare client met de omleidings-URI http://localhost, voor accounts in een willekeurige directory en persoonlijke accounts."
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Ignore Grammar Rule"
+msgstr "Grammaticaregel negeren"
+
+#. command label, interface, name
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Ignore Once"
+msgstr "Eén keer negeren"
+
+#. interface, name
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Ignore This Rule"
+msgstr "Deze regel negeren"
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
 msgid "Illustrations"
@@ -7451,17 +7673,35 @@ msgstr "In het Postvak UIT: het wacht op zijn tijd"
 msgid "In the folder pane's order"
 msgstr "In de volgorde van het mappenvenster"
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. interface, what a command says
+#: crates/engine/src/agent.rs crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "In the message"
 msgstr "In het bericht"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the message without a subject"
+msgstr "In het bericht zonder onderwerp"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "In the selection"
 msgstr "In de selectie"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the signature"
+msgstr "In de handtekening"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "In the signature being edited, which has no name"
+msgstr "In de handtekening die wordt bewerkt, zonder naam"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -7662,6 +7902,24 @@ msgid "Issued to"
 msgstr "Uitgegeven aan"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It could not be unpacked into MailCraft's folder."
+msgstr "Het kon niet in de map van MailCraft worden uitgepakt."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It did not answer in time."
+msgstr "Hij antwoordde niet op tijd."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "It did not start."
+msgstr "Hij is niet gestart."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "It goes as mail from the Outbox at the next Send/Receive, with the item attached as an iCalendar file."
@@ -7697,6 +7955,12 @@ msgstr "Het wordt alleen voor deze import in het geheugen gehouden en nooit wegg
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "Die wordt bewaard door de server van {who}, en wijzigingen die hier worden gemaakt, worden nog niet teruggestuurd, dus die kan hier niet worden samengevoegd."
 
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is message being written {n}"
+msgstr "Het is bericht in opmaak {n}"
+
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -7720,6 +7984,18 @@ msgstr "Die staat nu op {when}."
 #, fuzzy
 msgid "It is on this device only: nothing is sent to or fetched from a server."
 msgstr "Het staat alleen op dit apparaat: er wordt niets naar een server verzonden of van een server opgehaald."
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is place {number} of the {of} where these characters are written (counted also where they are part of other words)"
+msgstr "Het is plaats {number} van de {of} waar deze tekens staan (ook meegeteld als ze deel uitmaken van andere woorden)"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "It is place {number} of the {of} where these words stand on their own"
+msgstr "Het is plaats {number} van de {of} waar deze woorden op zichzelf staan"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7864,6 +8140,30 @@ msgstr "jan"
 #, fuzzy
 msgid "January"
 msgstr "januari"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Java 17 or newer is needed to start it."
+msgstr "Om hem te starten is Java 17 of nieuwer nodig."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer is not installed. MailCraft never installs Java: install it yourself, then press Check installation."
+msgstr "Java 17 of nieuwer is niet geïnstalleerd. MailCraft installeert nooit Java: installeer het zelf en druk dan op Installatie controleren."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer is not installed. MailCraft never installs Java: install it yourself."
+msgstr "Java 17 of nieuwer is niet geïnstalleerd. MailCraft installeert nooit Java: installeer het zelf."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Java 17 or newer: found."
+msgstr "Java 17 of nieuwer: gevonden."
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
@@ -8089,6 +8389,12 @@ msgstr "Een kopie bewaren van wat is verzonden"
 msgid "Kept Public key"
 msgstr "Bewaarde openbare sleutel"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Kept as it is: the built-in server is the one in use."
+msgstr "Ongewijzigd gelaten: de ingebouwde server is degene die wordt gebruikt."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
 #, fuzzy
@@ -8147,6 +8453,18 @@ msgstr "Label"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
 msgid "Language"
 msgstr "Taal"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "LanguageTool needs Java 17 or newer, installed separately; MailCraft will not install it."
+msgstr "LanguageTool heeft Java 17 of nieuwer nodig, apart geïnstalleerd; MailCraft installeert het niet."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "LanguageTool needs Java 17 or newer, which MailCraft does not download or install."
+msgstr "LanguageTool heeft Java 17 of nieuwer nodig, dat MailCraft niet downloadt of installeert."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -8265,6 +8583,12 @@ msgstr "1 bericht van \"{name}\" dat in {tries} rondes niet te downloaden was, w
 #, fuzzy
 msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tries} runs; Retry Skipped Messages tries them again"
 msgstr "{count} berichten van \"{name}\" die in {tries} rondes niet te downloaden waren, worden overgeslagen; Overgeslagen berichten opnieuw proberen probeert ze weer"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Let MailCraft download and run LanguageTool on this computer"
+msgstr "MailCraft LanguageTool laten downloaden en uitvoeren op deze computer"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8654,6 +8978,12 @@ msgid "Mail, calendar, people and tasks, written from scratch in Rust. It runs n
 msgstr "E-mail, agenda, personen en taken, van de grond af geschreven in Rust. Het draait systeemeigen op macOS, Windows, Linux en BSD, en in de browser."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft can fetch the official LanguageTool server and keep it in MailCraft's own folder. It needs Java 17 or newer, which MailCraft does not install. Nothing is checked, downloaded, started, or stopped except by a button below."
+msgstr "MailCraft kan de officiële LanguageTool-server ophalen en in zijn eigen map bewaren. Hij heeft Java 17 of nieuwer nodig, dat MailCraft niet installeert. Niets wordt gecontroleerd, gedownload, gestart of gestopt behalve met een knop hieronder."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "MailCraft can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
@@ -8676,6 +9006,12 @@ msgstr "MailCraft kan zich nog niet op deze manier aanmelden bij deze server (de
 #, fuzzy
 msgid "MailCraft carries the software below. The Rust libraries of its core are listed with their versions in the source repository."
 msgstr "MailCraft bevat de onderstaande software. De Rust-bibliotheken van de kern staan met hun versies in de broncode-repository."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft could not verify the LanguageTool files."
+msgstr "MailCraft kon de LanguageTool-bestanden niet verifiëren."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
@@ -8707,6 +9043,12 @@ msgstr "MailCraft kon uw laatste wijzigingen nog niet opslaan. Het probeert het 
 msgid "MailCraft couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
 msgstr "MailCraft kon de opgeslagen postbus die het niet kon lezen niet apart zetten, dus wijzigingen worden deze keer niet opgeslagen. Maak ruimte vrij en start de app opnieuw."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft does not install Java."
+msgstr "MailCraft installeert geen Java."
+
 #. what a command says
 #: crates/model/src/mailbox.rs
 msgid "MailCraft doesn't delete a JMAP account's folders yet: the next Send/Receive would bring them back"
@@ -8729,6 +9071,12 @@ msgstr "MailCraft hernoemt of verplaatst nog geen mappen van een JMAP-account: d
 #, fuzzy
 msgid "MailCraft doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993)."
 msgstr "MailCraft ondersteunt POP nog niet. Gebruik in plaats daarvan de IMAP-server van uw provider (meestal imap.<uw domein>, poort 993)."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "MailCraft has not looked yet, or found a Java it could not probe."
+msgstr "MailCraft heeft nog niet gezocht, of vond een Java die het niet kon bevragen."
 
 #. interface
 #: crates/ui-egui/src/software.rs
@@ -9801,6 +10149,12 @@ msgid "Name somebody to invite first"
 msgstr "Noem eerst iemand om uit te nodigen"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Name the grammar server's address first."
+msgstr "Geef eerst het adres van de grammaticaserver op."
+
+#. interface
 #: crates/ui-egui/src/scheduling.rs
 #, fuzzy
 msgid "Name the people to invite on the Appointment page: their time shows here."
@@ -10176,6 +10530,24 @@ msgid "Next week"
 msgstr "Volgende week"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: install it yourself, then press Check installation."
+msgstr "Volgende stap: installeer het zelf en druk dan op Installatie controleren."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: press Check installation to look at what is on this computer."
+msgstr "Volgende stap: druk op Installatie controleren om te zien wat er op deze computer staat."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Next: press Check installation. MailCraft does not install Java."
+msgstr "Volgende stap: druk op Installatie controleren. MailCraft installeert geen Java."
+
+#. interface
 #: crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Nickname"
@@ -10383,6 +10755,12 @@ msgstr "Geen datum"
 #, fuzzy
 msgid "No day fits this pattern"
 msgstr "Geen dag past bij dit patroon"
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "No dictionary was found: spelling is not checked."
+msgstr "Er is geen woordenlijst gevonden: de spelling wordt niet gecontroleerd."
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
@@ -10617,6 +10995,12 @@ msgstr "Geen spellingsuggesties"
 msgid "No such account"
 msgstr "Geen dergelijk account"
 
+#. interface
+#: crates/ui-egui/src/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "No suggestions"
+msgstr "Geen suggesties"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
 #, fuzzy
@@ -10732,7 +11116,7 @@ msgid "None of those messages is in this mailbox any more."
 msgstr "Geen van deze berichten staat nog in dit postvak."
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "None yet."
 msgstr "Nog geen."
@@ -10848,6 +11232,12 @@ msgstr "Niet alles kon worden verwijderd. Een deel staat er nog. Probeer het opn
 #, fuzzy
 msgid "Not in Outlook's list: no colour there"
 msgstr "Niet in de lijst van Outlook: daar geen kleur"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Not in dictionary:"
+msgstr "Niet in woordenlijst:"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -10973,6 +11363,12 @@ msgstr "Niets erin: vervangt wat hier open is"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Er wordt niets aan uw e-mail toegevoegd totdat alles is gelezen."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Nothing is repaired or replaced automatically."
+msgstr "Niets wordt automatisch hersteld of vervangen."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -11150,6 +11546,12 @@ msgstr "oktober"
 #, fuzzy
 msgid "Off"
 msgstr "Uit"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Off: Review › Spelling & Grammar checks the message when it is asked to."
+msgstr "Uit: Controleren › Spelling en grammatica controleert het bericht wanneer daarom wordt gevraagd."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Freshness.kt
@@ -11410,6 +11812,18 @@ msgid "Only the beginning of this message is here. The rest downloads with the n
 msgstr "Alleen het begin van dit bericht is hier. De rest wordt gedownload bij de volgende Verzenden/ontvangen."
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Only the first 100,000 characters were checked."
+msgstr "Alleen de eerste 100.000 tekens zijn gecontroleerd."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Only the first 4,000 places are shown."
+msgstr "Alleen de eerste 4.000 plekken worden getoond."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Only the first {n} are shown: type more of the name to find somebody else."
@@ -11420,6 +11834,12 @@ msgstr "Alleen de eerste {n} worden getoond: typ meer van de naam om iemand ande
 #, fuzzy
 msgid "Only the meeting's organizer can change its time."
 msgstr "Alleen de organisator van de vergadering kan de tijd wijzigen."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Only the owner or a script can operate the built-in grammar server; an agent may read its status but never change it."
+msgstr "Alleen de eigenaar of een script kan de ingebouwde grammaticaserver bedienen; een agent mag de status lezen maar nooit wijzigen."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -12474,9 +12894,21 @@ msgid "Promotions"
 msgstr "Promoties"
 
 #. ribbon, ribbon location
-#: crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/proof.rs crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
 msgid "Proofing"
 msgstr "Controle"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Proofing languages"
+msgstr "Controletalen"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Proofreading is available in a rich-text editor, not in HTML source."
+msgstr "Controleren kan in een editor voor tekst met opmaak, niet in HTML-broncode."
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/folder.rs crates/ui-egui/src/ribbon.rs
@@ -12737,6 +13169,12 @@ msgstr "Gedeelde inhoud wordt gelezen"
 #, fuzzy
 msgid "Reading your automatic replies from the server…"
 msgstr "Bezig met lezen van uw automatische antwoorden van de server…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Reading: {names}"
+msgstr "Gelezen: {names}"
 
 #. name
 #: crates/ui-egui/src/credits.rs
@@ -13090,6 +13528,12 @@ msgstr ""
 msgid "Remove from Calendar"
 msgstr "Verwijderen uit agenda"
 
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Remove from Dictionary"
+msgstr "Uit woordenlijst verwijderen"
+
 #. interface
 #: crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -13100,6 +13544,12 @@ msgstr "Verwijderen uit favorieten"
 #: crates/engine/src/cmd/junk.rs
 msgid "Remove from Safe or Blocked Senders"
 msgstr "Verwijderen uit veilige of geblokkeerde afzenders"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove it from the dictionary"
+msgstr "Uit de woordenlijst verwijderen"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -13233,8 +13683,8 @@ msgstr "Bezig met vernieuwen van de aanmelding…"
 msgid "Repeats"
 msgstr "Herhaling"
 
-#. command label, interface, ribbon
-#: crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon, what a command says
+#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
 msgid "Replace"
 msgstr "Vervangen"
 
@@ -13478,7 +13928,7 @@ msgid "Reverse the order"
 msgstr "De volgorde omkeren"
 
 #. ribbon location
-#: crates/engine/src/cmd/writing_tools.rs
+#: crates/engine/src/cmd/proof.rs crates/engine/src/cmd/writing_tools.rs
 msgid "Review"
 msgstr "Controleren"
 
@@ -13699,7 +14149,7 @@ msgid "Saturday"
 msgstr "zaterdag"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Save"
 msgstr "Opslaan"
@@ -14762,6 +15212,12 @@ msgid "September"
 msgstr "september"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Server"
+msgstr "Server"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Server Certificate"
@@ -15728,8 +16184,49 @@ msgstr "Ruimte voor e-mail, maximaal"
 msgid "Spelling"
 msgstr "Spelling"
 
+#. command label, interface
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling.rs
+msgid "Spelling & Grammar"
+msgstr "Spelling & grammatica"
+
+#. command label
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "Spelling & Grammar Settings"
+msgstr "Instellingen voor spelling en grammatica"
+
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Spelling and grammar are both turned off in File › Options."
+msgstr "Spelling en grammatica zijn allebei uitgeschakeld in Bestand › Opties."
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Spelling check is complete."
+msgstr "De spellingcontrole is voltooid."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is busy; the message is checked again when it changes."
+msgstr "De spellingcontrole is bezig; het bericht wordt opnieuw gecontroleerd wanneer het verandert."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is checked by the host, and this build has none to ask."
+msgstr "De spelling wordt gecontroleerd door het hostsysteem, en deze versie heeft geen dienst om te vragen."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "Spelling is not checked: this build has no spelling service to ask."
+msgstr "De spelling wordt niet gecontroleerd: deze versie heeft geen spellingdienst om te vragen."
+
+#. interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Spelling is unavailable on this platform"
 msgstr "Spellingcontrole is niet beschikbaar op dit platform"
@@ -15783,13 +16280,19 @@ msgid "Start over"
 msgstr "Opnieuw beginnen"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Start server"
+msgstr "Server starten"
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Start time:"
 msgstr "Begintijd:"
 
 #. interface
-#: crates/ui-egui/src/sync_panel.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Starting…"
 msgstr "Bezig met starten…"
@@ -15865,6 +16368,12 @@ msgid "Stop processing more rules"
 msgstr "Stoppen met het verwerken van meer regels"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Stop server"
+msgstr "Server stoppen"
+
+#. interface
 #: crates/ui-egui/src/chrome.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Stop this Send/Receive; what has arrived stays"
@@ -15901,10 +16410,16 @@ msgid "Stopped; carries on from here next time"
 msgstr "Gestopt; gaat de volgende keer vanaf hier verder"
 
 #. interface
-#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Stopping…"
 msgstr "Bezig met stoppen…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Stopping… the server stops once the helper has been reaped."
+msgstr "Bezig met stoppen… de server stopt zodra het hulpproces is beëindigd."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -15941,6 +16456,12 @@ msgstr "Stijlregel die niet kan worden verzonden"
 #, fuzzy
 msgid "Style that can't be sent"
 msgstr "Stijl die niet kan worden verzonden"
+
+#. interface
+#: crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Style:"
+msgstr "Stijl:"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -16016,6 +16537,12 @@ msgstr "Accountinstellingen voorstellen"
 #: crates/engine/src/cmd/compose.rs
 msgid "Suggest Recipients"
 msgstr "Geadresseerden voorstellen"
+
+#. command label, interface
+#: crates/engine/src/cmd/proof.rs crates/ui-egui/src/proof_dialog.rs
+#, fuzzy
+msgid "Suggestions"
+msgstr "Suggesties"
 
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
@@ -16331,6 +16858,12 @@ msgid "Tentatively accepted on {when}"
 msgstr "Voorlopig geaccepteerd op {when}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Test the connection"
+msgstr "Verbinding testen"
+
+#. interface
 #: crates/ui-egui/src/credits.rs
 #, fuzzy
 msgid "Testers are credited when they say so; see docs/contributors.md."
@@ -16519,6 +17052,18 @@ msgid "That file isn't a key file: it is empty, or larger than one is."
 msgstr "Dat is geen sleutelbestand: het is leeg of groter dan een sleutelbestand kan zijn."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "That folder's path holds a NUL character, which no folder may have. Nothing was changed: the folder in the settings stays as it was."
+msgstr "Het pad van die map bevat een NUL-teken, dat geen map mag hebben. Er is niets gewijzigd: de map in de instellingen blijft zoals hij was."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "That folder's path is longer than 1024 bytes, which is the most a setting keeps. Nothing was changed: the folder in the settings stays as it was."
+msgstr "Het pad van die map is langer dan 1024 bytes, het maximum dat een instelling bewaart. Er is niets gewijzigd: de map in de instellingen blijft zoals hij was."
+
+#. interface
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "That is not a domain"
@@ -16584,6 +17129,12 @@ msgstr "Die afbeelding is groter dan een afbeelding van een handtekening mag zij
 msgid "That picture is no longer part of the import."
 msgstr "Die afbeelding hoort niet meer bij het importeren."
 
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "That server is on another computer, and File › Options does not allow one."
+msgstr "Die server staat op een andere computer, en Bestand › Opties staat dat niet toe."
+
 #. what a command says
 #: crates/mobile/src/jobs.rs crates/mobile/src/sync.rs crates/mobile/src/sync_api.rs
 #, fuzzy
@@ -16631,6 +17182,12 @@ msgstr "De digitale handtekening is verlopen."
 #, fuzzy
 msgid "The Entire Series"
 msgstr "De hele reeks"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The Java on this computer is older than 17."
+msgstr "De Java op deze computer is ouder dan 17."
 
 #. what a command says
 #: crates/mobile/src/sync_api.rs
@@ -16746,6 +17303,18 @@ msgstr "De adreslijst bevat meer personen met die naam dan ze toont: typ meer va
 msgid "The address of the calendar"
 msgstr "Het adres van de agenda"
 
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "The agent's text was tidied: look-alike letters from another script were replaced to match the surrounding text"
+msgstr "De tekst van de agent is opgeschoond: gelijkende letters uit een ander schrift zijn vervangen zodat ze bij de omliggende tekst passen"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "The agent's text was tidied: what draws nothing, a repeated mark or extra white space was taken out"
+msgstr "De tekst van de agent is opgeschoond: onzichtbare tekens, herhaalde diakritische tekens of extra witruimte zijn verwijderd"
+
 #. interface
 #: crates/ui-egui/src/approval.rs
 #, fuzzy
@@ -16775,6 +17344,36 @@ msgstr "De browser kan geen bestanden lezen via een pad"
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "De browser opent geen bestanden van het systeem"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The built-in grammar server is not available in this build or on this computer."
+msgstr "De ingebouwde grammaticaserver is niet beschikbaar in deze versie of op deze computer."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The built-in grammar server is not running."
+msgstr "De ingebouwde grammaticaserver draait niet."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The built-in grammar server's address is not one this computer may use."
+msgstr "Het adres van de ingebouwde grammaticaserver is er geen dat deze computer mag gebruiken."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The built-in server is busy with another request; nothing else was started."
+msgstr "De ingebouwde server is bezig met een ander verzoek; er is niets anders gestart."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The built-in server is not available in this build or on this computer, so there is nothing here to check, download, or start."
+msgstr "De ingebouwde server is niet beschikbaar in deze versie of op deze computer, dus er valt hier niets te controleren, te downloaden of te starten."
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
@@ -17114,11 +17713,29 @@ msgstr "Het domein {domain} noemt een server voor de automatische instelling van
 msgid "The domain {domain} names a server for automatic setup (Autodiscover). Exchange servers are found that way, and some hosting providers use it for their IMAP mail too. Which is yours? Only the DNS was asked to find it, never the server itself."
 msgstr "Het domein {domain} noemt een server voor de automatische instelling (Autodiscover). Op die manier worden Exchange-servers gevonden, en sommige aanbieders gebruiken het ook voor hun IMAP-mail. Om welk type gaat het? De DNS werd gevraagd om de server te vinden, nooit de server zelf."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The download did not finish."
+msgstr "De download is niet voltooid."
+
 #. what a command says
 #: crates/mobile/src/fetch.rs
 #, fuzzy
 msgid "The download was called off."
 msgstr "De download is afgebroken."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The downloaded archive could not be read, so nothing was installed."
+msgstr "Het gedownloade archief kon niet worden gelezen, dus er is niets geïnstalleerd."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The downloaded archive could not be read."
+msgstr "Het gedownloade archief kon niet worden gelezen."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -17231,6 +17848,48 @@ msgid "The full report is in:"
 msgstr "Het volledige rapport staat in:"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar check failed."
+msgstr "De grammaticacontrole is mislukt."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar check was set aside."
+msgstr "De grammaticacontrole is opzijgezet."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server is busy; the message is checked again when it changes."
+msgstr "De grammaticaserver is bezig; het bericht wordt opnieuw gecontroleerd wanneer het verandert."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server is not available."
+msgstr "De grammaticaserver is niet beschikbaar."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server refused the message."
+msgstr "De grammaticaserver heeft het bericht geweigerd."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server took too long to answer."
+msgstr "De grammaticaserver deed er te lang over om te antwoorden."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The grammar server's answer was unreadable."
+msgstr "Het antwoord van de grammaticaserver was onleesbaar."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "The greys the dark theme is drawn in: neutral, or tinted blue. The light theme stays as it is."
@@ -17307,6 +17966,18 @@ msgstr "De sleutel waarmee het is gemaakt, mag niet ondertekenen."
 #, fuzzy
 msgid "The key was removed from this computer."
 msgstr "De sleutel is van deze computer verwijderd."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The last operation did not finish, and no further detail was reported."
+msgstr "De laatste bewerking is niet voltooid, en er zijn geen verdere details gemeld."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The last operation was cancelled."
+msgstr "De laatste bewerking is geannuleerd."
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -17459,10 +18130,22 @@ msgid "The message is too large to download on the phone."
 msgstr "Het bericht is te groot om op de telefoon te downloaden."
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The message is too long for the grammar server."
+msgstr "Het bericht is te lang voor de grammaticaserver."
+
+#. interface
 #: crates/ui-egui/src/attachment_open.rs
 #, fuzzy
 msgid "The message isn't there any more"
 msgstr "Het bericht is er niet meer"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The message text is sent only to a LanguageTool server on this computer. Remote grammar servers are not supported."
+msgstr "De tekst van het bericht wordt alleen naar een LanguageTool-server op deze computer gestuurd. Grammaticaservers op afstand worden niet ondersteund."
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -17829,6 +18512,12 @@ msgstr "De server antwoordde zonder het adres van Exchange Web Services. Vraag h
 #, fuzzy
 msgid "The server answered, but not as an Exchange server does. Check its address in Server settings."
 msgstr "De server antwoordde, maar niet zoals een Exchange-server dat doet. Controleer het adres bij Serverinstellingen."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The server answered:"
+msgstr "De server antwoordde:"
 
 #. what a command says
 #: crates/mobile/src/fetch.rs
@@ -18200,6 +18889,42 @@ msgid "The space the folder's own messages take on this computer"
 msgstr "De ruimte die de eigen berichten van de map op deze computer innemen"
 
 #. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check came back unreadable."
+msgstr "De spellingcontrole kwam onleesbaar terug."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check failed."
+msgstr "De spellingcontrole is mislukt."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check took too long."
+msgstr "De spellingcontrole duurde te lang."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was refused."
+msgstr "De spellingcontrole is geweigerd."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was set aside."
+msgstr "De spellingcontrole is opzijgezet."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "The spelling check was too long."
+msgstr "De tekst was te lang voor de spellingcontrole."
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "The spelling dictionary is unavailable"
@@ -18342,6 +19067,12 @@ msgstr "Er is hier geen gegevensmap om te openen"
 msgid "There is no earlier version to go back to."
 msgstr "Er is geen eerdere versie om naar terug te gaan."
 
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "There is no installed copy to start."
+msgstr "Er is geen geïnstalleerde kopie om te starten."
+
 #. what a command says
 #: crates/mobile/src/fetch.rs
 #, fuzzy
@@ -18460,6 +19191,12 @@ msgstr "Ze worden ook van de e-mailserver verwijderd."
 #, fuzzy
 msgid "They are saved to a file you choose, which you attach to the issue on GitHub. They are never put in the link."
 msgstr "Ze worden in een bestand naar keuze opgeslagen, dat u bij het GitHub-issue voegt. Ze komen nooit in de koppeling."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "They do not match the checksum pinned in this MailCraft build, or its installed-file manifest."
+msgstr "Ze komen niet overeen met de controlesom die in deze versie van MailCraft is vastgelegd, of met de lijst van geïnstalleerde bestanden."
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -18699,10 +19436,34 @@ msgid "This build can't unsubscribe in one click."
 msgstr "Deze versie kan niet met één klik afmelden."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This build cannot run a built-in LanguageTool server. Turn this switch off to use the address kept in Server: install LanguageTool yourself and name its address there."
+msgstr "Deze versie kan geen ingebouwde LanguageTool-server uitvoeren. Zet deze schakelaar uit om het adres bij Server te gebruiken: installeer LanguageTool zelf en vul daar het adres in."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "This build cannot run the built-in grammar server."
+msgstr "Deze versie kan de ingebouwde grammaticaserver niet uitvoeren."
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "This build doesn't check for new versions."
 msgstr "Deze build controleert niet op nieuwe versies."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This build has no folder dialog: type the folder instead."
+msgstr "Deze versie heeft geen mapdialoogvenster: typ de map in plaats daarvan."
+
+#. interface
+#: crates/ui-egui/src/proof.rs
+#, fuzzy
+msgid "This build has no grammar server to ask."
+msgstr "Deze versie heeft geen grammaticaserver om te vragen."
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -18733,6 +19494,12 @@ msgstr "Deze categorie staat op meer afspraken in agenda's op een server dan er 
 #, fuzzy
 msgid "This certificate's key is of a kind MailCraft doesn't use: only ECDSA on P-256 or P-384 is imported here."
 msgstr "De sleutel van dit certificaat is van een soort die MailCraft niet gebruikt: hier wordt alleen ECDSA op P-256 of P-384 geïmporteerd."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "This computer cannot perform that operation."
+msgstr "Deze computer kan die bewerking niet uitvoeren."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -19389,6 +20156,12 @@ msgstr "Deze handtekening kan niet worden opgeslagen: {why}"
 #, fuzzy
 msgid "This signature has a picture or its own layout. Change it on the computer."
 msgstr "Deze handtekening bevat een afbeelding of een eigen opmaak. Wijzig hem op de computer."
+
+#. why a command can't run
+#: crates/engine/src/cmd/proof.rs
+#, fuzzy
+msgid "This signature is authored HTML. Choose Rich text in File › Signatures only if you want to convert it before proofreading."
+msgstr "Deze handtekening is zelf geschreven HTML. Kies Tekst met opmaak in Bestand › Handtekeningen alleen als u haar vóór het controleren wilt omzetten."
 
 #. interface
 #: crates/ui-egui/src/compat.rs
@@ -20185,6 +20958,12 @@ msgid "Use https:// instead"
 msgstr "In plaats daarvan https:// gebruiken"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Use installed dictionaries"
+msgstr "Geïnstalleerde woordenlijsten gebruiken"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "Use my own working hours"
@@ -20508,6 +21287,12 @@ msgid "What was cut has changed since; cut it again to paste it"
 msgstr "Wat geknipt is, is sindsdien veranderd; knip het opnieuw om het te plakken"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "What was downloaded did not match the checksum this build pins for the official archive."
+msgstr "Wat er is gedownload, kwam niet overeen met de controlesom die deze versie voor het officiële archief vastlegt."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -20598,6 +21383,12 @@ msgstr "Waar de kaart zegt dat de sleutel is: MailCraft haalt hem niet op."
 msgid "Where they differ, the kept contact has:"
 msgstr "Waar ze verschillen, heeft de behouden contactpersoon:"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Whether Java 17 or newer is installed is not known."
+msgstr "Of Java 17 of nieuwer is geïnstalleerd, is niet bekend."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
@@ -20649,6 +21440,12 @@ msgstr "Windows-certificaatopslag"
 #, fuzzy
 msgid "Windows keeps the certificate and its private key in your certificate store, and asks you before MailCraft uses it."
 msgstr "Windows bewaart het certificaat en de privésleutel ervan in uw certificaatopslag en vraagt u om toestemming voordat MailCraft het gebruikt."
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "With"
+msgstr "Door"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -21231,6 +22028,12 @@ msgid "Your own name."
 msgstr "Uw eigen naam."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Your own words"
+msgstr "Uw eigen woorden"
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Z on top"
@@ -21267,6 +22070,12 @@ msgstr "[Concept]"
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` is verplicht"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "`action` is \"check\", \"download\", \"start\", \"stop\" or \"cancel\""
+msgstr "`action` is \"check\", \"download\", \"start\", \"stop\" of \"cancel\""
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -21309,6 +22118,12 @@ msgstr "`newMail` en `reminders` zijn true of false"
 #, fuzzy
 msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` is installsItself of didntStart"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "`ui.proofServer` takes only `action`"
+msgstr "`ui.proofServer` accepteert alleen `action`"
 
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
@@ -21731,6 +22546,13 @@ msgctxt "between e-mail addresses"
 msgid "{others}, {last}"
 msgstr "{others}, {last}"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgctxt "between proofing language names"
+msgid "{others}, {last}"
+msgstr "{others}, {last}"
+
 #. what a command says, why a command can't run
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs
 #, fuzzy
@@ -21749,11 +22571,23 @@ msgstr "kan niet in de browser worden gedaan"
 msgid "can't be read"
 msgstr "kan niet worden gelezen"
 
-#. what a command says
-#: crates/engine/src/import_tree.rs
+#. interface, what a command says
+#: crates/engine/src/import_tree.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "cancelled"
 msgstr "geannuleerd"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "cancelling…"
+msgstr "bezig met annuleren…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "checking the installation…"
+msgstr "installatie wordt gecontroleerd…"
 
 #. what a command says
 #: crates/engine/src/cmd/send_later.rs
@@ -21809,6 +22643,12 @@ msgstr "{host} kon niet worden bereikt: {reason}"
 msgid "day"
 msgstr "dag"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "downloading…"
+msgstr "bezig met downloaden…"
+
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs crates/proto/src/imap/password.rs
 #, fuzzy
@@ -21832,6 +22672,18 @@ msgstr "iedereen bij @{domain}"
 #, fuzzy
 msgid "expected and replacement must be on one line"
 msgstr "de te zoeken en de vervangende tekst moeten op één regel staan"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "extracting…"
+msgstr "bezig met uitpakken…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "failed"
+msgstr "mislukt"
 
 #. folder name
 #: crates/model/src/mailbox.rs
@@ -21959,6 +22811,12 @@ msgstr "over {time}"
 #, fuzzy
 msgid "incomplete"
 msgstr "onvolledig"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "installed, not running"
+msgstr "geïnstalleerd, draait niet"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -22156,6 +23014,12 @@ msgstr "de naam is er geen waartegen een certificaat kan worden gecontroleerd"
 #, fuzzy
 msgid "larger than {mb} MB: bring it in with File › Import"
 msgstr "groter dan {mb} MB: haal het binnen via Bestand › Importeren"
+
+#. what a command says
+#: crates/engine/src/agent.rs
+#, fuzzy
+msgid "make a proofreading correction (proof.change)"
+msgstr "een taalcorrectie aanbrengen (proof.change)"
 
 #. what a command says
 #: crates/engine/src/session.rs
@@ -22512,6 +23376,24 @@ msgid "not an address that can be sent to"
 msgstr "geen adres waarnaar kan worden verzonden"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not available on this computer"
+msgstr "niet beschikbaar op deze computer"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not checked yet"
+msgstr "nog niet gecontroleerd"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "not installed"
+msgstr "niet geïnstalleerd"
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "not known until the first Send/Receive"
@@ -22691,6 +23573,12 @@ msgstr "alleen-lezen"
 msgid "replies can go to at most {n} addresses"
 msgstr "antwoorden kunnen naar hoogstens {n} adressen gaan"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "running"
+msgstr "draait"
+
 #. name
 #: crates/engine/src/agent.rs
 #, fuzzy
@@ -22787,6 +23675,24 @@ msgstr "aanmelden vereist"
 msgid "someone@example.org or @example.org"
 msgstr "naam@example.org of @example.org"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "starting…"
+msgstr "bezig met starten…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "stopped"
+msgstr "gestopt"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "stopping…"
+msgstr "bezig met stoppen…"
+
 #. what a command says
 #: crates/model/src/signature.rs
 #, fuzzy
@@ -22803,6 +23709,12 @@ msgstr "die gebeurtenis herhaalt zich niet"
 #: crates/mobile/src/message.rs
 msgid "that is not a picture that can be shown"
 msgstr "dat is geen afbeelding die getoond kan worden"
+
+#. what a command says
+#: crates/model/src/rich/body.rs
+#, fuzzy
+msgid "that is not a stretch of the text"
+msgstr "dat is geen stuk van de tekst"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -25139,14 +26051,14 @@ msgstr "{name}: geen bericht-, agenda- of contactbestand dat MailCraft leest"
 msgid "{n} GB"
 msgstr "{n} GB"
 
-#. what a command says
-#: crates/model/src/message.rs
+#. interface, what a command says
+#: crates/model/src/message.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "{n} KB"
 msgstr "{n} KB"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "{n} MB"
 msgstr "{n} MB"
@@ -25230,6 +26142,12 @@ msgid "{n} byte"
 msgid_plural "{n} bytes"
 msgstr[0] "{n} byte"
 msgstr[1] "{n} bytes"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} bytes"
+msgstr "{n} bytes"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -25452,6 +26370,14 @@ msgid "{n} found in the address list"
 msgid_plural "{n} found in the address list"
 msgstr[0] "{n} gevonden in de adreslijst"
 msgstr[1] "{n} gevonden in de adreslijst"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} grammar rule is quiet"
+msgid_plural "{n} grammar rules are quiet"
+msgstr[0] "{n} grammaticaregel is gedempt"
+msgstr[1] "{n} grammaticaregels zijn gedempt"
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -25851,7 +26777,7 @@ msgstr[0] "{n} niet beantwoord"
 msgstr[1] "{n} niet beantwoord"
 
 #. interface
-#: crates/ui-egui/src/import_pst.rs
+#: crates/ui-egui/src/import_pst.rs crates/ui-egui/src/proof.rs
 #, fuzzy
 msgid "{n} note"
 msgid_plural "{n} notes"
@@ -26452,9 +27378,6 @@ msgstr "−Regels"
 #, fuzzy
 #~ msgid "Capitalizes after you finish typing a word. Undo restores what you typed."
 #~ msgstr "De hoofdletter verschijnt zodra je het woord afmaakt. Met Ongedaan maken herstel je de getypte tekst."
-
-#~ msgid "Spelling & Grammar"
-#~ msgstr "Spelling & grammatica"
 
 #, fuzzy
 #~ msgid "As the people you write to see it"

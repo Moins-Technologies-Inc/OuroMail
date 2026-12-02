@@ -1603,6 +1603,7 @@ fn hold_if_put_in_outbox(m: &mut Message, into_outbox: bool) {
     m.sent_here = false;
     if !m.draft {
         m.draft_signature = None;
+        m.proof_languages = None;
     }
     if into_outbox {
         if m.held.is_empty() {

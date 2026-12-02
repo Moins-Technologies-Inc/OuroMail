@@ -196,8 +196,14 @@ fn err(e: impl std::fmt::Display) -> Outcome {
 
 pub fn inspect(app: &mut MailApp, ctx: &egui::Context) -> Value {
     let r = ctx.content_rect();
+    // Inspection is an incidental view, not an explicit request for local proofing settings.
+    // Keep normal preference persistence intact and redact only this serialized snapshot.
+    let mut ui = serde_json::to_value(app.prefs()).unwrap_or(Value::Null);
+    if let Some(options) = ui.get_mut("options").and_then(Value::as_object_mut) {
+        options.remove("proof");
+    }
     json!({
-        "ui": app.prefs(),
+        "ui": ui,
         "view": app.session.view,
         "selection": app.session.sel,
         "composing": app.session.compose.is_some(),
@@ -216,6 +222,7 @@ pub fn inspect(app: &mut MailApp, ctx: &egui::Context) -> Value {
             "changed": c.dirty,
         })).collect::<Vec<_>>(),
         "dialog": app.dialog.as_ref().map(|d| d.name()),
+        "proofing": crate::proof::inspect(app),
         // Send/Receive Progress, a panel in the window rather than a dialog.
         "panel": app.sync_panel.as_ref().map(|_| "syncProgress"),
         "agentQuestion": app.asking.front().map(|a| json!({"command": a.id, "needs": a.class.as_str(), "what": a.what})),

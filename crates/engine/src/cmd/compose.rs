@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use mailcraft_html::{AuthoredFragment, AuthoredScope};
 use mailcraft_mime_model::rich::{Img, to_html_with};
 use mailcraft_model::draft_signature::DraftSignature;
+use mailcraft_model::proof::Language;
 use mailcraft_model::rich::{Paragraph, RichText};
 use mailcraft_model::signature::Picture;
 use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
@@ -18,6 +19,7 @@ use serde_json::{Value, json};
 
 use super::followup::FollowUpPlan;
 use super::{bad, base64_decode, done, fail, needs_compose, needs_message, source};
+use crate::composing::MAX_PROOF_LANGUAGE_CODES;
 use crate::{BodyFormat, CmdError, CmdResult, CommandSpec, Compose, ComposeMode, InsertedSignature, Quote, Session, p};
 
 /// Largest single attachment and most attachments on one message.
@@ -51,7 +53,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .selection(needs_message),
         CommandSpec::new("compose.set", "Edit Message", "Message", set)
             .pure()
-            .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "importance"?: "low"|"normal"|"high", "account"?: number, "from"?: string (the address it is from: the account's own, or one of its sender addresses, account.senderAddresses; "" for its own. Another account without `from` sends from that one's own)}"#)
+            .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "importance"?: "low"|"normal"|"high", "proofLanguages"?: ["en-CA","fr-CA","en-US","fr-FR"], "account"?: number, "from"?: string (the address it is from: the account's own, or one of its sender addresses, account.senderAddresses; "" for its own. Another account without `from` sends from that one's own)}"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.attach", "Attach File", "Message › Include", attach)
             .pure()
@@ -1122,6 +1124,7 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         pictures,
         picture_seq,
         format: if m.body.html.is_some() { BodyFormat::Html } else { BodyFormat::Plain },
+        proof_languages: crate::composing::chosen_languages(m.proof_languages.as_deref().unwrap_or(&[])),
         quote,
         attachments,
         importance: m.importance,
@@ -1425,6 +1428,11 @@ fn start_tags<'a>(lower: &'a str, open: &'a str) -> impl Iterator<Item = usize> 
 }
 
 fn set(s: &mut Session, v: &Value) -> CmdResult {
+    if s.agent.is_some()
+        && let Some(why) = crate::agent::setter_reading_refusal(s, "compose.set", v)
+    {
+        return Err(bad(why));
+    }
     let account = p::id(v, "account");
     if let Some(a) = account
         && s.mailbox.account(a).is_none()
@@ -1444,6 +1452,32 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
         None => None,
     };
     let new_from = from.clone().unwrap_or_else(|| was_from.clone());
+    // This message's own proofing languages. Checked here, before anything is changed, so that a
+    // list with a language proofing does not know changes nothing at all.
+    let proof_languages = match v.get("proofLanguages") {
+        None => None,
+        Some(values) => {
+            let list = values.as_array().ok_or_else(|| bad("`proofLanguages` is a list of language codes"))?;
+            if list.is_empty() {
+                return Err(bad("`proofLanguages` names at least one language"));
+            }
+            if list.len() > MAX_PROOF_LANGUAGE_CODES {
+                return Err(bad("`proofLanguages` names more languages than proofing has"));
+            }
+            let mut languages: Vec<Language> = Vec::new();
+            for value in list {
+                let code = value.as_str().ok_or_else(|| bad("`proofLanguages` is a list of language codes"))?;
+                let language = Language::parse(code).ok_or_else(|| bad(format!("`{code}` is no language proofing knows")))?;
+                if !languages.contains(&language) && languages.len() < Language::ALL.len() {
+                    languages.push(language);
+                }
+            }
+            if languages.is_empty() {
+                return Err(bad("`proofLanguages` names at least one language"));
+            }
+            Some(languages)
+        }
+    };
     // Sent from another account or address, the message takes its signature, unless the owner
     // edited the one in it.
     // ponytail: a message that started with no signature gets none; add one when owners ask.
@@ -1475,6 +1509,9 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     }
     if let Some(from) = from {
         c.from = from;
+    }
+    if let Some(languages) = proof_languages {
+        c.proof_languages = Some(languages);
     }
     if *c != before {
         c.dirty = true;
@@ -1757,6 +1794,7 @@ fn build_as(s: &Session, c: &Compose, strict: bool, message_id: Option<&str>) ->
         read: true,
         importance: c.importance,
         read_receipt: c.read_receipt,
+        proof_languages: if strict { None } else { crate::composing::chosen_languages(c.proof_languages.as_deref().unwrap_or(&[])) },
         follow_up: c.follow_up.map(|plan| {
             let (at, days) = match plan {
                 FollowUpPlan::Days(d) => (now.saturating_add(i64::from(d).saturating_mul(86_400)), d),
@@ -2056,6 +2094,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     // than as a draft. (A local account's message is filed as sent, and keeps none.)
     if queued {
         m.draft_signature = draft_signature_of(&c, &m.message_id);
+        m.proof_languages = crate::composing::chosen_languages(c.proof_languages.as_deref().unwrap_or(&[]));
     }
     m.folder = s
         .mailbox

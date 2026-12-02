@@ -321,6 +321,10 @@ const CANT_CHANGE_THE_EDITOR: &[(&str, &str)] = &[
     ("compose.formatPlain", MESSAGE),
     ("compose.delay", MESSAGE),
     ("compose.sendLater", MESSAGE),
+    ("proof.check", "reads the text to find spelling/grammar issues without editing it"),
+    ("proof.suggest", "reads the text to list spelling suggestions without editing it"),
+    ("review.spelling", "reads the text to walk spelling/grammar findings without editing it"),
+    ("proof.ignore", "records an ignored word or rule without editing the signature text"),
 ];
 
 /// Why a command for the message being written can't change an open signature.
@@ -351,6 +355,20 @@ fn every_command_that_can_target_the_editor_in_front_is_classified() {
             prepare(&mut s, spec.id);
             let generation = s.signature_edit.as_ref().map(|e| e.generation);
             let before = editor(&s);
+            let shape = if spec.id == "proof.change" {
+                json!({
+                    "signature": true,
+                    "signatureId": generation,
+                    "expectedText": SIG_TEXT,
+                    "mailboxOpening": s.openings(),
+                    "expectedSettings": s.prefs.proof,
+                    "from": 0,
+                    "to": 4,
+                    "text": CANARY
+                })
+            } else {
+                shape
+            };
             let _ = s.run(spec.id, &shape);
             let same_editor = s.signature_edit.as_ref().map(|e| e.generation) == generation;
             if same_editor && editor(&s) != before {
@@ -490,15 +508,23 @@ fn a_signature_from_an_agent_that_holds_characters_which_draw_nothing_is_refused
             }
         }
     }
-    // Written as a character reference, it is only found once read: the run undoes it.
-    for (id, params) in [
-        ("signature.set", json!({"name": SIG, "html": "<p>Best&#8203; wishes</p>"})),
-        ("signature.html", json!({"name": SIG, "html": "<p>Best&#x200B; wishes</p>"})),
-    ] {
+    // Written as a character reference: `signature.set` decodes HTML at the gate (Decision 21 /
+    // SEC-F2) and refuses immediately, while `signature.html` is undone post-run by `agent_hid_text`.
+    {
         let mut s = session_with_sig();
         let before = holds(&s);
-        assert_eq!(agent::check(&s, id, &params, &[Class::Settings]), Verdict::Run, "{id}");
-        let why = as_agent(&mut s, id, &params, &[Class::Settings]).expect_err(id);
+        let params = json!({"name": SIG, "html": "<p>Best&#8203; wishes</p>"});
+        assert!(matches!(agent::check(&s, "signature.set", &params, &[Class::Settings]), Verdict::Refuse(_)));
+        let why = as_agent(&mut s, "signature.set", &params, &[Class::Settings]).expect_err("signature.set");
+        assert!(why.contains("draws nothing") || why.contains("draw nothing"), "{why}");
+        assert_eq!(holds(&s), before);
+    }
+    {
+        let mut s = session_with_sig();
+        let before = holds(&s);
+        let params = json!({"name": SIG, "html": "<p>Best&#x200B; wishes</p>"});
+        assert_eq!(agent::check(&s, "signature.html", &params, &[Class::Settings]), Verdict::Run, "signature.html");
+        let why = as_agent(&mut s, "signature.html", &params, &[Class::Settings]).expect_err("signature.html");
         assert!(why.contains("draw nothing"), "{why}");
         assert_eq!(holds(&s), before);
     }

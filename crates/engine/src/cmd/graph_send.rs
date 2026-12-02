@@ -189,6 +189,7 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
                 m.sent_here = true;
                 // Gone: what it kept to be written again (an HTML signature's snapshot) has no use.
                 m.draft_signature = None;
+                m.proof_languages = None;
                 return true;
             }
             // The server's copy comes down as a message of its own: it takes the reminder.
