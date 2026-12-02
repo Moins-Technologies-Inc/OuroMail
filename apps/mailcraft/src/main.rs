@@ -63,6 +63,7 @@ mod favorites_flow;
 mod favorites_organisation_flow;
 mod file_dialogs;
 mod file_launcher;
+mod outlook_signatures_job;
 #[cfg(windows)]
 mod recent_attachments;
 // OpenPGP keys kept in GnuPG, through gpg-agent (#30): signing and decrypting (parts 5 and 6) use it.
@@ -310,6 +311,7 @@ impl eframe::App for App {
         open_pages(ui.ctx(), frame);
     }
     fn on_exit(&mut self) {
+        self.0.forget_outlook_signatures();
         // A window closed while its mailbox was still opening has nothing to save (#519).
         if !self.0.is_opening() {
             save_prefs(&self.0);
@@ -1185,6 +1187,7 @@ fn services(
     let rules_ctx = ctx.clone();
     let categories_ctx = ctx.clone();
     let replies_ctx = ctx.clone();
+    let outlook_sig_ctx = ctx.clone();
     let ahead_ctx = ctx.clone();
     let signature_ctx = ctx.clone();
     let update_ctx = ctx.clone();
@@ -1331,6 +1334,7 @@ fn services(
         graph_auto_replies: Some(Box::new(move |job: mailcraft_ui_egui::auto_replies::AutoRepliesJob| {
             background(&replies_ctx, "automatic replies", move || auto_replies_job(job))
         })),
+        outlook_signatures: Some(outlook_signatures_job::service(host.clone(), outlook_sig_ctx)),
         discover: Some(Box::new(move |domain| {
             background(&mx_ctx, "server discovery", move || mailcraft_net::discover(&domain).map_err(|e| e.to_string()))
         })),

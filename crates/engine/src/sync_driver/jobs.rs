@@ -58,6 +58,8 @@ job_kinds! {
     AccountSetup,
     /// An administrator's approval on Microsoft's page.
     AdminConsent,
+    /// Importing roaming signatures from Outlook on the web.
+    OutlookSignatures,
 }
 
 /// A job that is about to start, and has to know whether it may.

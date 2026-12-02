@@ -32,6 +32,11 @@ use crate::{MailApp, MailRun};
 use mailcraft_engine::sync_driver::Busy;
 pub(crate) use mailcraft_engine::sync_driver::JobKind;
 
+/// Translated progress label shown while an [`JobKind::OutlookSignatures`] job is in flight.
+pub(crate) fn outlook_signatures_progress_label() -> &'static str {
+    tl!("Reading signatures from Outlook…")
+}
+
 impl MailApp {
     /// What the window says of itself when the engine is asked which question to the owner is next.
     pub(crate) fn ask_window(&self) -> mailcraft_engine::sync_driver::AskWindow {
@@ -84,6 +89,7 @@ impl MailApp {
             JobKind::SignIn => self.signing_in.is_some(),
             JobKind::AccountSetup => matches!(self.dialog, Some(Dialog::Form(Form::Account(..)))),
             JobKind::AdminConsent => self.admin_consent_busy(),
+            JobKind::OutlookSignatures => self.outlook_signatures.busy(),
         }
     }
 
@@ -121,6 +127,7 @@ impl MailApp {
                     other => self.dialog = other,
                 },
                 JobKind::AdminConsent => self.forget_admin_consent(),
+                JobKind::OutlookSignatures => self.forget_outlook_signatures(),
             }
         }
         // What came of unsubscribing (#1207) is the old mailbox's: its message ids may name

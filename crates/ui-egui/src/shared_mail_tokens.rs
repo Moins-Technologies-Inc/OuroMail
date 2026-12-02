@@ -31,6 +31,7 @@ impl MailApp {
         self.drop_shared_tokens_for(account);
         self.forget_calendar_jobs_for(account);
         self.forget_directory(Some(account));
+        self.forget_outlook_signatures_for(account);
     }
 
     /// Let go of the tokens had for shared mailboxes with `account`'s sign-in, their calendars'

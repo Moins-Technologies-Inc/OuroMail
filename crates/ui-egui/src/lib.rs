@@ -207,6 +207,8 @@ pub mod opening;
 pub mod out_of_sight;
 #[cfg(test)]
 mod out_of_sight_tests;
+mod outlook_signature_errors;
+pub mod outlook_signature_import;
 pub mod own_keys;
 #[cfg(test)]
 mod password_kept_tests;
@@ -458,6 +460,10 @@ pub struct Services {
     /// ([`auto_replies`]): a token of its own, then Graph's mailbox settings. Absent in the
     /// browser: File › Info then has no Automatic Replies.
     pub graph_auto_replies: Option<Box<dyn Fn(auto_replies::AutoRepliesJob) -> Receiver<auto_replies::AutoRepliesResult>>>,
+    /// Desktop: read Outlook on the web roaming signatures for an eligible Microsoft 365
+    /// work/school account on a background thread (`outlook_signature_import`). Absent in the
+    /// browser: File › Signatures then hides "Import from Outlook (experimental)…".
+    pub outlook_signatures: Option<Box<dyn Fn(outlook_signature_import::FetchJob) -> Receiver<outlook_signature_import::FetchResult>>>,
     /// A host that reaches JMAP servers (over `fetch` in the browser): read an account kept in step
     /// over JMAP (M6) as the job says, as a task of its own: connect to the account's server with
     /// the job's secret, read what the request asks for (`mailcraft_jmap::sync_mail`) and hand the
@@ -2053,6 +2059,9 @@ pub struct MailApp {
     /// File › Signatures' Import HTML…: the pick asked for, and the document waiting for its
     /// pictures and the owner's Import ([`signature_import`]). Never written anywhere.
     pub(crate) signature_import: signature_import::State,
+    /// File › Signatures' Import from Outlook (experimental): pre-flight, fetch job and review
+    /// panel (`outlook_signature_import`). Never written anywhere.
+    pub(crate) outlook_signatures: outlook_signature_import::State,
     /// Calendar and contact files the system asked MailCraft to open, each waiting to be asked
     /// about ([`files::ask_next`]).
     pub(crate) opened_waiting: std::collections::VecDeque<String>,
@@ -2357,6 +2366,7 @@ impl MailApp {
             file_dialog: None,
             proof_dictionary_pick: None,
             signature_import: Default::default(),
+            outlook_signatures: Default::default(),
             opened_waiting: Default::default(),
             hit: Default::default(),
             reminders: Default::default(),
@@ -2918,6 +2928,11 @@ impl MailApp {
             self.drop_changed_dav_secrets(before);
         }
         // End a request as soon as its credential identity changes, using the same check as
+        if let (Ok(_), Some(before)) = (&r, &edited)
+            && self.session.mailbox.account(before.id).is_some_and(|after| !mailcraft_engine::cmd::outlook_signature::is_eligible_account(after))
+        {
+            self.forget_outlook_signatures_for(before.id);
+        }
         // poll_sign_in even when the storage key remains the same.
         if let (Ok(_), Some(before)) = (&r, &edited)
             && self.session.mailbox.account(before.id).is_some_and(|after| !self.same_sign_in_identity(before, after))
@@ -2931,6 +2946,7 @@ impl MailApp {
             self.forget_calendar_jobs_for(before.id);
             // (The directory's token and whether it was allowed were the old sign-in's.)
             self.forget_directory(Some(before.id));
+            self.forget_outlook_signatures_for(before.id);
         }
         // Servers changed: what was kept for the old ones is not given to the new, and the owner
         // is asked again.
@@ -2967,6 +2983,7 @@ impl MailApp {
                 // (Other servers: what the system remembers for the ones it had goes to none of the
                 // others, as at the edit that changes them.)
                 let other_servers = current.is_some_and(|after| keys(after) != was);
+                let outlook_ineligible = current.is_some_and(|after| !mailcraft_engine::cmd::outlook_signature::is_eligible_account(after));
                 if current.map(keys) != Some(was) {
                     self.passwords.remove(&account);
                     self.tokens.remove(&account);
@@ -2975,6 +2992,9 @@ impl MailApp {
                 }
                 if other_registration || other_servers {
                     self.forget_mail_secrets(&was_account);
+                }
+                if outlook_ineligible {
+                    self.forget_outlook_signatures_for(account);
                 }
                 if !same_identity {
                     // Every token had with the sign-in it had (its own, those of its shared
@@ -5701,6 +5721,10 @@ impl MailApp {
         self.tick_graph_switch();
         let _ = files::poll(self);
         signature_import::poll(self);
+        self.poll_outlook_signatures();
+        if self.outlook_signatures.busy() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
         files::drain_inbox(self);
         opening::poll_ahead(self, ctx);
         files::ask_next(self);
@@ -5759,6 +5783,7 @@ impl MailApp {
             return;
         }
         let _ = self.execute("signature.close", json!({"discard": true}));
+        self.forget_outlook_signatures();
     }
 
     /// Put what was changed in the signature open in File › Signatures back in the mailbox,

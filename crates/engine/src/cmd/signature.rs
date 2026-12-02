@@ -21,7 +21,7 @@ use super::{bad, done, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Session, SignatureEdit, p};
 
 /// Most signatures one mailbox keeps.
-const MAX_SIGNATURES: usize = 100;
+pub(super) const MAX_SIGNATURES: usize = 100;
 
 /// A signature made from the owner's own HTML and the picture files the document names
 /// (`signature.import`): its own document and its own door, beside this file's commands.
@@ -52,6 +52,9 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("signature.import", "Import HTML Signature", "File › Signatures", signature_import::run).params(
             r#"{"name": string, "html": string (the owner's own HTML, at most 64 KB; its inline styling and its tables are kept as written), "assets": [{"name": string (the file's name, as the document writes it), "data": base64}] (the pictures the document names: at most ten, each at most 256 KB, at most 512 KB together; empty when it names none)} — makes a new signature of it, each picture bound where the document puts it, opens no editor and starts no message; answers its name"#,
+        ),
+        CommandSpec::new("signature.importOutlook", "Signatures", "File › Signatures", super::outlook_signature::run).params(
+            r#"{"account": number, "items": [{"name": string, "html"?: string, "text"?: string, "conflict"?: "keepBoth"|"replace"|"skip"}], "applyNewDefault"?: string, "applyReplyDefault"?: string} — atomically imports Outlook roaming signatures for an eligible Microsoft 365 account (never for agents)"#,
         ),
         CommandSpec::new("signature.html", "HTML Signature", "File › Signatures", html).params(
             r#"{"name"?: string (default: the open one), "html": string (the signature's own HTML, at most 64 KB; sent as written once cleaned of what runs or tracks; an HTML signature's own pictures stay bound by the cid: addresses it gives them, and one no longer named is let go when saved; every picture is a web address (http: or https:) or one of its own by its cid:, as signature.import makes them, and any other (a file's name or path, file:, a cid: it doesn't own) is refused where the HTML is kept: at signature.save, or at once when the signature is not open (one that owns pictures refuses a cid: it doesn't own at once too); converting a rich signature that has pictures is refused) | null (rich text again, of what the HTML made)} — makes it an HTML signature, or a rich one again"#,
@@ -99,7 +102,7 @@ fn named<'a>(s: &'a mut Session, v: &Value) -> Result<&'a mut Signature, CmdErro
 }
 
 /// The open signature's text is what `set` gave the signature of that name.
-fn reopen(s: &mut Session, name: &str) {
+pub(super) fn reopen(s: &mut Session, name: &str) {
     let open = s.signature_edit.as_ref().is_some_and(|e| e.signature.name.eq_ignore_ascii_case(name));
     if open && let Some(sig) = s.mailbox.signature(name).cloned() {
         let generation = s.next_signature_editor();
@@ -194,7 +197,7 @@ pub fn sendable_pictures(sig: &Signature, html: &str) -> Result<(), CmdError> {
 /// such a picture and no message sends it, so Save's remedy (bring the file in with the import)
 /// can't help: it is refused in words of its own, which say to take it out or give it a web
 /// address. Reads nothing and fetches nothing.
-fn held_pictures_keepable(sig: &Signature, html: &str) -> Result<(), CmdError> {
+pub(super) fn held_pictures_keepable(sig: &Signature, html: &str) -> Result<(), CmdError> {
     let own = own_addresses(sig);
     let sources = mailcraft_html::image_sources(html).map_err(unlisted)?;
     let unkeepable = sources.iter().filter(|s| s.in_template).any(|s| match picture_source(&s.src) {

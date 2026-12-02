@@ -636,6 +636,12 @@ msgstr "Ennek a kulcsnak egy része az RSA (a titkosító kulcs talán alkulcsa)
 msgid "A picture couldn't be downloaded."
 msgstr "Egy képet nem lehetett letölteni."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A picture in one of the Outlook signatures exceeds the 256 KB per-picture limit."
+msgstr "Az egyik Outlook-aláírásban lévő kép meghaladja a képenkénti 256 KB-os korlátot."
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/reading/remote.rs
 #, fuzzy
@@ -731,6 +737,18 @@ msgstr "Megosztott postafiók a következő fiókkal megnyitva: {account}"
 #, fuzzy
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr "Rövid üzenet az oldal hivatkozásával, e-mailbe vagy csevegésbe illesztéshez. A MailCraft maga nem küld semmit."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A signature has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "Egy aláírásnak nem mentett módosításai vannak a szerkesztőben. Mentse vagy vesse el a módosításokat, vagy válassza a Mindkettő megtartása vagy Kihagyás lehetőséget, majd próbálja újra."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "A signature with this name already exists:"
+msgstr "Már létezik ilyen nevű aláírás:"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -876,6 +894,12 @@ msgstr "Fiók neve"
 #, fuzzy
 msgid "Account's signature"
 msgstr "A fiók aláírása"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Account:"
+msgstr "Fiók:"
 
 #. android, interface, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
@@ -1508,6 +1532,12 @@ msgstr "Egy csere szerver vagy IMAP?"
 #, fuzzy
 msgid "An OpenPGP secret key, protected by a passphrase"
 msgstr "OpenPGP titkos kulcs, jelszóval védett"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "An Outlook signature was too large to import."
+msgstr "Egy Outlook-aláírás túl nagy az importáláshoz."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -2864,7 +2894,7 @@ msgid "Can't sign"
 msgstr "Nem tudom aláírni."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "Mégse"
@@ -3756,7 +3786,7 @@ msgid "Clipboard"
 msgstr "Vágólap"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Bezárás"
@@ -4001,6 +4031,12 @@ msgstr "Csatlakozás a Microsofthoz (levelezés, naptár és névjegyek)"
 msgid "Connect to show your category colours and working hours"
 msgstr "Csatlakozás a kategóriák színeinek és munkaidejének megjelenítéséhez"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Connecting to Outlook timed out while reading signatures. Try again."
+msgstr "Az Outlookhoz való csatlakozás túllépte az időkorlátot az aláírások olvasása közben. Próbálja újra."
+
 #. what a command says
 #: crates/model/src/sync/progress.rs
 #, fuzzy
@@ -4046,7 +4082,7 @@ msgid "Contacts don't go to Deleted Items."
 msgstr "A kontaktusok nem mennek a törölt tárgyakhoz."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/server_sync.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Continue"
 msgstr "Folytassa"
@@ -4212,10 +4248,28 @@ msgid "Copy to Folder"
 msgstr "Másolás mappába"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not connect to Outlook to read signatures. Check your network connection and try again."
+msgstr "Nem sikerült csatlakozni az Outlookhoz az aláírások olvasásához. Ellenőrizze a hálózati kapcsolatot, majd próbálja újra."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not import the selected Outlook signatures."
+msgstr "Nem sikerült importálni a kiválasztott Outlook-aláírásokat."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Could not open Google sign-in"
 msgstr "Nem sikerült megnyitni a Google- beiratkozást"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not set {name} as a default signature because it was not imported."
+msgstr "A(z) {name} nem állítható be alapértelmezett aláírásként, mert nem lett importálva."
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -5075,7 +5129,7 @@ msgid "Discard changes"
 msgstr "Módosítások elvetése"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
 #, fuzzy
 msgid "Dismiss"
 msgstr "Elvetés"
@@ -7261,7 +7315,7 @@ msgid "Group {n} of {total}"
 msgstr "{total} {n} csoport"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "HTML"
 msgstr "HTML"
@@ -7645,7 +7699,7 @@ msgid "Illustrations"
 msgstr "Illusztrációk"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Import"
 msgstr "Importálás"
@@ -7741,6 +7795,18 @@ msgid "Import an OpenPGP key (.asc)…"
 msgstr "OpenPGP kulcs importálása (.asc)…"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import from Outlook (experimental)…"
+msgstr "Importálás Outlookból (kísérleti)…"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import signatures from Outlook (experimental)"
+msgstr "Aláírások importálása Outlookból (kísérleti)"
+
+#. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import the appointments and tasks in {name} into your calendar?"
@@ -7815,6 +7881,14 @@ msgid "Imported the signature {name}"
 msgstr "A(z) {name} aláírás importálva"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "Imported {n} signature from Outlook."
+msgid_plural "Imported {n} signatures from Outlook."
+msgstr[0] "{n} aláírás importálva az Outlookból."
+msgstr[1] "{n} aláírás importálva az Outlookból."
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Imported {what}"
@@ -7875,10 +7949,28 @@ msgid "Imported: the system keeps it, and it is listed with your certificates."
 msgstr "Importált: a rendszer megtartja, és az Ön bizonyítványaiban szerepel."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing Outlook signatures can only be started directly by you."
+msgstr "Az Outlook-aláírások importálását csak Ön indíthatja el közvetlenül."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "Importing a .pst file isn't supported in the browser yet."
 msgstr "A .pst fájl importálása még nem támogatott a böngészőben."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook is not available in this build."
+msgstr "Az Outlook-aláírások importálása ebben a kiadásban nem érhető el."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook was cancelled."
+msgstr "Az Outlook-aláírások importálása megszakítva."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -8577,6 +8669,12 @@ msgstr "Tartson itt naprakészen egy weben lévő naptárat: a címe .ics-re vé
 #, fuzzy
 msgid "Keep account"
 msgstr "Fiók megtartása"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Keep both (rename)"
+msgstr "Mindkettő megtartása (átnevezés)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
@@ -10053,6 +10151,18 @@ msgid "Microsoft only lets a registered application show its sign-in page, and t
 msgstr "A Microsoft csak regisztrált alkalmazást enged beiratkozási oldalának megjelenítésére, és a MailCraft felépítésének még nincs saját regisztrációja."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft refused your sign-in for this account. Sign in again from Send / Receive, then try importing signatures again."
+msgstr "A Microsoft elutasította a bejelentkezését ehhez a fiókhoz. Jelentkezzen be újra a Küldés / Fogadás menüből, majd próbálja újra az importálást."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft returned a sign-in for a different account. Nothing was imported. Sign in again with the selected account."
+msgstr "A Microsoft egy másik fiók bejelentkezését adta vissza. Semmi nem lett importálva. Jelentkezzen be újra a kiválasztott fiókkal."
+
+#. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "Microsoft won't open this shared mailbox for you: Send/Receive tries again"
@@ -10786,6 +10896,12 @@ msgstr "Új levél"
 msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
 msgstr "Új posta A Gmail figyelmeztetés nélkül érkezik a Social, Promóciók, Frissítések vagy Fórumokba."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "New mail default"
+msgstr "Új üzenetek alapértelmezettje"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt
 #, fuzzy
@@ -10951,6 +11067,12 @@ msgstr "Dátum nélkül"
 #, fuzzy
 msgid "No Microsoft account is kept in step by IMAP"
 msgstr "A IMAP nem tart lépést Microsoft-fiókkal"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "No Outlook signatures found for this account."
+msgstr "Nem találhatók Outlook-aláírások ehhez a fiókhoz."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -11341,6 +11463,12 @@ msgstr "A szokásos helyeken nem érkezett válasz a kiszolgálóra. Ellenőrizz
 #, fuzzy
 msgid "No sign-in with Microsoft is under way"
 msgstr "Nincs bejelentkezés a Microsoft-nál."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "No signatures were imported from Outlook."
+msgstr "Nem történt aláírás-importálás az Outlookból."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -12075,6 +12203,138 @@ msgid "One of a series: {rule}"
 msgstr "Sorozat egyik előfordulása: {rule}"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a malformed inline image."
+msgstr "Az egyik Outlook-aláírás hibás formátumú beágyazott képet tartalmaz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a non-base64 inline image that is not supported."
+msgstr "Az egyik Outlook-aláírás nem base64 kódolású beágyazott képet tartalmaz, amely nem támogatott."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a template picture that cannot be kept safely."
+msgstr "Az egyik Outlook-aláírás olyan sablonképet tartalmaz, amely nem őrizhető meg biztonságosan."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unclosed HTML tag and could not be imported."
+msgstr "Az egyik Outlook-aláírás lezáratlan HTML-címkét tartalmaz, ezért nem importálható."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unsupported picture format (only PNG, JPEG, GIF, and WebP are supported)."
+msgstr "Az egyik Outlook-aláírás nem támogatott képformátumot tartalmaz (csak PNG, JPEG, GIF és WebP támogatott)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains invalid base64 image data."
+msgstr "Az egyik Outlook-aláírás érvénytelen base64 képadatokat tartalmaz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains malformed HTML image markup."
+msgstr "Az egyik Outlook-aláírás hibás HTML-képjelölést tartalmaz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains too many inline pictures."
+msgstr "Az egyik Outlook-aláírás túl sok beágyazott képet tartalmaz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures could not be stored in this mailbox."
+msgstr "Az egyik Outlook-aláírás nem menthető ebbe a postafiókba."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the 64 KB HTML limit."
+msgstr "Az egyik Outlook-aláírás meghaladja a 64 KB-os HTML-korlátot."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the plain-text size limit."
+msgstr "Az egyik Outlook-aláírás meghaladja az egyszerű szöveg méretkorlátját."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has HTML that is too large to inspect."
+msgstr "Az egyik Outlook-aláírás HTML-tartalma túl nagy a vizsgálathoz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an HTML element with too many attributes."
+msgstr "Az egyik Outlook-aláírás túl sok attribútummal rendelkező HTML-elemet tartalmaz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an invalid name and could not be imported."
+msgstr "Az egyik Outlook-aláírás neve érvénytelen, ezért nem importálható."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures is too large to import."
+msgstr "Az egyik Outlook-aláírás túl nagy az importáláshoz."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture address that cannot be imported."
+msgstr "Az egyik Outlook-aláírás olyan képcímre hivatkozik, amely nem importálható."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture that cannot be sent in email."
+msgstr "Az egyik Outlook-aláírás olyan képre hivatkozik, amely nem küldhető el e-mailben."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references too many embedded pictures."
+msgstr "Az egyik Outlook-aláírás túl sok beágyazott képre hivatkozik."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported HTML base address and could not be imported."
+msgstr "Az egyik Outlook-aláírás nem támogatott HTML-alapcímre hivatkozik, ezért nem importálható."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported signature format."
+msgstr "Az egyik Outlook-aláírás nem támogatott aláírásformátumot használ."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the listed Outlook signatures could not be found. Try again."
+msgstr "A felsorolt Outlook-aláírások egyike nem található. Próbálja újra."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the selected Outlook signatures has no HTML or plain-text content."
+msgstr "A kiválasztott Outlook-aláírások egyike nem tartalmaz HTML-t vagy egyszerű szöveget."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "One that is there already (the same title at the same time) is not made a second time: the copy on this computer goes."
@@ -12726,6 +12986,36 @@ msgstr "Postázandó üzenetek"
 msgid "Outgoing mail (SMTP)"
 msgstr "Kimenő posta (SMTP)"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in a moment."
+msgstr "Az Outlook jelenleg foglalt. Próbálja újra egy pillanat múlva."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in {seconds} seconds."
+msgstr "Az Outlook jelenleg foglalt. Próbálja újra {seconds} másodperc múlva."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook refused access to roaming signatures for this account. Your organisation may block roaming signature access."
+msgstr "Az Outlook megtagadta a hozzáférést a vándorló aláírásokhoz ehhez a fiókhoz. Előfordulhat, hogy szervezete letiltotta ezt."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook returned an unexpected response while reading signatures."
+msgstr "Az Outlook váratlan választ adott vissza az aláírások olvasása közben."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook roaming signatures are not available for this account right now."
+msgstr "Az Outlook vándorló aláírások jelenleg nem érhetők el ehhez a fiókhoz."
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -13129,6 +13419,12 @@ msgstr ""
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Plain Text"
+msgstr "Egyszerű szöveg"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Plain text"
 msgstr "Egyszerű szöveg"
 
 #. interface
@@ -13568,6 +13864,18 @@ msgstr "Olvasópanel jobbra"
 #, fuzzy
 msgid "Reading shared mailboxes needs your permission: use Send/Receive"
 msgstr "A megosztott postafiókák olvasásához az engedélyedre van szükség: használd a Send/Receive alkalmazást"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Reading signatures from Outlook stopped unexpectedly. Try again."
+msgstr "Az aláírások olvasása az Outlookból váratlanul leállt. Próbálja újra."
+
+#. interface
+#: crates/ui-egui/src/jobs.rs
+#, fuzzy
+msgid "Reading signatures from Outlook…"
+msgstr "Aláírások olvasása Outlookból…"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -14130,7 +14438,7 @@ msgid "Repeats"
 msgstr "Ismétlődés"
 
 #. command label, interface, ribbon, what a command says
-#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Replace"
 msgstr "Csere"
@@ -14222,6 +14530,12 @@ msgstr "Válaszolj a szervezetemen kívüli embereknek"
 #, fuzzy
 msgid "Reply with Meeting"
 msgstr "Válasz értekezlettel"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Reply/forward default"
+msgstr "Válaszok/továbbítások alapértelmezettje"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -14345,8 +14659,8 @@ msgstr "A frissítés újrakezdése a tulajdonos kattintása."
 msgid "Restore attachment preview warnings"
 msgstr "Előnézeti figyelmeztetések visszaállítása"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/outlook_signature_panel.rs
 #, fuzzy
 msgid "Retry"
 msgstr "Újra"
@@ -14396,6 +14710,12 @@ msgstr "Fordítsd meg a sorrendet!"
 #, fuzzy
 msgid "Review"
 msgstr "Felülvizsgálat"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Review Outlook signatures"
+msgstr "Outlook-aláírások áttekintése"
 
 #. interface
 #: crates/ui-egui/src/ews_setup.rs
@@ -16365,6 +16685,12 @@ msgid "Sign in to Microsoft again to get the mail of {account}: press Send/Recei
 msgstr "Jelentkezz be a Microsoft-hoz, hogy megkapd a {account} levelét: nyomja meg a Send/Receive gombot"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Sign in to this Microsoft account first from Send / Receive, then try importing signatures again."
+msgstr "Először jelentkezzen be ebbe a Microsoft-fiókba a Küldés / Fogadás menüből, majd próbálja újra az aláírások importálását."
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Sign in to your account"
@@ -16435,6 +16761,12 @@ msgstr "Aláírások"
 #, fuzzy
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
 msgstr "Az aláírások ezen a számítógépen maradnak. Nem lehet lépést tartani az Outlook-kal: egy másik eszközön, amit ott helyeznek el, vagy az Outlook-ból az interneten (Beállítások › Aláírások)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Signatures were read from Outlook."
+msgstr "Az aláírások beolvasása az Outlookból sikerült."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -16557,7 +16889,7 @@ msgid "Size relative to the window"
 msgstr "Az ablakhoz viszonyított méret"
 
 #. command label, interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/sync_panel.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Skip"
 msgstr "Kihagyás"
@@ -17750,6 +18082,12 @@ msgstr "Az egész sorozat"
 msgid "The Java on this computer is older than 17."
 msgstr "A számítógépen lévő Java régebbi a 17-esnél."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The Outlook signature import request was invalid."
+msgstr "Az Outlook-aláírás importálási kérelem érvénytelen volt."
+
 #. what a command says
 #: crates/mobile/src/sync_api.rs
 #, fuzzy
@@ -18173,6 +18511,12 @@ msgstr "A tanúsítvány, amit a {host} szerverén mutat, nem az, amiben megbíz
 #, fuzzy
 msgid "The certificate wasn't issued by a certification authority this computer trusts."
 msgstr "A tanúsítványt nem egy tanúsító hatóság adta ki, hanem ez a számítógépes vagyonkezelő."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The chosen default signature was not found in the imported signatures."
+msgstr "A kiválasztott alapértelmezett aláírás nem található az importált aláírások között."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -18885,6 +19229,12 @@ msgid "The picture was too big, so it was made smaller ({w} px wide)."
 msgstr "A kép túl nagy volt, így kisebb lett ({w} px wide)."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The pictures in one of the Outlook signatures exceed the 512 KB total picture limit."
+msgstr "Az egyik Outlook-aláírásban lévő képek meghaladják az 512 KB-os összesített képkorlátot."
+
+#. interface
 #: crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "The pictures would be larger than a signature's pictures may be together (512 KB)."
@@ -19003,6 +19353,18 @@ msgstr "A Exchange szerver keresése egy másik domain-en lévő címmel, {host}
 #, fuzzy
 msgid "The search for your Exchange server was sent on to {host}, which isn't in your address's own domain."
 msgstr "Az Exchange-kiszolgáló keresését átirányították ide: {host}. Ez a kiszolgáló az e-mail-címétől eltérő tartományban van."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected Microsoft account is no longer in this mailbox."
+msgstr "A kiválasztott Microsoft-fiók már nincs ebben a postafiókban."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected account is not eligible for Outlook roaming signature import."
+msgstr "A kiválasztott fiók nem jogosult az Outlook vándorló aláírások importálására."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -19412,6 +19774,12 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "Ilyenkor az üzenet az itt látható egyszerű szövegként tartalmazza az aláírást, az eredeti formázás nélkül."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The signature {name} has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "A(z) {name} aláírásnak nem mentett módosításai vannak a szerkesztőben. Mentse vagy vesse el a módosításokat, vagy válassza a Mindkettő megtartása vagy Kihagyás lehetőséget, majd próbálja újra."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -19818,6 +20186,12 @@ msgstr "Ez a fiók nem jelent be a Microsoft-nál"
 #, fuzzy
 msgid "This account is no longer in the mailbox."
 msgstr "Ez a fiók már nincs a postafiókában."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This account is not eligible for Outlook roaming signature import. Only Microsoft 365 work or school accounts are supported."
+msgstr "Ez a fiók nem jogosult az Outlook vándorló aláírások importálására. Csak Microsoft 365 munkahelyi vagy iskolai fiókok támogatottak."
 
 #. interface
 #: crates/ui-egui/src/category_sync.rs
@@ -20354,6 +20728,12 @@ msgstr "Ez a lista a saját oldalán iratkoztat le, itt: {host}. Megnyílik a b�
 #, fuzzy
 msgid "This list's page isn't one that can be opened."
 msgstr "Ez a listaoldal nem nyitható meg."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This mailbox has reached the maximum number of saved signatures."
+msgstr "Ez a postafiók elérte a mentett aláírások maximális számát."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -21063,6 +21443,12 @@ msgstr "A Ma nézetet nem sikerült beolvasni."
 msgid "Tomorrow"
 msgstr "Holnap"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Too many Outlook signatures were selected in one import batch."
+msgstr "Túl sok Outlook-aláírás lett kiválasztva egyetlen importálási csomagban."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/remote.rs
 #, fuzzy
@@ -21498,6 +21884,18 @@ msgstr "A {account} frissítése"
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "A Google-bejelentkezés használata helyett"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's new-mail default for this account"
+msgstr "Az Outlook új üzenetekhez tartozó alapértelmezett aláírásának használata ehhez a fiókhoz"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's reply/forward default for this account"
+msgstr "Az Outlook válaszokhoz/továbbításokhoz tartozó alapértelmezett aláírásának használata ehhez a fiókhoz"
 
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/shared_mailboxes.rs
@@ -22374,6 +22772,12 @@ msgid "You're working offline: type the address."
 msgstr "Kapcsolat nélkül dolgozik: írja be a címet."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your Microsoft sign-in does not have permission to read Outlook roaming signatures. Sign in again or ask your administrator to grant access."
+msgstr "A Microsoft-bejelentkezése nem rendelkezik jogosultsággal az Outlook vándorló aláírások olvasására. Jelentkezzen be újra, vagy kérjen hozzáférést a rendszergazdától."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"
@@ -22642,6 +23046,12 @@ msgstr "A saját neved."
 #, fuzzy
 msgid "Your own words"
 msgstr "Saját szavak"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your sign-in for this account changed while reading signatures from Outlook. Try again."
+msgstr "A fiókhoz tartozó bejelentkezése megváltozott az Outlook-aláírások olvasása közben. Próbálja újra."
 
 #. interface
 #: crates/ui-egui/src/mail_view.rs
@@ -27957,6 +28367,24 @@ msgstr ""
 #, fuzzy
 msgid "“{subject}” wasn't found on its server, so it can't be forwarded as an attachment"
 msgstr "~A {subject} ~ nem volt a szerveren, így nem lehet továbbítani, mint egy melléklet"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Connects to Microsoft (outlook.office.com) to read roaming signatures for the selected work or school account."
+msgstr "• Csatlakozik a Microsofthoz (outlook.office.com) a kiválasztott munkahelyi vagy iskolai fiók vándorló aláírásainak olvasásához."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Experimental: Microsoft may change or disable this endpoint at any time."
+msgstr "• Kísérleti: a Microsoft bármikor megváltoztathatja vagy letilthatja ezt a végpontot."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• One-way, read-only import: nothing is written back to Outlook."
+msgstr "• Egyirányú, csak olvasható importálás: semmi nem íródik vissza az Outlookba."
 
 #. interface
 #: crates/ui-egui/src/credits.rs

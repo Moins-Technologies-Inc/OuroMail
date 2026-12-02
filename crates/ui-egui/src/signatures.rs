@@ -29,6 +29,7 @@ pub(crate) fn page(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     );
     ui.add_space(6.0);
     after_leave_question(app, ui.ctx());
+    crate::outlook_signature_import::inline_panel(app, ui, t);
     let names: Vec<String> = app.session.mailbox.signatures.iter().map(|s| s.name.clone()).collect();
     if app.session.signature_edit.is_none()
         && let Some(first) = names.first()

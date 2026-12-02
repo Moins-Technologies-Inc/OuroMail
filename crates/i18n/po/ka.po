@@ -631,6 +631,12 @@ msgstr "ამ გასაღების ნაწილი RSA-ა (შეს
 msgid "A picture couldn't be downloaded."
 msgstr "სურათი ვერ ჩამოიტვირთა."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A picture in one of the Outlook signatures exceeds the 256 KB per-picture limit."
+msgstr "Outlook-ის ერთ-ერთ ხელმოწერაში არსებული სურათი აღემატება 256 KB ლიმიტს."
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/reading/remote.rs
 #, fuzzy
@@ -724,6 +730,18 @@ msgstr "საერთო საფოსტო ყუთი, რომელ�
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr ""
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "A signature has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "ხელმოწერას რედაქტორში შეუნახავი ცვლილებები აქვს. შეინახეთ ან გააუქმეთ ცვლილებები, ან აირჩიეთ ორივეს შენახვა ან გამოტოვება, და სცადეთ თავიდან."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "A signature with this name already exists:"
+msgstr "ამ სახელით ხელმოწერა უკვე არსებობს:"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -869,6 +887,12 @@ msgstr "ანგარიშის სახელი"
 #, fuzzy
 msgid "Account's signature"
 msgstr "ანგარიშის ხელმოწერა"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Account:"
+msgstr "ანგარიში:"
 
 #. android, interface, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
@@ -1503,6 +1527,12 @@ msgstr "Exchange სერვერი თუ IMAP?"
 #, fuzzy
 msgid "An OpenPGP secret key, protected by a passphrase"
 msgstr "OpenPGP საიდუმლო გასაღები, საიდუმლო ფრაზით დაცული"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "An Outlook signature was too large to import."
+msgstr "Outlook-ის ხელმოწერა იმპორტისთვის ზედმეტად დიდია."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -2853,7 +2883,7 @@ msgid "Can't sign"
 msgstr "ხელმოწერა შეუძლებელია"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "გაუქმება"
@@ -3745,7 +3775,7 @@ msgid "Clipboard"
 msgstr "გაცვლის ბუფერი"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/proof_dialog.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "დახურვა"
@@ -3989,6 +4019,12 @@ msgstr "Microsoft-თან დაკავშირება (ფოსტა, 
 msgid "Connect to show your category colours and working hours"
 msgstr "დაკავშირება კატეგორიების ფერებისა და სამუშაო საათების საჩვენებლად"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Connecting to Outlook timed out while reading signatures. Try again."
+msgstr "ხელმოწერების წაკითხვისას Outlook-თან კავშირის დრო ამოიწურა. სცადეთ თავიდან."
+
 #. what a command says
 #: crates/model/src/sync/progress.rs
 #, fuzzy
@@ -4036,7 +4072,7 @@ msgid "Contacts don't go to Deleted Items."
 msgstr "კონტაქტები წაშლილებში არ გადადის."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/server_sync.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Continue"
 msgstr "გაგრძელება"
@@ -4202,10 +4238,28 @@ msgid "Copy to Folder"
 msgstr "საქაღალდეში კოპირება"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not connect to Outlook to read signatures. Check your network connection and try again."
+msgstr "ხელმოწერების წასაკითხად Outlook-თან დაკავშირება ვერ მოხერხდა. შეამოწმეთ ქსელის კავშირი და სცადეთ თავიდან."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not import the selected Outlook signatures."
+msgstr "არჩეული Outlook-ის ხელმოწერების იმპორტი ვერ მოხერხდა."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Could not open Google sign-in"
 msgstr "Google-ით შესვლის გახსნა ვერ მოხერხდა"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Could not set {name} as a default signature because it was not imported."
+msgstr "{name} ვერ დაყენდა ნაგულისხმევ ხელმოწერად, რადგან იგი არ იმპორტირებულა."
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -5067,7 +5121,7 @@ msgid "Discard changes"
 msgstr "ცვლილებების უარყოფა"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/reading/warnings.rs crates/ui-egui/src/reminders.rs
 #, fuzzy
 msgid "Dismiss"
 msgstr "დახურვა"
@@ -7255,7 +7309,7 @@ msgid "Group {n} of {total}"
 msgstr "ჯგუფი {n} / {total}"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "HTML"
 msgstr "HTML"
@@ -7639,7 +7693,7 @@ msgid "Illustrations"
 msgstr "ილუსტრაციები"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/files.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "Import"
 msgstr "იმპორტი"
@@ -7735,6 +7789,18 @@ msgid "Import an OpenPGP key (.asc)…"
 msgstr "OpenPGP გასაღების იმპორტი (.asc)…"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import from Outlook (experimental)…"
+msgstr "Outlook-იდან იმპორტი (ექსპერიმენტული)…"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Import signatures from Outlook (experimental)"
+msgstr "ხელმოწერების იმპორტი Outlook-იდან (ექსპერიმენტული)"
+
+#. interface
 #: crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "Import the appointments and tasks in {name} into your calendar?"
@@ -7809,6 +7875,14 @@ msgid "Imported the signature {name}"
 msgstr "ხელმოწერა {name} იმპორტირებულია"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "Imported {n} signature from Outlook."
+msgid_plural "Imported {n} signatures from Outlook."
+msgstr[0] "Outlook-იდან იმპორტირდა {n} ხელმოწერა."
+msgstr[1] "Outlook-იდან იმპორტირდა {n} ხელმოწერა."
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Imported {what}"
@@ -7869,10 +7943,28 @@ msgid "Imported: the system keeps it, and it is listed with your certificates."
 msgstr "იმპორტირებულია: მას სისტემა ინახავს და ის თქვენს სერტიფიკატებს შორისაა ჩამოთვლილი."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing Outlook signatures can only be started directly by you."
+msgstr "Outlook-ის ხელმოწერების იმპორტის დაწყება მხოლოდ თქვენ შეგიძლიათ."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "Importing a .pst file isn't supported in the browser yet."
 msgstr ".pst ფაილის იმპორტი ბრაუზერში ჯერ არ არის მხარდაჭერილი."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook is not available in this build."
+msgstr "Outlook-იდან ხელმოწერების იმპორტი ამ ვერსიაში მიუწვდომელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Importing signatures from Outlook was cancelled."
+msgstr "Outlook-იდან ხელმოწერების იმპორტი გაუქმდა."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -8570,6 +8662,12 @@ msgstr "ინტერნეტის კალენდრის აქ გა
 #, fuzzy
 msgid "Keep account"
 msgstr "ანგარიშის დატოვება"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Keep both (rename)"
+msgstr "ორივეს შენახვა (გადარქმევა)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
@@ -10032,6 +10130,18 @@ msgid "Microsoft only lets a registered application show its sign-in page, and t
 msgstr "Microsoft შესვლის გვერდის ჩვენების უფლებას მხოლოდ რეგისტრირებულ აპლიკაციას აძლევს, MailCraft-ის ამ ანაწყობს კი საკუთარი რეგისტრაცია ჯერ არ აქვს."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft refused your sign-in for this account. Sign in again from Send / Receive, then try importing signatures again."
+msgstr "Microsoft-მა უარყო ამ ანგარიშში შესვლა. შედით თავიდან გაგზავნა / მიღებიდან და სცადეთ იმპორტი კიდევ ერთხელ."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Microsoft returned a sign-in for a different account. Nothing was imported. Sign in again with the selected account."
+msgstr "Microsoft-მა სხვა ანგარიშის შესვლა დააბრუნა. არაფერი იმპორტირებულა. შედით თავიდან არჩეული ანგარიშით."
+
+#. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "Microsoft won't open this shared mailbox for you: Send/Receive tries again"
@@ -10764,6 +10874,12 @@ msgstr "ახალი ფოსტა"
 msgid "New mail Gmail puts in Social, Promotions, Updates or Forums arrives without an alert."
 msgstr "ახალი ფოსტა, რომელსაც Gmail „სოციალურში“, „აქციებში“, „განახლებებში“ ან „ფორუმებში“ ათავსებს, შეტყობინების გარეშე მოდის."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "New mail default"
+msgstr "ახალი წერილის ნაგულისხმევი"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt
 #, fuzzy
@@ -10929,6 +11045,12 @@ msgstr "თარიღის გარეშე"
 #, fuzzy
 msgid "No Microsoft account is kept in step by IMAP"
 msgstr "IMAP-ით არცერთი Microsoft-ის ანგარიში არ სინქრონიზდება"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "No Outlook signatures found for this account."
+msgstr "ამ ანგარიშისთვის Outlook-ის ხელმოწერები ვერ მოიძებნა."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -11316,6 +11438,12 @@ msgstr "ამ მისამართისთვის ჩვეულ ად
 #, fuzzy
 msgid "No sign-in with Microsoft is under way"
 msgstr "Microsoft-ით შესვლა არ მიმდინარეობს"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_import.rs
+#, fuzzy
+msgid "No signatures were imported from Outlook."
+msgstr "Outlook-იდან არცერთი ხელმოწერა არ იმპორტირებულა."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -12048,6 +12176,138 @@ msgid "One of a series: {rule}"
 msgstr "სერიის ერთ-ერთი: {rule}"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a malformed inline image."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს დაზიანებულ ჩაშენებულ სურათს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a non-base64 inline image that is not supported."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს არა-base64 ჩაშენებულ სურათს, რომელიც მხარდაჭერილი არ არის."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains a template picture that cannot be kept safely."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს შაბლონის სურათს, რომლის უსაფრთხოდ შენახვა შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unclosed HTML tag and could not be imported."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს დაუხურავ HTML ტეგს და მისი იმპორტი შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains an unsupported picture format (only PNG, JPEG, GIF, and WebP are supported)."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს მხარდაუჭერელ სურათის ფორმატს (მხარდაჭერილია მხოლოდ PNG, JPEG, GIF და WebP)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains invalid base64 image data."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს არასწორ base64 სურათის მონაცემებს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains malformed HTML image markup."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს არასწორ HTML სურათის მარკირებას."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures contains too many inline pictures."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა შეიცავს ზედმეტად ბევრ ჩაშენებულ სურათს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures could not be stored in this mailbox."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერის შენახვა ამ საფოსტო ყუთში ვერ მოხერხდა."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the 64 KB HTML limit."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა აღემატება 64 KB HTML ლიმიტს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures exceeds the plain-text size limit."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა აღემატება უბრალო ტექსტის ზომის ლიმიტს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has HTML that is too large to inspect."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერის HTML შესამოწმებლად ზედმეტად დიდია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an HTML element with too many attributes."
+msgstr "Outlook-ის ერთ-ერთ ხელმოწერას აქვს HTML ელემენტი ზედმეტად ბევრი ატრიბუტით."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures has an invalid name and could not be imported."
+msgstr "Outlook-ის ერთ-ერთ ხელმოწერას აქვს არასწორი სახელი და მისი იმპორტი შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures is too large to import."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა იმპორტისთვის ზედმეტად დიდია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture address that cannot be imported."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა მიუთითებს სურათის მისამართზე, რომლის იმპორტი შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references a picture that cannot be sent in email."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა მიუთითებს სურათზე, რომლის ელფოსტით გაგზავნა შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures references too many embedded pictures."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა მიუთითებს ზედმეტად ბევრ ჩაშენებულ სურათზე."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported HTML base address and could not be imported."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა იყენებს მხარდაუჭერელ HTML საბაზისო მისამართს და მისი იმპორტი შეუძლებელია."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the Outlook signatures uses an unsupported signature format."
+msgstr "Outlook-ის ერთ-ერთი ხელმოწერა იყენებს მხარდაუჭერელ ფორმატს."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the listed Outlook signatures could not be found. Try again."
+msgstr "ჩამოთვლილი Outlook-ის ხელმოწერებიდან ერთ-ერთი ვერ მოიძებნა. სცადეთ თავიდან."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "One of the selected Outlook signatures has no HTML or plain-text content."
+msgstr "არჩეული Outlook-ის ხელმოწერებიდან ერთ-ერთს არ აქვს HTML ან უბრალო ტექსტის შიგთავსი."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "One that is there already (the same title at the same time) is not made a second time: the copy on this computer goes."
@@ -12696,6 +12956,36 @@ msgstr "გასაგზავნები"
 msgid "Outgoing mail (SMTP)"
 msgstr "გამავალი ფოსტა (SMTP)"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in a moment."
+msgstr "Outlook ამჟამად დაკავებულია. სცადეთ ცოტა ხანში."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook is busy right now. Try again in {seconds} seconds."
+msgstr "Outlook ამჟამად დაკავებულია. სცადეთ თავიდან {seconds} წამში."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook refused access to roaming signatures for this account. Your organisation may block roaming signature access."
+msgstr "Outlook-მა უარყო ამ ანგარიშისთვის როუმინგის ხელმოწერებზე წვდომა. შესაძლოა თქვენმა ორგანიზაციამ დაბლოკა წვდომა."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook returned an unexpected response while reading signatures."
+msgstr "ხელმოწერების წაკითხვისას Outlook-მა მოულოდნელი პასუხი დააბრუნა."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Outlook roaming signatures are not available for this account right now."
+msgstr "Outlook-ის როუმინგის ხელმოწერები ამ ანგარიშისთვის ამჟამად მიუწვდომელია."
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -13096,6 +13386,12 @@ msgstr ""
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Plain Text"
+msgstr "უბრალო ტექსტი"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Plain text"
 msgstr "უბრალო ტექსტი"
 
 #. interface
@@ -13530,6 +13826,18 @@ msgstr ""
 #, fuzzy
 msgid "Reading shared mailboxes needs your permission: use Send/Receive"
 msgstr "საერთო საფოსტო ყუთების წაკითხვას თქვენი ნებართვა სჭირდება: გამოიყენეთ გაგზავნა/მიღება"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Reading signatures from Outlook stopped unexpectedly. Try again."
+msgstr "Outlook-იდან ხელმოწერების წაკითხვა მოულოდნელად შეწყდა. სცადეთ თავიდან."
+
+#. interface
+#: crates/ui-egui/src/jobs.rs
+#, fuzzy
+msgid "Reading signatures from Outlook…"
+msgstr "ხელმოწერების წაკითხვა Outlook-იდან…"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -14089,7 +14397,7 @@ msgid "Repeats"
 msgstr "მეორდება"
 
 #. command label, interface, ribbon, what a command says
-#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/agent.rs crates/engine/src/cmd/edit.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Replace"
 msgstr "ჩანაცვლება"
@@ -14181,6 +14489,12 @@ msgstr "პასუხი ჩემი ორგანიზაციის გ
 #, fuzzy
 msgid "Reply with Meeting"
 msgstr "პასუხი შეხვედრით"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Reply/forward default"
+msgstr "პასუხის/გადაგზავნის ნაგულისხმევი"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -14303,8 +14617,8 @@ msgstr "განახლებისთვის გადატვირთ�
 msgid "Restore attachment preview warnings"
 msgstr ""
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/outlook_signature_panel.rs
 #, fuzzy
 msgid "Retry"
 msgstr "ხელახლა ცდა"
@@ -14353,6 +14667,12 @@ msgstr "თანმიმდევრობის შებრუნება"
 #, fuzzy
 msgid "Review"
 msgstr "განხილვა"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Review Outlook signatures"
+msgstr "Outlook-ის ხელმოწერების მიმოხილვა"
 
 #. interface
 #: crates/ui-egui/src/ews_setup.rs
@@ -16309,6 +16629,12 @@ msgid "Sign in to Microsoft again to get the mail of {account}: press Send/Recei
 msgstr "ანგარიშის {account} ფოსტის მისაღებად ხელახლა შედით Microsoft-ში: დააჭირეთ „გაგზავნა/მიღებას“"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Sign in to this Microsoft account first from Send / Receive, then try importing signatures again."
+msgstr "ჯერ შედით ამ Microsoft ანგარიშში გაგზავნა / მიღებიდან, შემდეგ კვლავ სცადეთ ხელმოწერების იმპორტი."
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Sign in to your account"
@@ -16379,6 +16705,12 @@ msgstr "ხელმოწერები"
 #, fuzzy
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
 msgstr "ხელმოწერები ინახება ამ კომპიუტერზე. მათი Outlook-თან სინქრონიზაცია შეუძლებელია: სხვა მოწყობილობაზე იქვე დააყენეთ ან ჩასვით Outlook-ის ვებვერსიიდან (Settings › Signatures)."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Signatures were read from Outlook."
+msgstr "ხელმოწერები წაკითხულია Outlook-იდან."
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -16499,7 +16831,7 @@ msgid "Size relative to the window"
 msgstr "ზომა ფანჯრის მიმართ"
 
 #. command label, interface
-#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/sync_panel.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/outlook_signature_panel.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Skip"
 msgstr "გამოტოვება"
@@ -17688,6 +18020,12 @@ msgstr "მთელი სერია"
 msgid "The Java on this computer is older than 17."
 msgstr "ამ კომპიუტერზე Java 17-ზე ძველია."
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The Outlook signature import request was invalid."
+msgstr "Outlook-ის ხელმოწერების იმპორტის მოთხოვნა არასწორი იყო."
+
 #. what a command says
 #: crates/mobile/src/sync_api.rs
 #, fuzzy
@@ -18111,6 +18449,12 @@ msgstr "სერტიფიკატი, რომელსაც სერვ
 #, fuzzy
 msgid "The certificate wasn't issued by a certification authority this computer trusts."
 msgstr "სერტიფიკატი ისეთმა სერტიფიცირების ორგანომ არ გასცა, რომელსაც ეს კომპიუტერი ენდობა."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The chosen default signature was not found in the imported signatures."
+msgstr "არჩეული ნაგულისხმევი ხელმოწერა იმპორტირებულ ხელმოწერებში ვერ მოიძებნა."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -18822,6 +19166,12 @@ msgid "The picture was too big, so it was made smaller ({w} px wide)."
 msgstr "სურათი ზედმეტად დიდი იყო, ამიტომ შემცირდა ({w} პქს სიგანე)."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The pictures in one of the Outlook signatures exceed the 512 KB total picture limit."
+msgstr "Outlook-ის ერთ-ერთ ხელმოწერაში არსებული სურათები აღემატება 512 KB საერთო ლიმიტს."
+
+#. interface
 #: crates/ui-egui/src/signature_import.rs
 #, fuzzy
 msgid "The pictures would be larger than a signature's pictures may be together (512 KB)."
@@ -18937,6 +19287,18 @@ msgstr "თქვენი Exchange სერვერის ძიება ი
 #, fuzzy
 msgid "The search for your Exchange server was sent on to {host}, which isn't in your address's own domain."
 msgstr "თქვენი Exchange სერვერის ძიება გადამისამართდა სერვერზე {host}, რომელიც თქვენი მისამართის დომენში არ არის."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected Microsoft account is no longer in this mailbox."
+msgstr "არჩეული Microsoft ანგარიში ამ საფოსტო ყუთში აღარ არის."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The selected account is not eligible for Outlook roaming signature import."
+msgstr "არჩეული ანგარიში არ შეესაბამება Outlook-ის როუმინგის ხელმოწერების იმპორტს."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -19345,6 +19707,12 @@ msgid "The signature is then sent as the simpler text shown here, not as it was 
 msgstr "ამ შემთხვევაში ხელმოწერა აქ ნაჩვენები გამარტივებული ტექსტით იგზავნება და არა ისე, როგორც დაპროექტდა"
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "The signature {name} has unsaved changes in the editor. Save or discard your edits, or choose Keep both or Skip, then try again."
+msgstr "ხელმოწერას {name} რედაქტორში შეუნახავი ცვლილებები აქვს. შეინახეთ ან გააუქმეთ ცვლილებები, ან აირჩიეთ ორივეს შენახვა ან გამოტოვება, და სცადეთ თავიდან."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The signer's Public key (certificate) isn't in the message or kept on this computer."
@@ -19749,6 +20117,12 @@ msgstr "ამ ანგარიშს Microsoft-ით შესვლა ა�
 #, fuzzy
 msgid "This account is no longer in the mailbox."
 msgstr "ეს ანგარიში საფოსტო ყუთში აღარ არის."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This account is not eligible for Outlook roaming signature import. Only Microsoft 365 work or school accounts are supported."
+msgstr "ეს ანგარიში არ შეესაბამება Outlook-ის როუმინგის ხელმოწერების იმპორტს. მხარდაჭერილია მხოლოდ Microsoft 365 სამუშაო ან სასწავლო ანგარიშები."
 
 #. interface
 #: crates/ui-egui/src/category_sync.rs
@@ -20284,6 +20658,12 @@ msgstr "ეს სია გამოწერას თავის გვე�
 #, fuzzy
 msgid "This list's page isn't one that can be opened."
 msgstr "ამ სიის გვერდი ისეთი არ არის, რომლის გახსნაც შეიძლება."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "This mailbox has reached the maximum number of saved signatures."
+msgstr "ამ საფოსტო ყუთმა მიაღწია შენახული ხელმოწერების მაქსიმალურ რაოდენობას."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -20991,6 +21371,12 @@ msgstr "„დღეს“ გვერდის წაკითხვა ვე
 msgid "Tomorrow"
 msgstr "ხვალ"
 
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Too many Outlook signatures were selected in one import batch."
+msgstr "ერთ იმპორტში ზედმეტად ბევრი Outlook-ის ხელმოწერაა არჩეული."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/remote.rs
 #, fuzzy
@@ -21425,6 +21811,18 @@ msgstr "{account} — განახლება"
 #, fuzzy
 msgid "Use Google sign-in instead"
 msgstr "ამის ნაცვლად Google-ით შესვლა"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's new-mail default for this account"
+msgstr "გამოიყენეთ Outlook-ის ახალი წერილის ნაგულისხმევი ამ ანგარიშისთვის"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "Use Outlook's reply/forward default for this account"
+msgstr "გამოიყენეთ Outlook-ის პასუხის/გადაგზავნის ნაგულისხმევი ამ ანგარიშისთვის"
 
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/shared_mailboxes.rs
@@ -22304,6 +22702,12 @@ msgid "You're working offline: type the address."
 msgstr "თქვენ ხაზგარეშე მუშაობთ: აკრიფეთ მისამართი."
 
 #. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your Microsoft sign-in does not have permission to read Outlook roaming signatures. Sign in again or ask your administrator to grant access."
+msgstr "თქვენს Microsoft შესვლას არ აქვს Outlook-ის როუმინგის ხელმოწერების წაკითხვის უფლება. შედით თავიდან ან სთხოვეთ ადმინისტრატორს წვდომის მინიჭება."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"
@@ -22570,6 +22974,12 @@ msgstr "თქვენი სახელი."
 #, fuzzy
 msgid "Your own words"
 msgstr "თქვენი სიტყვები"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_errors.rs
+#, fuzzy
+msgid "Your sign-in for this account changed while reading signatures from Outlook. Try again."
+msgstr "Outlook-იდან ხელმოწერების წაკითხვისას ამ ანგარიშში შესვლა შეიცვალა. სცადეთ თავიდან."
 
 #. interface
 #: crates/ui-egui/src/mail_view.rs
@@ -27871,6 +28281,24 @@ msgstr ""
 #, fuzzy
 msgid "“{subject}” wasn't found on its server, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ სერვერზე ვერ მოიძებნა, ამიტომ დანართად გადაგზავნა შეუძლებელია"
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Connects to Microsoft (outlook.office.com) to read roaming signatures for the selected work or school account."
+msgstr "• უკავშირდება Microsoft-ს (outlook.office.com) არჩეული სამუშაო ან სასწავლო ანგარიშის როუმინგის ხელმოწერების წასაკითხად."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• Experimental: Microsoft may change or disable this endpoint at any time."
+msgstr "• ექსპერიმენტული: Microsoft-მა შეიძლება ნებისმიერ დროს შეცვალოს ან გამორთოს ეს წერტილი."
+
+#. interface
+#: crates/ui-egui/src/outlook_signature_panel.rs
+#, fuzzy
+msgid "• One-way, read-only import: nothing is written back to Outlook."
+msgstr "• ცალმხრივი, მხოლოდ წაკითხვის იმპორტი: Outlook-ში არაფერი იწერება."
 
 #. interface
 #: crates/ui-egui/src/credits.rs

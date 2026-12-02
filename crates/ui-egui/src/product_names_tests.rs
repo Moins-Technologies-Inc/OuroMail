@@ -74,6 +74,16 @@ const ALLOWED_PHRASES: &[(&str, &str)] = &[
         "Classic Outlook for Windows",
         "the mail program on recipients' computers that the signature compatibility check is about; owners know it by this name",
     ),
+    ("outlook.office.com", "the Microsoft host that experimental roaming signature import reads from"),
+    ("from Outlook", "importing roaming signatures from the account's Outlook on the web service"),
+    ("to Outlook", "explaining that roaming signature import connects to Outlook read-only and writes nothing back"),
+    ("Outlook signature", "roaming signatures read from the account's Outlook on the web service"),
+    ("Outlook roaming signature", "roaming signatures read from the account's Outlook on the web service"),
+    ("Outlook's new-mail default", "opting in to the new-mail default signature read from Outlook"),
+    ("Outlook's reply/forward default", "opting in to the reply/forward default signature read from Outlook"),
+    ("Outlook is busy", "rate-limit status reported while reading roaming signatures from Outlook"),
+    ("Outlook refused access", "access-denied status reported while reading roaming signatures from Outlook"),
+    ("Outlook returned an unexpected response", "malformed-response status reported while reading roaming signatures from Outlook"),
 ];
 
 /// Every text the window shows through `tl!`, singular and plural, from the template.

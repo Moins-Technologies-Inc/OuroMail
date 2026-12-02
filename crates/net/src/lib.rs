@@ -59,6 +59,8 @@ mod kinds;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod oauth;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod outlook_signatures;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod pictures;
 #[cfg(not(target_arch = "wasm32"))]
 mod pinned;

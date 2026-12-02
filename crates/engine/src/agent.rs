@@ -748,6 +748,8 @@ const NEVER: &[&str] = &[
     "ui.importPublicKey",
     "ui.verifyKey",
     "ui.markKeyVerified",
+    // Outlook roaming signature import is strictly owner-triggered and never available to agents.
+    "signature.importOutlook",
 ];
 
 /// A command's class by id; `None`: not classified (and so refused).
