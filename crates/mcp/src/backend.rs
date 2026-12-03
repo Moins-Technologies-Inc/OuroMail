@@ -18,6 +18,10 @@ pub trait Backend {
     fn has_ui(&self) -> bool;
     /// Short human description ("headless", "connected to 127.0.0.1:7981").
     fn describe(&self) -> String;
+    /// Flush any pending per-mailbox sidecar state (such as `<mailbox>.watch.json`) on server exit.
+    fn flush(&mut self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// The longest line read from a program that has not proved it holds the control key (the

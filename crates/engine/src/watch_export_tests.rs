@@ -338,6 +338,7 @@ mod native_export_tests {
         assert!(!dangle_eml_target.exists(), "dangling .eml symlink target must never be created");
         assert!(std::fs::symlink_metadata(target_dir.join(format!("{base_stem}.md"))).unwrap().file_type().is_symlink());
         assert!(std::fs::symlink_metadata(target_dir.join(format!("{base_stem}-2.eml"))).unwrap().file_type().is_symlink());
+        assert!(!target_dir.join(format!("{base_stem}-2.md")).exists(), "no orphan -2.md when -2.eml is a dangling symlink");
     }
 
     #[test]

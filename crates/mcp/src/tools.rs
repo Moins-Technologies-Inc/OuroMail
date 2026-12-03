@@ -53,6 +53,8 @@ pub(crate) const CONTENT: &[&str] = &[
     "edit.cut",
     // Send/Receive problems may name a message by its subject.
     "sync.progress",
+    // Watch events carry sender-controlled from/to/subject/rfcMessageId/snippet/attachments/exportMd/exportEml (SEC-6).
+    "watch.events",
 ];
 
 /// The fields of those answers that hold such text.
@@ -101,6 +103,10 @@ const TEXT_KEYS: &[&str] = &[
     // shares a label, or a filter, may have written.
     "gmailLabels",
     "messageId",
+    "rfcMessageId",
+    // Watch-rule export filenames embed sender-controlled subject stems (SEC-6 / SEC-P4-1).
+    "exportMd",
+    "exportEml",
     "uid",
     // The domain of a passing DKIM signature in `authentication` (#1472): the signer chose it.
     "dkimDomain",
@@ -124,6 +130,8 @@ const TEXT_KEYS: &[&str] = &[
 fn frame_in(v: Value, text: bool) -> Value {
     match v {
         Value::String(t) if text && !t.is_empty() => Value::String(wrap_text(&t)),
+        // Arrays under a TEXT_KEYS key (such as `to` and `attachments` in `watch.events`) propagate
+        // `text = true` to every string element inside the array.
         Value::Array(a) => Value::Array(a.into_iter().map(|x| frame_in(x, text)).collect()),
         Value::Object(o) => Value::Object(
             o.into_iter()
@@ -188,7 +196,7 @@ fn tool(name: &str, title: &str, desc: &str, schema: Value, ro: bool) -> Value {
 }
 
 pub fn tool_definitions() -> Value {
-    json!([
+    let mut defs = match json!([
         tool(
             "list_commands",
             "List commands",
@@ -320,7 +328,12 @@ pub fn tool_definitions() -> Value {
             obj(json!({}), &[]),
             true
         ),
-    ])
+    ]) {
+        Value::Array(v) => v,
+        _ => Vec::new(),
+    };
+    defs.extend(crate::watch_tools::tool_definitions());
+    Value::Array(defs)
 }
 
 /// Run a command for the agent: never one it isn't given, never a file it names (unless inside
@@ -557,6 +570,9 @@ pub fn call_tool(b: &mut dyn Backend, pol: &Policy, name: &str, a: &Value) -> To
         "click" => input(b, "ui.click", a.clone()),
         "key" => input(b, "ui.key", a.clone()),
         "ui_inspect" => wrap(b.call("ui.inspect", json!({}))),
-        other => ToolResult::error(format!("unknown tool `{}`", crate::server::clip(other))),
+        other => match crate::watch_tools::command_for_tool(other) {
+            Some(cmd) => wrap(exec(b, cmd, a.clone())),
+            None => ToolResult::error(format!("unknown tool `{}`", crate::server::clip(other))),
+        },
     }
 }

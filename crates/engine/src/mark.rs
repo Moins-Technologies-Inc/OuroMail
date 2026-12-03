@@ -69,7 +69,14 @@ pub fn write_from_mail(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 /// whole is removed.
 pub fn write_new_from_mail(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut file = opts.open(path)?;
     if let Err(e) = file.write_all(bytes).and_then(|()| file.flush()) {
         drop(file);
         let _ = std::fs::remove_file(path);

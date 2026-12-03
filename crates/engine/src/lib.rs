@@ -77,6 +77,8 @@ mod undo;
 mod watch_agent_tests;
 pub mod watch_export;
 #[cfg(test)]
+mod watch_export_p4_tests;
+#[cfg(test)]
 mod watch_export_tests;
 pub mod watch_store;
 #[cfg(test)]

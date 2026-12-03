@@ -103,6 +103,32 @@ fn wrap_header(raw: &str) -> String {
     if clean.is_empty() { String::new() } else { untrusted::wrap_text(&clean) }
 }
 
+/// Sanitize Markdown body text before `untrusted::wrap_text` (SEC-P3-2): normalize line endings,
+/// strip Unicode format/bidi/ignorable code points, variation selectors, and non-`\n`/`\t`
+/// control characters (including NUL and ESC/CSI) so invisible chars cannot split or forge frame
+/// markers.
+fn sanitize_body_text(raw: &str) -> String {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let mut out = String::with_capacity(normalized.len());
+    for ch in normalized.chars() {
+        if mailcraft_names::is_format(ch)
+            || mailcraft_names::is_ignorable(ch)
+            || matches!(ch, '\u{180B}'..='\u{180D}' | '\u{180F}' | '\u{FE00}'..='\u{FE0F}' | '\u{E0100}'..='\u{E01EF}')
+        {
+            continue;
+        }
+        if matches!(ch, '\u{2028}' | '\u{2029}') {
+            out.push('\n');
+            continue;
+        }
+        if ch.is_control() && ch != '\n' && ch != '\t' {
+            continue;
+        }
+        out.push(ch);
+    }
+    out
+}
+
 /// Pure WASM-safe Markdown formatter for a matched message.
 ///
 /// Never renders or includes raw HTML, never includes `m.hidden_text`, sanitizes single-line header
@@ -151,12 +177,12 @@ pub fn format_markdown(s: &Session, m: &Message, rule_id: &str, rule_label: &str
     } else {
         m.body.text.clone()
     };
-    let normalized_body = raw_body.replace("\r\n", "\n").replace('\r', "\n");
+    let sanitized_body = sanitize_body_text(&raw_body);
 
     let _ = writeln!(out);
     let _ = writeln!(out, "## Body");
     let _ = writeln!(out);
-    let _ = writeln!(out, "{}", untrusted::wrap_text(&normalized_body));
+    let _ = writeln!(out, "{}", untrusted::wrap_text(&sanitized_body));
     out
 }
 
@@ -299,15 +325,24 @@ pub fn export_match(root: &Path, subdir: &str, s: &Session, m: &Message, rule_id
     // 1. Defense-in-depth validation of relative subdir.
     let valid_subdir = validate_export_dir(subdir).map_err(|e| WatchExportError::InvalidSubdir(e.to_string()))?;
 
-    // 2. Verify `root` exists, is not a symlink, and is a real directory.
-    let root_meta = std::fs::symlink_metadata(root).map_err(|e| WatchExportError::UnsafePath(format!("export root unavailable: {e}")))?;
+    // 2. Normalize `root` (strip trailing `/` and `/.`, reject `..`) BEFORE `symlink_metadata`,
+    //    because POSIX `lstat` follows a symlink given a trailing `/` or `/.` (SEC-P3-1).
+    if root.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return Err(WatchExportError::UnsafePath("export root must not contain `..`".into()));
+    }
+    let norm_root: PathBuf = root.components().collect();
+    if norm_root.as_os_str().is_empty() {
+        return Err(WatchExportError::UnsafePath("export root is empty".into()));
+    }
+    let root_meta = std::fs::symlink_metadata(&norm_root).map_err(|e| WatchExportError::UnsafePath(format!("export root unavailable: {e}")))?;
     if root_meta.file_type().is_symlink() {
         return Err(WatchExportError::UnsafePath("export root must not be a symlink".into()));
     }
     if !root_meta.file_type().is_dir() {
         return Err(WatchExportError::UnsafePath("export root is not a directory".into()));
     }
-    let canonical_root = std::fs::canonicalize(root).map_err(|e| WatchExportError::UnsafePath(format!("cannot canonicalize export root: {e}")))?;
+    let canonical_root =
+        std::fs::canonicalize(&norm_root).map_err(|e| WatchExportError::UnsafePath(format!("cannot canonicalize export root: {e}")))?;
 
     // 3. Build both payloads and enforce 64 MiB cap BEFORE creating any directory or file on disk.
     if crate::sync_driver::as_received::partial(m).is_some() {
@@ -349,15 +384,28 @@ pub fn export_match(root: &Path, subdir: &str, s: &Session, m: &Message, rule_id
                 return Ok(ExportedPaths { md_rel: format!("{valid_subdir}/{md_name}"), eml_rel: format!("{valid_subdir}/{eml_name}") });
             }
             Err(e) if e.kind() == ErrorKind::AlreadyExists => {
-                let _ = std::fs::remove_file(&md_path);
+                remove_orphan_md(&canonical_root, &canonical_target, &md_path);
                 continue;
             }
             Err(e) => {
-                let _ = std::fs::remove_file(&md_path);
+                remove_orphan_md(&canonical_root, &canonical_target, &md_path);
                 return Err(WatchExportError::Io(format!("write eml failed: {e}")));
             }
         }
     }
 
     Err(WatchExportError::CollisionsExhausted(valid_subdir))
+}
+
+/// Remove a half-written orphan `.md` file only after verifying it is still a regular file (not a
+/// symlink) whose parent resolves inside `canonical_root` (SEC-P3-3).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn remove_orphan_md(canonical_root: &Path, canonical_target: &Path, md_path: &Path) {
+    let parent_ok = md_path
+        .parent()
+        .is_some_and(|p| p == canonical_target && std::fs::canonicalize(p).is_ok_and(|c| c == canonical_target && c.starts_with(canonical_root)));
+    let file_ok = std::fs::symlink_metadata(md_path).is_ok_and(|m| m.file_type().is_file());
+    if parent_ok && file_ok {
+        let _ = std::fs::remove_file(md_path);
+    }
 }
