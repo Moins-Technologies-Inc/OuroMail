@@ -604,6 +604,54 @@ fn corr_nb1_fetch_skips_original_wanted_and_old_stub_pattern_while_matching_thre
     let reply_evs = s.take_watch_outbox();
     assert_eq!(reply_evs.len(), 1, "control: thread reply on fetch must still match");
     assert_eq!(reply_evs[0].match_reason, MatchReason::Thread);
+
+    // 4. CORR-R2-NB-1 / R2CM04: a pre-created_at reply stub (received < rule.created_at) fetched later
+    //    must still match via MatchReason::Thread, while an equally old non-thread pattern stub does not!
+    let mut old_reply = graph_msg("old-reply-stub", "carol@other.example", "Follow up", "");
+    old_reply.sent = NOW - 86_400;
+    old_reply.received = NOW - 86_400;
+    let mut old_pat_only = graph_msg("old-pat-only", "counsel@acme.example", "Unrelated prev", "");
+    old_pat_only.sent = NOW - 86_400;
+    old_pat_only.received = NOW - 86_400;
+    apply_graph_mail(
+        &mut s,
+        GraphMailResult {
+            account: acct,
+            email: "owner@ms.example".into(),
+            pages: vec![MessagePage {
+                folder: "in".into(),
+                messages: vec![old_reply, old_pat_only],
+                link: "d3".into(),
+                caught_up: true,
+                ..Default::default()
+            }],
+            whole: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(s.take_watch_outbox().is_empty());
+
+    let mime_old_reply =
+        b"From: carol@other.example\r\nSubject: Follow up\r\nMessage-ID: <old-reply@other.example>\r\nIn-Reply-To: <fresh-root@acme.example>\r\n\r\nOld reply body";
+    let mime_old_pat = b"From: counsel@acme.example\r\nSubject: Contract Backdated\r\nMessage-ID: <old-pat@acme.example>\r\n\r\nOld pattern body";
+    apply_graph_fetch(
+        &mut s,
+        GraphFetchResult {
+            account: acct,
+            email: "owner@ms.example".into(),
+            fetched: vec![
+                GraphFetched { id: "old-reply-stub".into(), mime: mime_old_reply.to_vec() },
+                GraphFetched { id: "old-pat-only".into(), mime: mime_old_pat.to_vec() },
+            ],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let old_evs = s.take_watch_outbox();
+    assert_eq!(old_evs.len(), 1, "CORR-R2-NB-1: pre-created_at thread reply must match while old pattern stub must not: {old_evs:?}");
+    assert_eq!(old_evs[0].match_reason, MatchReason::Thread);
+    assert_eq!(old_evs[0].rfc_message_id, "old-reply@other.example");
 }
 
 #[test]

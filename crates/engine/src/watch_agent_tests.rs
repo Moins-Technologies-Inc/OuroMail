@@ -199,6 +199,20 @@ fn sec1_describe_discloses_all_watch_add_and_update_scope_fields_and_active_expo
     for needle in ["billing", "Billing", "all accounts", "junk", "@", "secret", "any", "on", "finance/billing"] {
         assert!(upd_desc.contains(needle), "watch.update describe hid `{needle}`: {upd_desc}");
     }
+
+    // R2-SEC-NB-2 / DM04: watch.done and watch.remove must disclose id, label, and active exportDir (plus prune on remove)
+    let Verdict::Ask(Class::Settings, done_desc) = check(&s, "watch.done", &json!({"id": "billing"}), &[]) else {
+        panic!("expected Ask for watch.done");
+    };
+    for needle in ["billing", "Billing", "finance/billing"] {
+        assert!(done_desc.contains(needle), "watch.done describe hid `{needle}`: {done_desc}");
+    }
+    let Verdict::Ask(Class::Settings, rm_desc) = check(&s, "watch.remove", &json!({"id": "billing", "pruneEvents": true}), &[]) else {
+        panic!("expected Ask for watch.remove");
+    };
+    for needle in ["billing", "Billing", "finance/billing", "prune"] {
+        assert!(rm_desc.contains(needle), "watch.remove describe hid `{needle}`: {rm_desc}");
+    }
 }
 
 #[test]

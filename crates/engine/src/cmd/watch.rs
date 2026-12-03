@@ -310,11 +310,13 @@ fn persist_watch(s: &mut Session) -> Result<(), CmdError> {
 fn commit_watch_mutation<T>(s: &mut Session, mutate: impl FnOnce(&mut Session) -> Result<T, CmdError>) -> Result<T, CmdError> {
     let prev_watch = s.watch.clone();
     let prev_outbox = s.watch_outbox.clone();
+    let prev_wanted = s.watch_fetch_wanted.clone();
     let prev_dirty = s.watch_dirty;
     let res = mutate(s).and_then(|val| persist_watch(s).map(|()| val));
     if res.is_err() {
         s.watch = prev_watch;
         s.watch_outbox = prev_outbox;
+        s.watch_fetch_wanted = prev_wanted;
         s.watch_dirty = prev_dirty;
     }
     res
@@ -406,7 +408,7 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
         ..Default::default()
     };
 
-    let (retro_count, notified) = commit_watch_mutation(s, |s| {
+    let (mut retro_events, notified) = commit_watch_mutation(s, |s| {
         s.watch.add_rule(rule).map_err(watch_err)?;
         let retro_events = if retroactive {
             let window_secs = i64::try_from(retroactive_window_days).unwrap_or(365).saturating_mul(mailcraft_time::DAY);
@@ -420,8 +422,15 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
         } else {
             0
         };
-        Ok((retro_events.len(), notified))
+        Ok((retro_events, notified))
     })?;
+    let retro_count = retro_events.len();
+    if !retro_events.is_empty() && s.process_new_watch_exports(&mut retro_events) {
+        s.watch_dirty = true;
+        if let Err(err) = s.save_watch_if_dirty() {
+            log::warn!("watch sidecar save after retroactive export failed: {err}");
+        }
+    }
     let summary = s.watch.rule(&id).map(rule_summary).unwrap_or(Value::Null);
     Ok(json!({
         "rule": summary,

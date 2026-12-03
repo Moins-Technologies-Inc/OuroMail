@@ -1360,6 +1360,10 @@ pub struct Session {
     pub(crate) watch_dirty: bool,
     /// Non-fatal warning from loading `<mailbox>.watch.json` (e.g. corrupt/oversized sidecar).
     pub(crate) watch_warning: Option<String>,
+    /// Owner-only host export root for watch-rule exports (never persisted in `.mailcraft`).
+    pub(crate) watch_export_root: Option<PathBuf>,
+    /// Unfetched matched message ids awaiting priority MIME fetch for deferred watch export (D4 A).
+    pub(crate) watch_fetch_wanted: Vec<Id>,
     #[cfg(not(target_arch = "wasm32"))]
     words: Option<crate::words::Words>,
 }
@@ -1489,6 +1493,8 @@ impl Session {
             watch_outbox: Vec::new(),
             watch_dirty: false,
             watch_warning: None,
+            watch_export_root: None,
+            watch_fetch_wanted: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
             words: None,
         };
@@ -1726,6 +1732,21 @@ impl Session {
         self.watch_warning.as_deref()
     }
 
+    /// Set the owner-configured host export root for watch-rule exports (host-only, never in `.mailcraft`).
+    pub fn set_watch_export_root(&mut self, root: Option<PathBuf>) {
+        self.watch_export_root = root;
+    }
+
+    /// Current owner-configured host export root for watch-rule exports.
+    pub fn watch_export_root(&self) -> Option<&std::path::Path> {
+        self.watch_export_root.as_deref()
+    }
+
+    /// Drain message ids whose MIME fetch is prioritized for deferred watch export (D4 A).
+    pub fn take_watch_fetch_wanted(&mut self) -> Vec<Id> {
+        std::mem::take(&mut self.watch_fetch_wanted)
+    }
+
     /// Persist `<mailbox>.watch.json` if dirty and `self.path` is set.
     pub fn save_watch_if_dirty(&mut self) -> Result<bool, String> {
         if !self.watch_dirty {
@@ -1742,6 +1763,7 @@ impl Session {
     /// Reload `<mailbox>.watch.json` for `self.path` (if set) and clear `watch_outbox`.
     pub fn load_watch_sidecar(&mut self) {
         self.watch_outbox.clear();
+        self.watch_fetch_wanted.clear();
         self.watch_dirty = false;
         match self.path.as_deref() {
             Some(path) => {
@@ -1768,13 +1790,146 @@ impl Session {
         }
     }
 
-    /// Record matches produced during an incremental sync arrival pass: enqueue to `watch_outbox`,
-    /// mark watch state dirty, and persist the sidecar when a mailbox path is set.
+    fn push_watch_fetch_wanted(&mut self, id: Id) {
+        let cap = mailcraft_model::watch::MAX_WATCH_EVENTS;
+        if self.watch_fetch_wanted.contains(&id) {
+            return;
+        }
+        if self.watch_fetch_wanted.len() >= cap {
+            let drop_count = self.watch_fetch_wanted.len().saturating_sub(cap).saturating_add(1);
+            self.watch_fetch_wanted.drain(..drop_count);
+        }
+        self.watch_fetch_wanted.push(id);
+    }
+
+    fn apply_watch_export_result(&mut self, seq: u64, md_rel: Option<String>, eml_rel: Option<String>, pending: bool) {
+        for ev in &mut self.watch.events {
+            if ev.seq == seq {
+                ev.export_md = md_rel.clone();
+                ev.export_eml = eml_rel.clone();
+                ev.export_pending = pending;
+            }
+        }
+        for ev in &mut self.watch_outbox {
+            if ev.seq == seq {
+                ev.export_md = md_rel.clone();
+                ev.export_eml = eml_rel.clone();
+                ev.export_pending = pending;
+            }
+        }
+    }
+
+    /// Export newly matched events when `!m.unfetched` and `watch_export_root` is set, or enqueue
+    /// unfetched matched messages into `watch_fetch_wanted` for priority MIME fetch (D4 A).
+    pub(crate) fn process_new_watch_exports(&mut self, events: &mut [mailcraft_model::watch::WatchEvent]) -> bool {
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut updated = false;
+        for ev in events.iter_mut() {
+            let Some((subdir, rule_label)) = self.watch.rule(&ev.rule_id).and_then(|r| r.export_dir.as_ref().map(|d| (d.clone(), r.label.clone())))
+            else {
+                continue;
+            };
+            let Some(msg) = self.mailbox.messages.get(&ev.message_id).cloned() else {
+                continue;
+            };
+            if msg.unfetched {
+                self.push_watch_fetch_wanted(ev.message_id);
+                continue;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(root) = self.watch_export_root.clone() {
+                match crate::watch_export::export_match(&root, &subdir, self, &msg, &ev.rule_id, &rule_label) {
+                    Ok(paths) => {
+                        ev.export_md = Some(paths.md_rel.clone());
+                        ev.export_eml = Some(paths.eml_rel.clone());
+                        ev.export_pending = false;
+                        self.apply_watch_export_result(ev.seq, Some(paths.md_rel), Some(paths.eml_rel), false);
+                        updated = true;
+                    }
+                    Err(err) => {
+                        log::warn!("watch export failed for rule {}: {err}", ev.rule_id);
+                        self.watch_warning = Some(format!("watch export failed for rule {}: {err}", ev.rule_id));
+                        ev.export_pending = false;
+                        self.apply_watch_export_result(ev.seq, None, None, false);
+                        updated = true;
+                    }
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = (subdir, rule_label);
+            }
+        }
+        updated
+    }
+
+    /// Complete deferred `.md` + `.eml` exports for previously unfetched watch events whose messages
+    /// just finished `take_fetched_as` (D4 A).
+    fn complete_deferred_watch_exports(&mut self, ids: &[Id]) -> bool {
+        let pending: Vec<(u64, String, Id)> = self
+            .watch
+            .events
+            .iter()
+            .filter(|ev| ev.export_pending && ids.contains(&ev.message_id))
+            .map(|ev| (ev.seq, ev.rule_id.clone(), ev.message_id))
+            .collect();
+
+        self.watch_fetch_wanted.retain(|id| !ids.contains(id) || self.mailbox.message(*id).is_some_and(|m| m.unfetched));
+
+        let mut changed = false;
+        for (seq, rule_id, message_id) in pending {
+            let Some(msg) = self.mailbox.messages.get(&message_id).cloned() else {
+                continue;
+            };
+            if msg.unfetched {
+                continue;
+            }
+            let rule_export = self.watch.rule(&rule_id).and_then(|r| r.export_dir.as_ref().map(|d| (d.clone(), r.label.clone())));
+            match rule_export {
+                None => {
+                    // Rule was deleted or export_dir was cleared before fetch completed.
+                    self.apply_watch_export_result(seq, None, None, false);
+                    changed = true;
+                }
+                Some((subdir, rule_label)) => {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if let Some(root) = self.watch_export_root.clone() {
+                        match crate::watch_export::export_match(&root, &subdir, self, &msg, &rule_id, &rule_label) {
+                            Ok(paths) => {
+                                self.apply_watch_export_result(seq, Some(paths.md_rel), Some(paths.eml_rel), false);
+                            }
+                            Err(err) => {
+                                log::warn!("deferred watch export failed for rule {rule_id}: {err}");
+                                self.watch_warning = Some(format!("watch export failed for rule {rule_id}: {err}"));
+                                self.apply_watch_export_result(seq, None, None, false);
+                            }
+                        }
+                        changed = true;
+                    } else {
+                        self.apply_watch_export_result(seq, None, None, false);
+                        changed = true;
+                    }
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        let _ = (subdir, rule_label);
+                        self.apply_watch_export_result(seq, None, None, false);
+                        changed = true;
+                    }
+                }
+            }
+        }
+        changed
+    }
+
+    /// Record matches produced during an incremental sync arrival pass: run immediate exports or
+    /// queue unfetched ids, enqueue to `watch_outbox`, mark watch state dirty, and persist sidecar.
     pub(crate) fn record_watch_matches(&mut self, events: &[mailcraft_model::watch::WatchEvent]) {
         if events.is_empty() {
             return;
         }
-        self.push_watch_outbox(events);
+        let mut exported = events.to_vec();
+        let _ = self.process_new_watch_exports(&mut exported);
+        self.push_watch_outbox(&exported);
         self.watch_dirty = true;
         if let Err(err) = self.save_watch_if_dirty() {
             log::warn!("watch sidecar save after sync match failed: {err}");
@@ -1784,11 +1939,17 @@ impl Session {
     /// Evaluate active watch rules against newly arrived (`is_fetch_completion == false`) or
     /// freshly fetched (`is_fetch_completion == true`) message ids.
     pub fn evaluate_watches_for(&mut self, ids: &[Id], is_fetch_completion: bool) -> Vec<mailcraft_model::watch::WatchEvent> {
-        if ids.is_empty() || self.watch.rules.is_empty() {
+        if ids.is_empty() {
+            return Vec::new();
+        }
+        let has_pending = is_fetch_completion && self.watch.events.iter().any(|e| e.export_pending);
+        if self.watch.rules.is_empty() && !has_pending {
             return Vec::new();
         }
         let now = self.now();
-        let (seeded, emitted) = if is_fetch_completion {
+        let (seeded, mut emitted) = if self.watch.rules.is_empty() {
+            (0, Vec::new())
+        } else if is_fetch_completion {
             let seeded = mailcraft_model::watch::record_fetched_thread_links(&mut self.watch, &self.mailbox, ids);
             let emitted = mailcraft_model::watch::evaluate_fetched_messages(&mut self.watch, &self.mailbox, ids, now);
             (seeded, emitted)
@@ -1797,10 +1958,12 @@ impl Session {
                 mailcraft_model::watch::evaluate_messages(&mut self.watch, &self.mailbox, ids, now, mailcraft_model::watch::MatchReason::Pattern);
             (0, emitted)
         };
+        let exported_new = self.process_new_watch_exports(&mut emitted);
         if !emitted.is_empty() {
             self.push_watch_outbox(&emitted);
         }
-        if seeded > 0 || !emitted.is_empty() {
+        let deferred_changed = if is_fetch_completion { self.complete_deferred_watch_exports(ids) } else { false };
+        if seeded > 0 || !emitted.is_empty() || exported_new || deferred_changed {
             self.watch_dirty = true;
             if let Err(err) = self.save_watch_if_dirty() {
                 log::warn!("watch sidecar save after evaluation failed: {err}");
@@ -3553,6 +3716,7 @@ impl Session {
         self.auto_replies.clear();
         self.watch = mailcraft_model::watch::WatchState::default();
         self.watch_outbox.clear();
+        self.watch_fetch_wanted.clear();
         self.watch_dirty = false;
         self.watch_warning = None;
         // The background fetch's waits and offline flag were the old mailbox's.
