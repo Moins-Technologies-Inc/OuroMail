@@ -493,6 +493,18 @@ fn retroactive_evaluation_window_limit_ordering_and_errors() {
             ..Default::default()
         })
         .unwrap();
+    let draft_msg = mb
+        .add_message(Message {
+            folder: inbox1,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice Draft".into(),
+            message_id: "retro-draft@acme.example".into(),
+            date: now - 5,
+            received: now - 5,
+            draft: true,
+            ..Default::default()
+        })
+        .unwrap();
 
     let mut state = WatchState::new();
     state.add_rule(base_rule("retro")).unwrap();
@@ -504,6 +516,10 @@ fn retroactive_evaluation_window_limit_ordering_and_errors() {
     assert_eq!(evs.iter().map(|e| e.message_id).collect::<Vec<_>>(), vec![newest, reply, root]);
     assert!(evs.iter().all(|e| e.match_reason == MatchReason::Retroactive));
     assert!(!evs.iter().any(|e| e.message_id == old_msg));
+    assert!(!evs.iter().any(|e| e.message_id == draft_msg), "drafts must be excluded from retroactive scans");
+    let evs_again = evaluate_retroactive(&mut state, &mb, "retro", now, None, None).unwrap();
+    assert!(evs_again.is_empty(), "second retroactive scan must dedup via seen_ids");
+    assert_eq!(state.rule("retro").unwrap().match_count, 3);
 
     let mut big_mb = Mailbox::default();
     let acct = big_mb.add_account(Account { email: "u@example.org".into(), ..Default::default() });
@@ -575,4 +591,28 @@ proptest! {
         prop_assert!(state.events.len() <= MAX_WATCH_EVENTS);
         prop_assert!(state.next_seq >= 1);
     }
+}
+
+#[test]
+fn nb6_snippet_never_ends_with_trailing_space_after_truncation() {
+    let (mut mb, _acct1, inbox1, _acct2, _inbox2) = make_mailbox();
+    let now = 1_700_000_000;
+    let body_text = format!("{} b", "a".repeat(MAX_SNIPPET_CHARS - 1));
+    let m_id = mb
+        .add_message(Message {
+            folder: inbox1,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice Snippet".into(),
+            body: Body { text: body_text, html: None },
+            date: now,
+            received: now,
+            ..Default::default()
+        })
+        .unwrap();
+    let mut state = WatchState::new();
+    state.add_rule(base_rule("snip")).unwrap();
+    let evs = evaluate_messages(&mut state, &mb, &[m_id], now, MatchReason::Pattern);
+    assert_eq!(evs.len(), 1);
+    assert!(!evs[0].snippet.ends_with(' '), "snippet must not end with trailing space: {:?}", evs[0].snippet);
+    assert_eq!(evs[0].snippet.chars().count(), MAX_SNIPPET_CHARS - 1);
 }

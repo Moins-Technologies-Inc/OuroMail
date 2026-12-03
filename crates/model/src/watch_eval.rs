@@ -20,6 +20,27 @@ const MAX_EVENT_RECIPIENTS: usize = 32;
 
 /// Evaluate `ids` against all active rules in `state`.
 pub fn evaluate_messages(state: &mut WatchState, mb: &Mailbox, ids: &[Id], now: Timestamp, reason: MatchReason) -> Vec<WatchEvent> {
+    evaluate_messages_inner(state, mb, ids, now, reason, false)
+}
+
+/// Evaluate freshly fetched messages (`unfetched: true -> false`) against active rules (CORR-NB-1).
+///
+/// Only emits live [`MatchReason::Pattern`] events for messages whose timestamp is at or after
+/// `rule.created_at`, so opening/fetching a pre-existing old stub after `watch.add` never fires a
+/// spurious live pattern match, while [`MatchReason::Thread`] replies on already-tracked threads
+/// continue to match unconditionally.
+pub fn evaluate_fetched_messages(state: &mut WatchState, mb: &Mailbox, ids: &[Id], now: Timestamp) -> Vec<WatchEvent> {
+    evaluate_messages_inner(state, mb, ids, now, MatchReason::Pattern, true)
+}
+
+fn evaluate_messages_inner(
+    state: &mut WatchState,
+    mb: &Mailbox,
+    ids: &[Id],
+    now: Timestamp,
+    reason: MatchReason,
+    fetch_completion: bool,
+) -> Vec<WatchEvent> {
     let mut emitted = Vec::new();
     for &msg_id in ids {
         let Some(m) = mb.message(msg_id) else {
@@ -41,7 +62,8 @@ pub fn evaluate_messages(state: &mut WatchState, mb: &Mailbox, ids: &[Id], now: 
                 {
                     continue;
                 }
-                let pat = pattern_matches(rule, m);
+                let pat_allowed = !fetch_completion || message_timestamp(m) >= rule.created_at;
+                let pat = pat_allowed && pattern_matches(rule, m);
                 let thr = rule.track_threads && thread_matches(rule, m);
                 if !pat && !thr {
                     continue;
@@ -351,7 +373,7 @@ fn build_snippet(text: &str) -> String {
             continue;
         }
         if pending_space {
-            if count >= MAX_SNIPPET_CHARS {
+            if count + 1 >= MAX_SNIPPET_CHARS {
                 break;
             }
             out.push(' ');

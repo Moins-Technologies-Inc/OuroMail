@@ -304,15 +304,32 @@ fn apply_jmap_news(s: &mut Session, result: JmapMailResult) -> CmdResult {
         }
     }
     let mut index = std::mem::take(&mut s.graph_index);
-    for page in &result.pages {
-        // A mailbox that turns up twice in a run is read in part: neither of its windows is taken
-        // as all of it, so that nothing in it goes for what one of them lacks.
-        let read = s.jmap_read.entry(account).or_default();
-        let first = !read.contains_key(&page.folder);
-        read.insert(page.folder.clone(), first && page.afresh);
-        jmap_down::take_window(&mut s.mailbox, &mut index, account, page, first, &mut down);
+    let watch_now = s.now();
+    let mut watch_events = Vec::new();
+    {
+        let watch = &mut s.watch;
+        let mut on_arrival = |mb: &mailcraft_model::Mailbox, id: Id| {
+            if !watch.rules.is_empty() {
+                watch_events.extend(mailcraft_model::watch::evaluate_messages(
+                    watch,
+                    mb,
+                    &[id],
+                    watch_now,
+                    mailcraft_model::watch::MatchReason::Pattern,
+                ));
+            }
+        };
+        for page in &result.pages {
+            // A mailbox that turns up twice in a run is read in part: neither of its windows is taken
+            // as all of it, so that nothing in it goes for what one of them lacks.
+            let read = s.jmap_read.entry(account).or_default();
+            let first = !read.contains_key(&page.folder);
+            read.insert(page.folder.clone(), first && page.afresh);
+            jmap_down::take_window(&mut s.mailbox, &mut index, account, page, first, &mut down, Some(&mut on_arrival));
+        }
     }
     s.graph_index = index;
+    s.record_watch_matches(&watch_events);
     // The run's end: what its complete windows left out goes, when it went well (and not after a
     // listing cut short: what left a mailbox may be in one it missed). Either way the next run
     // begins afresh.

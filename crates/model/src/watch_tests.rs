@@ -8,11 +8,12 @@ use proptest::prelude::*;
 
 use crate::sync::ServerMessage;
 use crate::watch::{
-    MAX_EVENT_ATTACHMENTS, MAX_EXPORT_DIR_LEN, MAX_LABEL_LEN, MAX_LINK_ID, MAX_PATTERN_LEN, MAX_PATTERNS_PER_RULE, MAX_SEEN_IDS_PER_RULE,
-    MAX_SNIPPET_CHARS, MAX_THREAD_IDS_PER_RULE, MAX_WATCH_EVENTS, MAX_WATCH_RULES, WATCH_STATE_VERSION, WatchError, WatchEvent, WatchMatchMode,
-    WatchRule, WatchState, WatchStatus, dedup_key, normalize_link_id, validate_export_dir, validate_label, validate_patterns, validate_rule_id,
+    MAX_ACCOUNT_EMAIL_LEN, MAX_EVENT_ATTACHMENTS, MAX_EXPORT_DIR_LEN, MAX_LABEL_LEN, MAX_LINK_ID, MAX_PATTERN_LEN, MAX_PATTERNS_PER_RULE,
+    MAX_SEEN_IDS_PER_RULE, MAX_SNIPPET_CHARS, MAX_THREAD_IDS_PER_RULE, MAX_WATCH_EVENTS, MAX_WATCH_RULES, WATCH_STATE_VERSION, WatchAccount,
+    WatchError, WatchEvent, WatchMatchMode, WatchRule, WatchState, WatchStatus, dedup_key, normalize_link_id, validate_export_dir, validate_label,
+    validate_patterns, validate_rule_id,
 };
-use crate::{Account, AccountKind, FolderKind, Id, Mailbox, Message};
+use crate::{Account, AccountKind, Address, FolderKind, Id, Mailbox, Message};
 
 pub(crate) fn make_mailbox() -> (Mailbox, Id, Id, Id, Id) {
     let mut mb = Mailbox::default();
@@ -299,4 +300,195 @@ proptest! {
             prop_assert!(parsed.next_seq >= 1);
         }
     }
+}
+
+#[test]
+fn nb2_account_email_validation_and_fail_closed_repair() {
+    let mut state = WatchState::new();
+    for bad_email in ["", "   ", "bad\nmail@example.org", "bad\0@example.org", &"a".repeat(MAX_ACCOUNT_EMAIL_LEN + 1)] {
+        let mut rule = base_rule("acct-bad");
+        rule.account = Some(WatchAccount::Email(bad_email.into()));
+        assert!(matches!(state.add_rule(rule), Err(WatchError::InvalidAccount(_))), "expected InvalidAccount for {bad_email:?}");
+    }
+    let mut ok_rule = base_rule("acct-ok");
+    ok_rule.account = Some(WatchAccount::Email("  owner@example.org  ".into()));
+    state.add_rule(ok_rule).unwrap();
+    assert_eq!(state.rule("acct-ok").unwrap().account, Some(WatchAccount::Email("owner@example.org".into())));
+
+    // Fail-closed repair: corrupted blank/control/overlong WatchAccount::Email must be dropped,
+    // NEVER widened to None (all accounts).
+    let mut corrupt = WatchState::new();
+    let mut blank = base_rule("corrupt-blank");
+    blank.account = Some(WatchAccount::Email("   ".into()));
+    corrupt.rules.push(blank);
+    let mut ctrl = base_rule("corrupt-ctrl");
+    ctrl.account = Some(WatchAccount::Email("a\nb@example.org".into()));
+    corrupt.rules.push(ctrl);
+    let mut keep = base_rule("keep-good");
+    keep.account = Some(WatchAccount::Email("good@example.org".into()));
+    corrupt.rules.push(keep);
+
+    corrupt.repair();
+    assert!(corrupt.rule("corrupt-blank").is_none(), "corrupted blank email rule must be dropped, not widened");
+    assert!(corrupt.rule("corrupt-ctrl").is_none(), "corrupted control email rule must be dropped, not widened");
+    assert_eq!(corrupt.rules.len(), 1);
+    assert_eq!(corrupt.rule("keep-good").unwrap().account, Some(WatchAccount::Email("good@example.org".into())));
+}
+
+#[test]
+fn nb3_dedup_key_is_fixed_point_of_repair_for_hostile_server_ids() {
+    let mut mb = Mailbox::default();
+    let acct = mb.add_account(Account { email: "owner@example.org".into(), ..Default::default() });
+    let inbox = mb.folder_of_kind(acct, FolderKind::Inbox).unwrap();
+    mb.folder_mut(inbox).unwrap().remote = "INBOX\nEVIL".into();
+    mb.folder_mut(inbox).unwrap().uid_validity = 99;
+
+    let ctrl_srv_id = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice Ctrl".into(),
+            server: Some(ServerMessage { id: "srv-line1\nline2\r\t".into(), ..Default::default() }),
+            ..Default::default()
+        })
+        .unwrap();
+    let long_srv_id = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice Long".into(),
+            server: Some(ServerMessage { id: "x".repeat(1500), ..Default::default() }),
+            ..Default::default()
+        })
+        .unwrap();
+    let ctrl_imap_id = mb
+        .add_message(Message {
+            folder: inbox,
+            uid: 77,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice IMAP".into(),
+            ..Default::default()
+        })
+        .unwrap();
+
+    for id in [ctrl_srv_id, long_srv_id, ctrl_imap_id] {
+        let key = dedup_key(&mb, mb.message(id).unwrap());
+        assert!(!key.chars().any(char::is_control), "dedup_key must strip control chars: {key:?}");
+    }
+
+    let mut state = WatchState::new();
+    let mut rule = base_rule("dedup-ctrl");
+    rule.from_contains = vec!["billing@acme.example".into()];
+    state.add_rule(rule).unwrap();
+
+    let first = crate::watch::evaluate_messages(&mut state, &mb, &[ctrl_srv_id, long_srv_id, ctrl_imap_id], 100, crate::watch::MatchReason::Pattern);
+    assert_eq!(first.len(), 3);
+    state.repair();
+    let second = crate::watch::evaluate_messages(&mut state, &mb, &[ctrl_srv_id, long_srv_id, ctrl_imap_id], 101, crate::watch::MatchReason::Pattern);
+    assert!(second.is_empty(), "repair() must not cause re-match of hostile server/folder ids");
+}
+
+#[test]
+fn nb4_validate_export_dir_rejects_line_seps_variation_selectors_and_over_255_utf8_bytes() {
+    let over_255_bytes = "é".repeat(128); // 128 chars (<= 128), 256 UTF-8 bytes (> 255 NAME_MAX)
+    assert_eq!(over_255_bytes.chars().count(), 128);
+    assert_eq!(over_255_bytes.len(), 256);
+
+    for bad in ["dir\u{2028}sep", "dir\u{2029}sep", "dir\u{FE0F}emoji", "dir\u{E0100}vs", over_255_bytes.as_str()] {
+        assert!(matches!(validate_export_dir(bad), Err(WatchError::InvalidExportDir(_))), "expected InvalidExportDir for {bad:?}");
+    }
+
+    let exactly_254_bytes = "é".repeat(127); // 127 chars, 254 UTF-8 bytes
+    assert_eq!(validate_export_dir(&exactly_254_bytes).unwrap(), exactly_254_bytes);
+}
+
+#[test]
+fn nb5_repair_guards_u64_max_seq_saturation() {
+    let mut mb = Mailbox::default();
+    let acct = mb.add_account(Account { email: "owner@example.org".into(), ..Default::default() });
+    let inbox = mb.folder_of_kind(acct, FolderKind::Inbox).unwrap();
+    let m1 = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice 1".into(),
+            message_id: "m1@acme.example".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let m2 = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice 2".into(),
+            message_id: "m2@acme.example".into(),
+            ..Default::default()
+        })
+        .unwrap();
+
+    let mut state = WatchState::new();
+    let mut rule = base_rule("seq-sat");
+    rule.from_contains = vec!["billing@acme.example".into()];
+    state.add_rule(rule).unwrap();
+    state.events.push_back(WatchEvent { seq: u64::MAX - 1, rule_id: "seq-sat".into(), ..Default::default() });
+    state.events.push_back(WatchEvent { seq: u64::MAX, rule_id: "seq-sat".into(), ..Default::default() });
+    state.next_seq = u64::MAX;
+
+    state.repair();
+    assert_eq!(state.events.iter().map(|e| e.seq).collect::<Vec<_>>(), vec![1, 2]);
+    assert_eq!(state.next_seq, 3);
+
+    let evs = crate::watch::evaluate_messages(&mut state, &mb, &[m1, m2], 200, crate::watch::MatchReason::Pattern);
+    assert_eq!(evs.iter().map(|e| e.seq).collect::<Vec<_>>(), vec![3, 4]);
+    let after = crate::watch::query_events(&state, Some(2), None, None);
+    assert_eq!(after.iter().map(|e| e.seq).collect::<Vec<_>>(), vec![3, 4]);
+}
+
+#[test]
+fn sec4_dedup_key_trailing_space_at_truncation_boundary_is_fixed_point_of_repair() {
+    let mut mb = Mailbox::default();
+    let acct = mb.add_account(Account { email: "owner@example.org".into(), ..Default::default() });
+    let inbox = mb.folder_of_kind(acct, FolderKind::Inbox).unwrap();
+
+    // Prefix "srv:<acct>:" has length 6 for acct=1; place a space at exact char index MAX_SEEN_KEY_CHARS - 1 (1061).
+    let prefix_len = format!("srv:{acct}:").len();
+    let max_seen_key_chars = crate::thread_index::MAX_LINK_ID + 64;
+    let space_srv_id = format!("{} tail", "a".repeat(max_seen_key_chars - prefix_len - 1));
+    let msg_id = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Acme", "billing@acme.example"),
+            subject: "Invoice Space Boundary".into(),
+            server: Some(ServerMessage { id: space_srv_id, ..Default::default() }),
+            ..Default::default()
+        })
+        .unwrap();
+
+    let key = dedup_key(&mb, mb.message(msg_id).unwrap());
+    assert!(!key.ends_with(' '), "SEC-4: dedup_key must not end with trailing space after truncation: len={}", key.chars().count());
+
+    let mut state = WatchState::new();
+    let mut rule = base_rule("sec4-space");
+    rule.from_contains = vec!["billing@acme.example".into()];
+    state.add_rule(rule).unwrap();
+
+    let first = crate::watch::evaluate_messages(&mut state, &mb, &[msg_id], 100, crate::watch::MatchReason::Pattern);
+    assert_eq!(first.len(), 1);
+    state.repair();
+    let second = crate::watch::evaluate_messages(&mut state, &mb, &[msg_id], 101, crate::watch::MatchReason::Pattern);
+    assert!(second.is_empty(), "SEC-4: repair() must be a fixed point with 0 re-matches");
+}
+
+#[test]
+fn sec7_nb5_repair_renumbers_u64_max_minus_1_before_saturation() {
+    let mut state = WatchState::new();
+    let mut rule = base_rule("nb5-edge");
+    rule.from_contains = vec!["billing@acme.example".into()];
+    state.add_rule(rule).unwrap();
+    state.events.push_back(WatchEvent { seq: u64::MAX - 1, rule_id: "nb5-edge".into(), ..Default::default() });
+    state.next_seq = 1;
+
+    state.repair();
+    assert_eq!(state.events.iter().map(|e| e.seq).collect::<Vec<_>>(), vec![1], "u64::MAX - 1 must renumber from 1");
+    assert_eq!(state.next_seq, 2, "next_seq must never saturate to u64::MAX");
 }

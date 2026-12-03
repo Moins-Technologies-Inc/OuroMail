@@ -12,7 +12,7 @@ use crate::{FolderKind, Id, Mailbox, Message};
 #[path = "watch_eval.rs"]
 mod eval;
 
-pub use eval::{ack_events, evaluate_messages, evaluate_retroactive, query_events, record_fetched_thread_links};
+pub use eval::{ack_events, evaluate_fetched_messages, evaluate_messages, evaluate_retroactive, query_events, record_fetched_thread_links};
 
 /// Current schema version for serialized [`WatchState`].
 pub const WATCH_STATE_VERSION: u32 = 1;
@@ -30,6 +30,10 @@ pub const MAX_RULE_ID_LEN: usize = 64;
 pub const MAX_EXPORT_DIR_LEN: usize = 128;
 /// Maximum path segments in a relative `export_dir`.
 pub const MAX_EXPORT_DIR_SEGMENTS: usize = 4;
+/// Maximum UTF-8 byte length of one `export_dir` path segment (`NAME_MAX`).
+pub const MAX_EXPORT_SEGMENT_BYTES: usize = 255;
+/// Maximum length of a [`WatchAccount::Email`] filter, in Unicode scalar values.
+pub const MAX_ACCOUNT_EMAIL_LEN: usize = 320;
 /// Maximum deduplication keys kept per rule (FIFO eviction).
 pub const MAX_SEEN_IDS_PER_RULE: usize = 10_000;
 /// Maximum tracked RFC 5322 message IDs or server thread keys per rule (FIFO eviction).
@@ -145,6 +149,8 @@ pub enum WatchError {
     InvalidPatterns(String),
     #[error("invalid watch export_dir: {0}")]
     InvalidExportDir(String),
+    #[error("invalid watch account: {0}")]
+    InvalidAccount(String),
     #[error("watch rule not found: {0}")]
     RuleNotFound(String),
     #[error("duplicate watch rule id: {0}")]
@@ -263,6 +269,9 @@ impl WatchState {
         let (from, subject) = validate_patterns(&rule.from_contains, &rule.subject_contains)?;
         rule.from_contains = from;
         rule.subject_contains = subject;
+        if let Some(acct) = &rule.account {
+            rule.account = Some(validate_account(acct)?);
+        }
         if let Some(dir) = &rule.export_dir {
             rule.export_dir = Some(validate_export_dir(dir)?);
         }
@@ -295,10 +304,10 @@ impl WatchState {
             {
                 rule.export_dir = None;
             }
-            if let Some(WatchAccount::Email(email)) = &mut rule.account {
-                *email = sanitize_single_line(email, MAX_PATTERN_LEN);
-                if email.is_empty() {
-                    rule.account = None;
+            if let Some(acct) = &rule.account {
+                match validate_account(acct) {
+                    Ok(clean) => rule.account = Some(clean),
+                    Err(_) => continue,
                 }
             }
             repair_rule_tracking(&mut rule);
@@ -315,9 +324,42 @@ impl WatchState {
         }
 
         let max_seq = self.events.iter().map(|e| e.seq).max().unwrap_or(0);
-        let min_next = max_seq.saturating_add(1).max(1);
-        if self.next_seq < min_next {
-            self.next_seq = min_next;
+        let saturation_threshold = u64::MAX.saturating_sub(MAX_WATCH_EVENTS as u64);
+        if max_seq >= saturation_threshold || self.next_seq >= saturation_threshold {
+            for (idx, event) in self.events.iter_mut().enumerate() {
+                event.seq = (idx as u64).saturating_add(1);
+            }
+            self.next_seq = (self.events.len() as u64).saturating_add(1);
+        } else {
+            let min_next = max_seq.saturating_add(1).max(1);
+            if self.next_seq < min_next {
+                self.next_seq = min_next;
+            }
+        }
+    }
+}
+
+/// Validate a [`WatchAccount`] filter (`Email` must be non-blank, control-free, and `<= 320` chars).
+pub fn validate_account(account: &WatchAccount) -> Result<WatchAccount, WatchError> {
+    match account {
+        WatchAccount::AccountId(id) => {
+            if *id == 0 {
+                return Err(WatchError::InvalidAccount("account id must be non-zero".into()));
+            }
+            Ok(WatchAccount::AccountId(*id))
+        }
+        WatchAccount::Email(raw) => {
+            if raw.chars().any(char::is_control) {
+                return Err(WatchError::InvalidAccount("account email must not contain control characters".into()));
+            }
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Err(WatchError::InvalidAccount("account email must not be empty".into()));
+            }
+            if trimmed.chars().count() > MAX_ACCOUNT_EMAIL_LEN {
+                return Err(WatchError::InvalidAccount(format!("account email exceeds {MAX_ACCOUNT_EMAIL_LEN} characters")));
+            }
+            Ok(WatchAccount::Email(trimmed.to_string()))
         }
     }
 }
@@ -413,6 +455,9 @@ pub fn validate_export_dir(dir: &str) -> Result<String, WatchError> {
         if seg.is_empty() {
             return Err(WatchError::InvalidExportDir("export_dir must not contain empty segments".into()));
         }
+        if seg.len() > MAX_EXPORT_SEGMENT_BYTES {
+            return Err(WatchError::InvalidExportDir(format!("export_dir segment exceeds {MAX_EXPORT_SEGMENT_BYTES} UTF-8 bytes")));
+        }
         if seg == "." || seg == ".." || seg.starts_with('.') {
             return Err(WatchError::InvalidExportDir("export_dir must not contain '.', '..' or hidden segments".into()));
         }
@@ -432,7 +477,7 @@ fn is_disallowed_export_char(c: char) -> bool {
         || c.is_control()
         || mailcraft_names::is_format(c)
         || mailcraft_names::is_ignorable(c)
-        || matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|')
+        || matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|' | '\u{2028}' | '\u{2029}' | '\u{FE00}'..='\u{FE0F}' | '\u{E0100}'..='\u{E01EF}')
 }
 
 /// Normalize an RFC 5322 link identifier (Message-ID / In-Reply-To / References entry).
@@ -448,19 +493,21 @@ pub fn normalize_link_id(raw: &str) -> Option<String> {
 pub fn dedup_key(mb: &Mailbox, m: &Message) -> String {
     if m.uid != 0
         && let Some(folder) = mb.folder(m.folder)
-        && !folder.remote.is_empty()
         && folder.uid_validity != 0
     {
-        return format!("imap:{}:{}:{}:{}", m.account, folder.remote, folder.uid_validity, m.uid);
+        let remote = sanitize_single_line(&folder.remote, MAX_SEEN_KEY_CHARS);
+        if !remote.is_empty() {
+            return sanitize_single_line(&format!("imap:{}:{}:{}:{}", m.account, remote, folder.uid_validity, m.uid), MAX_SEEN_KEY_CHARS);
+        }
     }
     if let Some(srv) = &m.server {
-        let srv_id = srv.id.trim();
+        let srv_id = sanitize_single_line(&srv.id, MAX_SEEN_KEY_CHARS);
         if !srv_id.is_empty() {
-            return format!("srv:{}:{}", m.account, srv_id);
+            return sanitize_single_line(&format!("srv:{}:{}", m.account, srv_id), MAX_SEEN_KEY_CHARS);
         }
     }
     if let Some(mid) = normalize_link_id(&m.message_id) {
-        return format!("mid:{}:{}", m.account, mid);
+        return sanitize_single_line(&format!("mid:{}:{}", m.account, mid), MAX_SEEN_KEY_CHARS);
     }
     format!("local:{}", m.id)
 }
@@ -472,7 +519,7 @@ pub(crate) fn take_chars(s: &str, max_chars: usize) -> String {
 fn sanitize_single_line(s: &str, max_chars: usize) -> String {
     let cleaned: String = s.chars().filter(|c| !c.is_control()).collect();
     let trimmed = cleaned.trim();
-    take_chars(trimmed, max_chars)
+    take_chars(trimmed, max_chars).trim_end().to_string()
 }
 
 fn repair_pattern_list(list: Vec<String>) -> Vec<String> {

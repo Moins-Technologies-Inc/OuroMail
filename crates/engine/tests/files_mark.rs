@@ -31,6 +31,7 @@ const OTHER_WRITERS: &[(&str, &str)] = &[
     ("crates/engine/src/store_stream.rs", "the mailbox file's time"),
     ("crates/engine/src/store_pack.rs", "the packs of header blocks in the mailbox's content folder"),
     ("crates/engine/src/store_before.rs", "its tests"),
+    ("crates/engine/src/watch_store.rs", "the per-mailbox watch rules sidecar (<mailbox>.watch.json)"),
     ("crates/engine/src/words.rs", "the search index"),
     ("crates/engine/src/io.rs", "reads a file named from outside"),
     ("crates/engine/src/import_pst.rs", "the import's own report"),

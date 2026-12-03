@@ -84,6 +84,18 @@ pub struct Down {
 /// Take in one page of a folder's delta, with its link. A page for a folder this mailbox doesn't
 /// have (yet) is passed over, and so is its link: it comes again.
 pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &MessagePage, down: &mut Down) {
+    take_page_with(mb, index, account, page, down, None);
+}
+
+/// [`take_page`] with an arrival callback invoked strictly after `sort_junk` and before `apply_rules` (D7 A).
+pub(crate) fn take_page_with(
+    mb: &mut Mailbox,
+    index: &mut ServerIndex,
+    account: Id,
+    page: &MessagePage,
+    down: &mut Down,
+    mut on_arrival: Option<&mut dyn FnMut(&Mailbox, Id)>,
+) {
     let Some(folder) = mb.folder_by_server(account, &page.folder) else { return };
     // The Safe and Blocked Senders lists sort what arrives once the folder's first round has
     // ended (#504), on every page of a later round (#567): never its first download, nor a round
@@ -192,6 +204,10 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
                     // out of Junk E-mail goes through them as any mail arriving in the Inbox does.
                     // A move goes up as the owner's own does (R3.3).
                     let sorted = sorting && mb.sort_junk(m);
+                    // D7 A ordering: evaluate watch rules AFTER sort_junk and BEFORE apply_rules.
+                    if let Some(hook) = on_arrival.as_deref_mut() {
+                        hook(mb, m);
+                    }
                     if ruling && inbox != sorted {
                         mb.apply_rules(m);
                         // Out of the account: should the page list it again, that is the same

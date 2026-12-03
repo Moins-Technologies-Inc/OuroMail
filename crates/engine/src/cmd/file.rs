@@ -170,6 +170,7 @@ pub fn after_opening(s: &mut Session) -> AfterOpening {
     if after.favorites_now_graph > 0 || after.fetched_again() > 0 {
         s.mailbox_changed();
     }
+    s.load_watch_sidecar();
     after
 }
 
@@ -288,9 +289,14 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     let r = deliver(&json!({"path": path}), "", single_file(s)?)?;
     if r.get("path").is_some() {
+        let moved = s.path.as_deref().is_none_or(|kept| kept != std::path::Path::new(&path));
         s.path = Some(path.into());
         s.dirty = false;
         s.note_saved();
+        if moved && (!s.watch.rules.is_empty() || !s.watch.events.is_empty()) {
+            s.watch_dirty = true;
+        }
+        s.save_watch_if_dirty().map_err(fail)?;
     }
     Ok(r)
 }
@@ -319,9 +325,14 @@ fn save_as(s: &mut Session, v: &Value) -> CmdResult {
     let r = deliver(v, "", single_file(s)?)?;
     let home = s.path.as_ref().is_none_or(|kept| kept.as_path() == std::path::Path::new(&path));
     if r.get("path").is_some() && home {
+        let moved = s.path.as_deref().is_none_or(|kept| kept != std::path::Path::new(&path));
         s.path = Some(path.into());
         s.dirty = false;
         s.note_saved();
+        if moved && (!s.watch.rules.is_empty() || !s.watch.events.is_empty()) {
+            s.watch_dirty = true;
+        }
+        s.save_watch_if_dirty().map_err(fail)?;
     }
     Ok(with(r, "copy", json!(!home)))
 }

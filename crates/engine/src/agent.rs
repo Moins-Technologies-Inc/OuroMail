@@ -190,6 +190,9 @@ const SAFE: &[&str] = &[
     "mail.digitalSignature",
     // The Public keys kept, listed (never their bytes, never a key marked Verified): #30.
     "keys.list",
+    // Watch rules: listing rules and querying/acknowledging recorded events (D2 A).
+    "watch.list",
+    "watch.events",
     "mail.new",
     "mail.reply",
     "mail.replyAll",
@@ -597,6 +600,11 @@ const SETTINGS: &[&str] = &[
     "rules.fromMessage",
     "rules.move",
     "rules.keepOnServer",
+    // Watch rules: adding, updating, marking done, or removing rules (D2 A, matches rules.*).
+    "watch.add",
+    "watch.update",
+    "watch.done",
+    "watch.remove",
     // Junk E-mail Options (#504): what the lists send to Junk E-mail or let through.
     "junk.blockSender",
     "junk.neverBlockSender",
@@ -1643,6 +1651,9 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
     }
     if let Some(key) = file_named(id, params) {
         return Verdict::Refuse(no_paths(id, key));
+    }
+    if let Some(why) = crate::cmd::watch::check_agent_params(id, params) {
+        return Verdict::Refuse(why);
     }
     // Named as the command reads them (#451, #503, #553): ids named wrongly are refused, never asked about as
     // the selection or as some of what was named.
@@ -3222,6 +3233,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             format!("{verb} {}, which also {}", quoted(label.unwrap_or("the last change")), does.join("; it also "))
         }
         "rules.add" => rule_text(s, params),
+        "watch.add" | "watch.update" | "watch.done" | "watch.remove" => crate::cmd::watch::describe_for_agent(s, id, params),
         "rules.fromMessage" => match crate::cmd::rules::rule_from_message(s, params) {
             Ok((r, _)) => {
                 let folder = r.actions.iter().find_map(|a| if let mailcraft_model::Action::MoveTo(f) = a { Some(*f) } else { None });

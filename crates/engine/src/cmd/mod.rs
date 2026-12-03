@@ -203,6 +203,11 @@ mod unsubscribe_tests;
 #[cfg(test)]
 mod upcoming_reminders_tests;
 pub mod view;
+pub mod watch;
+#[cfg(test)]
+mod watch_sync_tests;
+#[cfg(test)]
+mod watch_tests;
 #[cfg(test)]
 mod wipe_tests;
 pub mod writing_tools;
@@ -253,6 +258,7 @@ pub fn registry() -> Registry {
     v.extend(notes::specs());
     v.extend(rules::specs());
     v.extend(rules_remote::specs());
+    v.extend(watch::specs());
     v.extend(junk::specs());
     v.extend(unsubscribe::specs());
     v.extend(keys::specs());

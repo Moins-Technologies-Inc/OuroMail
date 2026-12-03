@@ -278,7 +278,14 @@ pub(crate) fn take_folders(mb: &mut Mailbox, account: Id, deltas: &EwsFolderDelt
 /// (it would carry the folder past a page that was refused, cut or lost), and nothing of it is
 /// kept: the folder is read again from where it is. A page for a folder this mailbox doesn't have
 /// (yet) is passed over the same way. Whether the page was taken in.
-pub(crate) fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &EwsMessagePage, down: &mut Down) -> bool {
+pub(crate) fn take_page(
+    mb: &mut Mailbox,
+    index: &mut ServerIndex,
+    account: Id,
+    page: &EwsMessagePage,
+    down: &mut Down,
+    on_arrival: Option<&mut dyn FnMut(&Mailbox, Id)>,
+) -> bool {
     let Some(folder) = mb.folder_by_server(account, &page.folder) else { return false };
     let at = mb.folder(folder).and_then(|f| f.server.as_ref());
     if !page.afresh && at.is_none_or(|s| s.sync_state != page.from) {
@@ -298,7 +305,7 @@ pub(crate) fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, 
         relist_gen: 0,
         counts: None,
     };
-    graph_down::take_page(mb, index, account, &as_page, down);
+    graph_down::take_page_with(mb, index, account, &as_page, down, on_arrival);
     if !page.state.is_empty()
         && let Ok(f) = mb.folder_mut(folder)
         && let Some(s) = f.server.as_mut()

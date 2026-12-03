@@ -1002,6 +1002,12 @@ msgstr "添加共享邮箱"
 msgid "Add Shared Mailbox…"
 msgstr "添加共享邮箱…"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Add Watch Rule"
+msgstr "添加监控规则"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 #, fuzzy
@@ -7531,7 +7537,7 @@ msgid "Hold Unsent Mail"
 msgstr "保留未发送的邮件"
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Home"
 msgstr "首页"
@@ -9835,6 +9841,12 @@ msgstr "标记为未完成"
 msgid "Mark Key Verified"
 msgstr "标记密钥已验证"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Mark Watch Rule Done"
+msgstr "将监控规则标记为已完成"
+
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
@@ -10343,7 +10355,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr "发件人名称大部分由不可见字符组成，邮件实际来自 {real}。"
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Move"
 msgstr "移动"
@@ -14224,6 +14236,12 @@ msgstr "移除共享邮箱"
 #, fuzzy
 msgid "Remove Shared Mailbox…"
 msgstr "移除共享邮箱…"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Remove Watch Rule"
+msgstr "移除监控规则"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -21804,6 +21822,12 @@ msgstr "立即更新"
 msgid "Update Subscribed Calendars"
 msgstr "更新已订阅的日历"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Update Watch Rule"
+msgstr "更新监控规则"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Freshness.kt
 #, fuzzy
@@ -22130,6 +22154,18 @@ msgstr "正在等待上一个文件读取完毕。"
 #, fuzzy
 msgid "Want to be one? Sign up in #11"
 msgstr "想成为其中一员吗？在 #11 中注册"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Events"
+msgstr "监控事件"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Rules"
+msgstr "监控规则"
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs

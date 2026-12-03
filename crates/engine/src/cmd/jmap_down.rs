@@ -319,7 +319,15 @@ fn more_than_marks(there: &GraphMessage) -> bool {
 /// deletion the server hasn't answered yet: it is not brought back while its deletion waits to go
 /// up. A window that isn't the first of its mailbox in the run (`first` false) is taken as one
 /// read in part, whatever it says.
-pub(crate) fn take_window(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &MessagePage, first: bool, down: &mut Down) {
+pub(crate) fn take_window(
+    mb: &mut Mailbox,
+    index: &mut ServerIndex,
+    account: Id,
+    page: &MessagePage,
+    first: bool,
+    down: &mut Down,
+    on_arrival: Option<&mut dyn FnMut(&Mailbox, Id)>,
+) {
     let mut window = page.clone();
     window.afresh &= first;
     let going: HashSet<String> = mb
@@ -345,7 +353,7 @@ pub(crate) fn take_window(mb: &mut Mailbox, index: &mut ServerIndex, account: Id
             None => false,
         }
     });
-    graph_down::take_page(mb, index, account, &window, down);
+    graph_down::take_page_with(mb, index, account, &window, down, on_arrival);
 }
 
 /// Whether `m` is a message of `account` whose server said it is gone from a mailbox of `read`.

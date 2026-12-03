@@ -1351,6 +1351,15 @@ pub struct Session {
     pub dav_enabled: bool,
     /// The word index of the mailbox file, while [`Session::index_words`] is on and the mailbox
     /// is kept in a file ([`crate::words`]).
+    /// Per-mailbox watch rules and bounded event queue, persisted in `<mailbox>.watch.json`.
+    /// Kept outside [`Mailbox`] so Undo never clones watch state or rewinds `seen_ids`/`events`.
+    pub(crate) watch: mailcraft_model::watch::WatchState,
+    /// Newly matched watch events awaiting host pickup (webhook/export), cleared on mailbox swap.
+    pub(crate) watch_outbox: Vec<mailcraft_model::watch::WatchEvent>,
+    /// Whether `watch` has unsaved changes to write to `<mailbox>.watch.json`.
+    pub(crate) watch_dirty: bool,
+    /// Non-fatal warning from loading `<mailbox>.watch.json` (e.g. corrupt/oversized sidecar).
+    pub(crate) watch_warning: Option<String>,
     #[cfg(not(target_arch = "wasm32"))]
     words: Option<crate::words::Words>,
 }
@@ -1476,6 +1485,10 @@ impl Session {
             date_region: None,
             gmail_category_moves: crate::gmail::GMAIL_CATEGORY_MOVES,
             dav_enabled: false,
+            watch: mailcraft_model::watch::WatchState::default(),
+            watch_outbox: Vec::new(),
+            watch_dirty: false,
+            watch_warning: None,
             #[cfg(not(target_arch = "wasm32"))]
             words: None,
         };
@@ -1691,6 +1704,109 @@ impl Session {
     /// something once a mailbox is opened looks for it to change.
     pub fn openings(&self) -> u64 {
         self.openings
+    }
+
+    /// Current per-mailbox watch state.
+    pub fn watch_state(&self) -> &mailcraft_model::watch::WatchState {
+        &self.watch
+    }
+
+    /// Mutable access to per-mailbox watch state.
+    pub fn watch_state_mut(&mut self) -> &mut mailcraft_model::watch::WatchState {
+        &mut self.watch
+    }
+
+    /// Drain newly matched watch events queued for host webhook/export pickup.
+    pub fn take_watch_outbox(&mut self) -> Vec<mailcraft_model::watch::WatchEvent> {
+        std::mem::take(&mut self.watch_outbox)
+    }
+
+    /// Warning recorded when loading `<mailbox>.watch.json`, if any.
+    pub fn watch_warning(&self) -> Option<&str> {
+        self.watch_warning.as_deref()
+    }
+
+    /// Persist `<mailbox>.watch.json` if dirty and `self.path` is set.
+    pub fn save_watch_if_dirty(&mut self) -> Result<bool, String> {
+        if !self.watch_dirty {
+            return Ok(false);
+        }
+        let Some(path) = self.path.as_deref() else {
+            return Ok(false);
+        };
+        crate::watch_store::save_watch_sidecar(path, &self.watch)?;
+        self.watch_dirty = false;
+        Ok(true)
+    }
+
+    /// Reload `<mailbox>.watch.json` for `self.path` (if set) and clear `watch_outbox`.
+    pub fn load_watch_sidecar(&mut self) {
+        self.watch_outbox.clear();
+        self.watch_dirty = false;
+        match self.path.as_deref() {
+            Some(path) => {
+                let (state, warning) = crate::watch_store::load_watch_sidecar(path);
+                self.watch = state;
+                self.watch_warning = warning;
+            }
+            None => {
+                self.watch = mailcraft_model::watch::WatchState::default();
+                self.watch_warning = None;
+            }
+        }
+    }
+
+    /// Enqueue newly matched watch events into `watch_outbox` (FIFO-bounded to [`mailcraft_model::watch::MAX_WATCH_EVENTS`]).
+    pub(crate) fn push_watch_outbox(&mut self, events: &[mailcraft_model::watch::WatchEvent]) {
+        let cap = mailcraft_model::watch::MAX_WATCH_EVENTS;
+        for ev in events {
+            if self.watch_outbox.len() >= cap {
+                let drop_count = self.watch_outbox.len().saturating_sub(cap).saturating_add(1);
+                self.watch_outbox.drain(..drop_count);
+            }
+            self.watch_outbox.push(ev.clone());
+        }
+    }
+
+    /// Record matches produced during an incremental sync arrival pass: enqueue to `watch_outbox`,
+    /// mark watch state dirty, and persist the sidecar when a mailbox path is set.
+    pub(crate) fn record_watch_matches(&mut self, events: &[mailcraft_model::watch::WatchEvent]) {
+        if events.is_empty() {
+            return;
+        }
+        self.push_watch_outbox(events);
+        self.watch_dirty = true;
+        if let Err(err) = self.save_watch_if_dirty() {
+            log::warn!("watch sidecar save after sync match failed: {err}");
+        }
+    }
+
+    /// Evaluate active watch rules against newly arrived (`is_fetch_completion == false`) or
+    /// freshly fetched (`is_fetch_completion == true`) message ids.
+    pub fn evaluate_watches_for(&mut self, ids: &[Id], is_fetch_completion: bool) -> Vec<mailcraft_model::watch::WatchEvent> {
+        if ids.is_empty() || self.watch.rules.is_empty() {
+            return Vec::new();
+        }
+        let now = self.now();
+        let (seeded, emitted) = if is_fetch_completion {
+            let seeded = mailcraft_model::watch::record_fetched_thread_links(&mut self.watch, &self.mailbox, ids);
+            let emitted = mailcraft_model::watch::evaluate_fetched_messages(&mut self.watch, &self.mailbox, ids, now);
+            (seeded, emitted)
+        } else {
+            let emitted =
+                mailcraft_model::watch::evaluate_messages(&mut self.watch, &self.mailbox, ids, now, mailcraft_model::watch::MatchReason::Pattern);
+            (0, emitted)
+        };
+        if !emitted.is_empty() {
+            self.push_watch_outbox(&emitted);
+        }
+        if seeded > 0 || !emitted.is_empty() {
+            self.watch_dirty = true;
+            if let Err(err) = self.save_watch_if_dirty() {
+                log::warn!("watch sidecar save after evaluation failed: {err}");
+            }
+        }
+        emitted
     }
 
     /// The generation for the signature editor given a signature anew ([`SignatureEdit::generation`]).
@@ -3435,6 +3551,10 @@ impl Session {
         self.graph_listed_short.clear();
         self.jmap_read.clear();
         self.auto_replies.clear();
+        self.watch = mailcraft_model::watch::WatchState::default();
+        self.watch_outbox.clear();
+        self.watch_dirty = false;
+        self.watch_warning = None;
         // The background fetch's waits and offline flag were the old mailbox's.
         self.driver.fetch.forget();
         self.openings = self.openings.wrapping_add(1);

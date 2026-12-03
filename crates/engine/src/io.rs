@@ -356,6 +356,37 @@ pub fn read_regular_file(path: &std::path::Path) -> Result<Vec<u8>, ReadError> {
     Ok(bytes)
 }
 
+/// Read a regular file with an explicit byte cap and optional symlink refusal (`O_NOFOLLOW` on Unix).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_regular_file_capped(path: &std::path::Path, max_bytes: u64, no_follow: bool) -> Result<Vec<u8>, ReadError> {
+    use std::io::Read as _;
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        let flags = if no_follow { libc::O_NONBLOCK | libc::O_NOFOLLOW } else { libc::O_NONBLOCK };
+        std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, flags);
+    }
+    #[cfg(not(unix))]
+    if no_follow && std::fs::symlink_metadata(path).map_err(ReadError::Io)?.file_type().is_symlink() {
+        return Err(ReadError::NotAFile);
+    }
+    let file = options.open(path).map_err(ReadError::Io)?;
+    let meta = file.metadata().map_err(ReadError::Io)?;
+    if !meta.is_file() {
+        return Err(ReadError::NotAFile);
+    }
+    if meta.len() > max_bytes {
+        return Err(ReadError::TooLarge);
+    }
+    let mut bytes = Vec::new();
+    file.take(max_bytes.saturating_add(1)).read_to_end(&mut bytes).map_err(ReadError::Io)?;
+    if u64::try_from(bytes.len()).map_or(true, |n| n > max_bytes) {
+        return Err(ReadError::TooLarge);
+    }
+    Ok(bytes)
+}
+
 /// The header a message opened from a file (#505) keeps the SHA-256 of that file in, so that the
 /// same file opened again finds it. One that came in the file itself is dropped.
 pub const OPENED_FROM: &str = mailcraft_mime::OPENED_FILE_HEADER;

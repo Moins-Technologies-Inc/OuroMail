@@ -1002,6 +1002,12 @@ msgstr "Adăugare cutie poștală partajată"
 msgid "Add Shared Mailbox…"
 msgstr "Adăugare cutie poștală partajată…"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Add Watch Rule"
+msgstr "Adaugă regulă de urmărire"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 #, fuzzy
@@ -7562,7 +7568,7 @@ msgid "Hold Unsent Mail"
 msgstr "Reținere e-mail netrimis"
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Home"
 msgstr "Pornire"
@@ -9876,6 +9882,12 @@ msgstr "Marcare nefinalizat"
 msgid "Mark Key Verified"
 msgstr "Marcare cheie ca verificată"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Mark Watch Rule Done"
+msgstr "Marchează regula de urmărire ca finalizată"
+
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
@@ -10386,7 +10398,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr "Numele expeditorului e format în mare parte din caractere invizibile, iar mesajul a venit de la {real}."
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Move"
 msgstr "Mutare"
@@ -14271,6 +14283,12 @@ msgstr "Eliminare cutie poștală partajată"
 #, fuzzy
 msgid "Remove Shared Mailbox…"
 msgstr "Eliminare cutie poștală partajată…"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Remove Watch Rule"
+msgstr "Elimină regula de urmărire"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -21901,6 +21919,12 @@ msgstr "Actualizare acum"
 msgid "Update Subscribed Calendars"
 msgstr "Actualizare calendare abonate"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Update Watch Rule"
+msgstr "Actualizează regula de urmărire"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Freshness.kt
 #, fuzzy
@@ -22233,6 +22257,18 @@ msgstr "Se așteaptă terminarea citirii fișierului anterior."
 #, fuzzy
 msgid "Want to be one? Sign up in #11"
 msgstr "Vreți să deveniți unul? Înscrieți-vă în #11"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Events"
+msgstr "Evenimente de urmărire"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Rules"
+msgstr "Reguli de urmărire"
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs
