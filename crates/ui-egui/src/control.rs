@@ -202,6 +202,12 @@ pub fn inspect(app: &mut MailApp, ctx: &egui::Context) -> Value {
     if let Some(options) = ui.get_mut("options").and_then(Value::as_object_mut) {
         options.remove("proof");
     }
+    if let Some(obj) = ui.as_object_mut() {
+        obj.remove("watchWebhookSecretKeys");
+    }
+    if let Some(keys) = ui.get_mut("rememberedKeys").and_then(Value::as_array_mut) {
+        keys.retain(|k| !k.as_str().is_some_and(|s| s.starts_with(mailcraft_host::WEBHOOK_SECRET_PREFIX)));
+    }
     json!({
         "ui": ui,
         "view": app.session.view,

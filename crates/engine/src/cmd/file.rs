@@ -170,6 +170,7 @@ pub fn after_opening(s: &mut Session) -> AfterOpening {
     if after.favorites_now_graph > 0 || after.fetched_again() > 0 {
         s.mailbox_changed();
     }
+    s.load_watch_sidecar();
     after
 }
 
@@ -288,9 +289,14 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     let r = deliver(&json!({"path": path}), "", single_file(s)?)?;
     if r.get("path").is_some() {
+        let moved = s.path.as_deref().is_none_or(|kept| kept != std::path::Path::new(&path));
         s.path = Some(path.into());
         s.dirty = false;
         s.note_saved();
+        if moved && (!s.watch.rules.is_empty() || !s.watch.events.is_empty()) {
+            s.watch_dirty = true;
+        }
+        s.save_watch_if_dirty().map_err(fail)?;
     }
     Ok(r)
 }
@@ -319,9 +325,14 @@ fn save_as(s: &mut Session, v: &Value) -> CmdResult {
     let r = deliver(v, "", single_file(s)?)?;
     let home = s.path.as_ref().is_none_or(|kept| kept.as_path() == std::path::Path::new(&path));
     if r.get("path").is_some() && home {
+        let moved = s.path.as_deref().is_none_or(|kept| kept != std::path::Path::new(&path));
         s.path = Some(path.into());
         s.dirty = false;
         s.note_saved();
+        if moved && (!s.watch.rules.is_empty() || !s.watch.events.is_empty()) {
+            s.watch_dirty = true;
+        }
+        s.save_watch_if_dirty().map_err(fail)?;
     }
     Ok(with(r, "copy", json!(!home)))
 }
@@ -367,9 +378,26 @@ fn export_message(s: &mut Session, v: &Value) -> CmdResult {
         return Err(e);
     }
     let why = as_received::rebuilt_why(kind, m, copy.as_ref());
+    let (bytes, from_kept) = message_eml_bytes(s, id)?;
+    if from_kept {
+        return saved_as_received(v, &name, bytes, "kept");
+    }
+    let r = deliver(v, &name, bytes)?;
+    // What went out, for the log: never the file's path or name, the subject or an address (#1401).
+    log::info!("export: eml, 1 message, written from its parts ({})", why.code());
+    Ok(with(with(r, "asReceived", json!(false)), "why", json!(why.code())))
+}
+
+/// Build `.eml` bytes for message `id`: intact `Part::Original` when kept, else synthesized via
+/// [`mailcraft_mime_model::write`]. Returns `(bytes, from_kept_original)`.
+pub(crate) fn message_eml_bytes(s: &Session, id: mailcraft_model::Id) -> Result<(Vec<u8>, bool), crate::CmdError> {
+    let m = s.mailbox.message(id).ok_or_else(|| failed!("no message with id {id}", id))?;
+    if let Some(e) = as_received::partial(m) {
+        return Err(e);
+    }
     if m.has_original() && !m.parts_removed {
         let bytes = s.content(id, crate::Part::Original)?;
-        return saved_as_received(v, &name, std::sync::Arc::unwrap_or_clone(bytes), "kept");
+        return Ok((std::sync::Arc::unwrap_or_clone(bytes), true));
     }
     // Whole: what the mailbox keeps outside memory goes into the file.
     let m = s.loaded_message(id)?;
@@ -380,10 +408,7 @@ fn export_message(s: &mut Session, v: &Value) -> CmdResult {
     }
     // A draft keeps its Bcc line; a sent or received message never had one to show.
     let opts = mailcraft_mime_model::WriteOptions { include_bcc: m.draft, offset_minutes: s.offset_at(m.date) };
-    let r = deliver(v, &name, mailcraft_mime_model::write(&m, &opts))?;
-    // What went out, for the log: never the file's path or name, the subject or an address (#1401).
-    log::info!("export: eml, 1 message, written from its parts ({})", why.code());
-    Ok(with(with(r, "asReceived", json!(false)), "why", json!(why.code())))
+    Ok((mailcraft_mime_model::write(&m, &opts), false))
 }
 
 /// The message as it was received, written as it is: `from` says where the bytes were

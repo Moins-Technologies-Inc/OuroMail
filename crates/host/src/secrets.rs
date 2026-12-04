@@ -148,3 +148,91 @@ pub fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
         format!("{kind}:{address}|imap={}|smtp={}", server(&a.incoming), server(&a.outgoing))
     }
 }
+
+/// Keyring key prefix for watch webhook HMAC secrets (`watch-webhook-hmac:<origin>`).
+pub const WEBHOOK_SECRET_PREFIX: &str = "watch-webhook-hmac:";
+
+/// Origin-bound keyring key for a watch webhook HMAC secret (`watch-webhook-hmac:<scheme>://<host>:<port>`).
+///
+/// Validates and normalizes `origin` (accepting either a normalized origin or full webhook URL) so
+/// two endpoints with different schemes, hosts, or ports can never silently share an HMAC secret.
+/// Plain `http://` is permitted only for literal loopback (`127.0.0.1`, `[::1]`, or `localhost`).
+pub fn webhook_secret_key(origin: &str) -> Option<String> {
+    if origin.is_empty() || origin.len() > 2_000 || !origin.bytes().all(|b| b.is_ascii_graphic()) {
+        return None;
+    }
+    if origin.contains('\\') || origin.contains('#') {
+        return None;
+    }
+    let (scheme, default_port, rest) = match origin.split_once("://") {
+        Some((s, r)) if s.eq_ignore_ascii_case("https") => ("https", 443u16, r),
+        Some((s, r)) if s.eq_ignore_ascii_case("http") => ("http", 80u16, r),
+        _ => return None,
+    };
+    let authority = match rest.find(['/', '?']) {
+        Some(at) => rest.get(..at)?,
+        None => rest,
+    };
+    if authority.is_empty() || authority.contains('@') {
+        return None;
+    }
+    let (raw_host, bracketed_v6, port_str) = if let Some(after_open) = authority.strip_prefix('[') {
+        let (host, after_close) = after_open.split_once(']')?;
+        if host.is_empty() {
+            return None;
+        }
+        let port = if after_close.is_empty() { None } else { Some(after_close.strip_prefix(':')?) };
+        (host, true, port)
+    } else if let Some((host, port)) = authority.split_once(':') {
+        if host.is_empty() || port.contains(':') {
+            return None;
+        }
+        (host, false, Some(port))
+    } else {
+        (authority, false, None)
+    };
+
+    let port = match port_str {
+        None => default_port,
+        Some(p) => {
+            if p.is_empty() || p.starts_with('0') || !p.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            p.parse::<u16>().ok().filter(|n| *n != 0)?
+        }
+    };
+
+    let (host_display, is_loopback) = if bracketed_v6 {
+        let ip = raw_host.parse::<std::net::Ipv6Addr>().ok()?;
+        let loopback = ip.to_ipv4_mapped().is_none() && ip.is_loopback();
+        (format!("[{ip}]"), loopback)
+    } else if raw_host == "127.0.0.1" {
+        ("127.0.0.1".to_string(), true)
+    } else if raw_host.eq_ignore_ascii_case("localhost") {
+        ("localhost".to_string(), true)
+    } else if let Ok(ip) = raw_host.parse::<std::net::Ipv4Addr>() {
+        (ip.to_string(), false)
+    } else {
+        if raw_host.len() > 253
+            || raw_host.starts_with('.')
+            || raw_host.ends_with('.')
+            || raw_host.split('.').next_back().is_none_or(|tld| tld.bytes().all(|b| b.is_ascii_digit()))
+            || raw_host.split('.').any(|label| {
+                label.is_empty()
+                    || label.len() > 63
+                    || label.starts_with('-')
+                    || label.ends_with('-')
+                    || !label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            })
+        {
+            return None;
+        }
+        (raw_host.to_ascii_lowercase(), false)
+    };
+
+    if scheme == "http" && !is_loopback {
+        return None;
+    }
+
+    Some(format!("{WEBHOOK_SECRET_PREFIX}{scheme}://{host_display}:{port}"))
+}

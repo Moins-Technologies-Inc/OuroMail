@@ -291,9 +291,20 @@ pub fn apply_graph_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult
         s.note_saved();
     }
     let mut index = std::mem::take(&mut s.graph_index);
-    let taken: Vec<Id> =
-        result.fetched.iter().filter_map(|f| graph_down::take_fetched_as(&mut s.mailbox, &mut index, account, &f.id, &f.mime)).collect();
+    let mut taken = Vec::new();
+    let mut newly_fetched = Vec::new();
+    for f in &result.fetched {
+        let was_unfetched =
+            index.find(&s.mailbox, account, &f.id).and_then(|id| s.mailbox.message(id)).is_some_and(|m| m.unfetched && !m.original_wanted);
+        if let Some(id) = graph_down::take_fetched_as(&mut s.mailbox, &mut index, account, &f.id, &f.mime) {
+            taken.push(id);
+            if was_unfetched && s.mailbox.message(id).is_some_and(|m| !m.unfetched) {
+                newly_fetched.push(id);
+            }
+        }
+    }
     s.graph_index = index;
+    s.evaluate_watches_for(&newly_fetched, true);
     // Older than its mail to keep offline (the owner opened it): whole until the mailbox is
     // opened again (#143).
     let window = mailcraft_model::OfflineWindow::of(&s.mailbox, s.now());
@@ -448,10 +459,27 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
     // Mail down (R3.2): each page with its link; what is still gone once every folder is done.
     let mut down = Down::default();
     let mut index = std::mem::take(&mut s.graph_index);
-    for page in &result.pages {
-        graph_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down);
+    let watch_now = s.now();
+    let mut watch_events = Vec::new();
+    {
+        let watch = &mut s.watch;
+        let mut on_arrival = |mb: &Mailbox, id: Id| {
+            if !watch.rules.is_empty() {
+                watch_events.extend(mailcraft_model::watch::evaluate_messages(
+                    watch,
+                    mb,
+                    &[id],
+                    watch_now,
+                    mailcraft_model::watch::MatchReason::Pattern,
+                ));
+            }
+        };
+        for page in &result.pages {
+            graph_down::take_page_with(&mut s.mailbox, &mut index, account, page, &mut down, Some(&mut on_arrival));
+        }
     }
     s.graph_index = index;
+    s.record_watch_matches(&watch_events);
     // The conversations of mail listed before they were asked for (#795).
     let threaded = super::thread_ids::take(&mut s.mailbox, account, &result.threads);
     // A renamed category, given to the mail that isn't kept here (#851): what is done no longer

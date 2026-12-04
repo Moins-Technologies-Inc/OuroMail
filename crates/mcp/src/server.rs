@@ -103,6 +103,11 @@ impl Server {
         self.backend.as_mut()
     }
 
+    /// Persist any dirty sidecar state held by the backend (e.g. headless `<mailbox>.watch.json`).
+    pub fn flush(&mut self) -> Result<(), String> {
+        self.backend.flush()
+    }
+
     /// Whether the client has sent `notifications/initialized`.
     pub fn is_initialized(&self) -> bool {
         self.initialized

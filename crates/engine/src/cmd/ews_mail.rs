@@ -420,12 +420,29 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // A page that doesn't follow the folder's state is left out ([`ews_down::take_page`]): what was
     // lost before it is not skipped over, and a run that left a page out removes nothing.
     let mut left_out = 0usize;
-    for page in &result.pages {
-        if !ews_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down) {
-            left_out = left_out.saturating_add(1);
+    let watch_now = s.now();
+    let mut watch_events = Vec::new();
+    {
+        let watch = &mut s.watch;
+        let mut on_arrival = |mb: &mailcraft_model::Mailbox, id: Id| {
+            if !watch.rules.is_empty() {
+                watch_events.extend(mailcraft_model::watch::evaluate_messages(
+                    watch,
+                    mb,
+                    &[id],
+                    watch_now,
+                    mailcraft_model::watch::MatchReason::Pattern,
+                ));
+            }
+        };
+        for page in &result.pages {
+            if !ews_down::take_page(&mut s.mailbox, &mut index, account, page, &mut down, Some(&mut on_arrival)) {
+                left_out = left_out.saturating_add(1);
+            }
         }
     }
     s.graph_index = index;
+    s.record_watch_matches(&watch_events);
     // A rule moved new mail out of the account (#567): there is no going back past it
     // ([`super::graph_mail::apply_graph_mail`] says why).
     if down.left > 0 {

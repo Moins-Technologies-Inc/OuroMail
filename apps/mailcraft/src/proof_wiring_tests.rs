@@ -14,7 +14,7 @@ fn desktop_services_install_a_passive_managed_proofing_host() {
     use mailcraft_ui_egui::proof_server::Phase;
     let ctx = egui::Context::default();
     let (file_dialog, _launcher) = crate::file_dialogs::hook(&ctx);
-    let services = crate::services(file_dialog, ctx, None, None);
+    let services = crate::services(file_dialog, ctx, None, None, &crate::watch_webhook::WatchCliFlags::default());
     let host = services.proof_server.as_ref().expect("the desktop must offer the actual managed host, not just its Options controls");
     let before = host.status();
     assert!(matches!(before.phase, Phase::Unchecked | Phase::Unavailable));
@@ -29,7 +29,7 @@ fn desktop_services_install_a_passive_managed_proofing_host() {
 fn desktop_services_install_the_native_proofing_provider() {
     let ctx = egui::Context::default();
     let (file_dialog, _launcher) = crate::file_dialogs::hook(&ctx);
-    let services = crate::services(file_dialog, ctx, None, None);
+    let services = crate::services(file_dialog, ctx, None, None, &crate::watch_webhook::WatchCliFlags::default());
     assert!(services.proof_native.is_some(), "the UI asks proof_native, not the legacy grammar-only hook");
     let provider = services.proof_native.unwrap();
     // An already-cancelled synthetic request exercises the installed worker without reading any

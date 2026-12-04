@@ -82,6 +82,7 @@ fn went_offline(app: &mut MailApp) {
     app.session.driver.round.queue.clear();
     app.session.driver.round.inbox_queue.clear();
     app.pause_fetch();
+    app.sync_watch_webhook_offline();
     // (A sender's image being looked up stops before its next request; none is kept.)
     app.sender_images = crate::sender_images::SenderImages::default();
     app.status(tl!("Working offline: mail you send waits in the Outbox"));
@@ -89,6 +90,7 @@ fn went_offline(app: &mut MailApp) {
 
 /// Work Offline turned off: what waits in the Outbox goes with a Send/Receive at once.
 fn went_online(app: &mut MailApp) {
+    app.sync_watch_webhook_offline();
     app.status(tl!("Back online"));
     if app.session.driver.auto_sync() && app.services.can_sync() && !app.server_accounts().is_empty() && !app.syncing() {
         let _ = app.start_sync(&json!({"quiet": true}));

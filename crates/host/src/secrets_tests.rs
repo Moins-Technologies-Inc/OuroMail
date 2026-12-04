@@ -92,3 +92,49 @@ fn a_dav_user_name_keeps_its_case_in_the_key_and_the_host_and_origin_do_not() {
     assert_eq!(dav_secret_key(&g, "https://outlook.office365.com/"), None);
     assert!(crate::dav_secret_keys(&g).iter().all(|k| !k.contains("googleapis")));
 }
+
+#[test]
+fn webhook_secret_key_normalizes_and_isolates_origins() {
+    use crate::{WEBHOOK_SECRET_PREFIX, webhook_secret_key};
+
+    assert_eq!(WEBHOOK_SECRET_PREFIX, "watch-webhook-hmac:");
+
+    let k1 = webhook_secret_key("http://127.0.0.1:8080/hook/a?x=1").unwrap();
+    assert_eq!(k1, "watch-webhook-hmac:http://127.0.0.1:8080");
+    assert_eq!(webhook_secret_key("http://127.0.0.1:8080/other"), Some(k1.clone()));
+    assert_eq!(webhook_secret_key("http://127.0.0.1:8080"), Some(k1.clone()));
+
+    let k_default_http = webhook_secret_key("http://127.0.0.1/a").unwrap();
+    assert_eq!(k_default_http, "watch-webhook-hmac:http://127.0.0.1:80");
+    assert_eq!(webhook_secret_key("http://127.0.0.1:80/b"), Some(k_default_http.clone()));
+
+    let k_https = webhook_secret_key("HTTPS://Hooks.Example.Org/watch").unwrap();
+    assert_eq!(k_https, "watch-webhook-hmac:https://hooks.example.org:443");
+    assert_eq!(webhook_secret_key("https://hooks.example.org:443/other"), Some(k_https.clone()));
+
+    let k_v6 = webhook_secret_key("http://[::1]:9000/hook").unwrap();
+    assert_eq!(k_v6, "watch-webhook-hmac:http://[::1]:9000");
+
+    assert_ne!(webhook_secret_key("http://127.0.0.1:8080/a"), webhook_secret_key("https://127.0.0.1:8080/a"));
+    assert_ne!(webhook_secret_key("http://127.0.0.1:8080/a"), webhook_secret_key("http://127.0.0.1:8081/a"));
+    assert_ne!(webhook_secret_key("http://127.0.0.1:8080/a"), webhook_secret_key("http://localhost:8080/a"));
+    assert_ne!(webhook_secret_key("https://hooks.example.org/a"), webhook_secret_key("https://hooks.example.org:8443/a"));
+    assert_ne!(webhook_secret_key("https://hooks.example.org/a"), webhook_secret_key("https://hooks.example.org.evil.example/a"));
+
+    for bad in [
+        "",
+        " ",
+        " http://127.0.0.1:8080",
+        "http://127.0.0.1:8080/a\r\n",
+        "http://user:pass@127.0.0.1:8080/a",
+        "https://user@hooks.example.org/a",
+        "https://hooks.example.org/a#frag",
+        "http://127.0.0.1:0/a",
+        "http://hooks.example.org/a",
+        "http://[::ffff:127.0.0.1]:8080/a",
+        "ftp://127.0.0.1:8080/a",
+        "not-a-url",
+    ] {
+        assert_eq!(webhook_secret_key(bad), None, "expected None for {bad:?}");
+    }
+}

@@ -49,9 +49,17 @@ pub mod tasks_job;
 mod tasks_job_tests;
 #[cfg(test)]
 mod tasks_tests;
+pub mod watch_webhook;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod watch_webhook_r2_tests;
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod watch_webhook_tests;
 
 pub use init::{Host, InitError, init, memory_budget};
 pub use platform::{NetworkState, Notification, NotificationKind, Platform, PlatformError, Redirect, Stream};
 pub use secrets::{
-    DAV_PASSWORD, SecretError, SecretStore, StoreTrouble, dav_secret_key, dav_secret_keys, legacy_secret_key, microsoft_secret_key, secret_key,
+    DAV_PASSWORD, SecretError, SecretStore, StoreTrouble, WEBHOOK_SECRET_PREFIX, dav_secret_key, dav_secret_keys, legacy_secret_key,
+    microsoft_secret_key, secret_key, webhook_secret_key,
 };

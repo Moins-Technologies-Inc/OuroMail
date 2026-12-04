@@ -1,0 +1,1 @@
+| 2026-12-03 | minor | ouromail-watch-rules: document owner-only desktop and CLI `sync` `--watch-export-dir`, `--watch-webhook-url`, `--watch-webhook-allow-remote-https`, `OUROMAIL_WATCH_WEBHOOK_SECRET`, `Work Offline` pause, and `ui.inspect` redaction |

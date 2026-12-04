@@ -170,6 +170,7 @@ impl MailApp {
         }
         // Nothing writes any more: no Send/Receive, no mailbox file, nothing remembered.
         self.data_removed = true;
+        self.remove_watch_for_data_removal();
         // A read of the store under way writes no name any more (R3-1).
         self.secrets_let_go.everything();
         self.services.sync_cancel.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -183,7 +184,7 @@ impl MailApp {
         // whichever mailbox it was for, and those of the accounts here. What stays is listed.
         // (The private keys imported in File › Options › Security too, #30.)
         let keys = crate::security::forget_imported(self);
-        for key in keys.into_iter().chain(self.forget_every_secret()) {
+        for key in keys.into_iter().chain(self.forget_every_secret()).chain(self.forget_watch_webhook_secrets()) {
             report.failed.push((
                 crate::i18n::fmt(tl!("The system's credential store: {key}"), &[("key", &key)]),
                 Why::Io(tl!("it could not be removed").to_string()),

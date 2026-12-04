@@ -73,6 +73,16 @@ pub mod sync_driver;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 mod undo;
+#[cfg(test)]
+mod watch_agent_tests;
+pub mod watch_export;
+#[cfg(test)]
+mod watch_export_p4_tests;
+#[cfg(test)]
+mod watch_export_tests;
+pub mod watch_store;
+#[cfg(test)]
+mod watch_store_tests;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod words;
 

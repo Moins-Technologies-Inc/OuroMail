@@ -22,6 +22,8 @@ const SENDER_WRITERS: &[(&str, &str)] = &[
     ("apps/mailcraft/src/opened_files.rs", "mark::mark_from_internet("),
     // A private copy for the optional preview renderer.
     ("apps/mailcraft/src/attachment_render.rs", "mark::write_new_from_mail("),
+    // Watch-rule match export (`.md` + `.eml` into owner-configured export root).
+    ("crates/engine/src/watch_export.rs", "mark::write_new_from_mail("),
 ];
 
 /// The files that write files that are not a sender's bytes, and what they write.
@@ -31,6 +33,7 @@ const OTHER_WRITERS: &[(&str, &str)] = &[
     ("crates/engine/src/store_stream.rs", "the mailbox file's time"),
     ("crates/engine/src/store_pack.rs", "the packs of header blocks in the mailbox's content folder"),
     ("crates/engine/src/store_before.rs", "its tests"),
+    ("crates/engine/src/watch_store.rs", "the per-mailbox watch rules sidecar (<mailbox>.watch.json)"),
     ("crates/engine/src/words.rs", "the search index"),
     ("crates/engine/src/io.rs", "reads a file named from outside"),
     ("crates/engine/src/import_pst.rs", "the import's own report"),

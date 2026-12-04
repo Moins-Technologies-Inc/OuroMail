@@ -979,6 +979,12 @@ msgstr "Gedeeld postvak toevoegen"
 msgid "Add Shared Mailbox…"
 msgstr "Gedeeld postvak toevoegen…"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Add Watch Rule"
+msgstr "Volgregel toevoegen"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 #, fuzzy
@@ -7266,7 +7272,7 @@ msgid "Hold Unsent Mail"
 msgstr "Onverzonden e-mail vasthouden"
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/followup.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/react.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/snooze.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/forms.rs
 msgid "Home"
 msgstr "Start"
 
@@ -9518,6 +9524,12 @@ msgstr "Als niet voltooid markeren"
 msgid "Mark Key Verified"
 msgstr "Sleutel als geverifieerd markeren"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Mark Watch Rule Done"
+msgstr "Volgregel als voltooid markeren"
+
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
@@ -10010,7 +10022,7 @@ msgid "Most of the sender's name is characters that aren't shown, and the messag
 msgstr "Het grootste deel van de naam van de afzender bestaat uit tekens die niet worden getoond, en het bericht kwam van {real}."
 
 #. interface, ribbon, ribbon location
-#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/watch.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
 msgid "Move"
 msgstr "Verplaatsen"
 
@@ -13785,6 +13797,12 @@ msgstr "Gedeeld postvak verwijderen"
 #, fuzzy
 msgid "Remove Shared Mailbox…"
 msgstr "Gedeeld postvak verwijderen…"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Remove Watch Rule"
+msgstr "Volgregel verwijderen"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -21235,6 +21253,12 @@ msgstr "Nu bijwerken"
 msgid "Update Subscribed Calendars"
 msgstr "Geabonneerde agenda's bijwerken"
 
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Update Watch Rule"
+msgstr "Volgregel bijwerken"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Freshness.kt
 #, fuzzy
@@ -21560,6 +21584,18 @@ msgstr "Wachten tot het vorige bestand is gelezen."
 #, fuzzy
 msgid "Want to be one? Sign up in #11"
 msgstr "Wilt u meedoen? Meld u aan in #11"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Events"
+msgstr "Volggebeurtenissen"
+
+#. command label
+#: crates/engine/src/cmd/watch.rs
+#, fuzzy
+msgid "Watch Rules"
+msgstr "Volgregels"
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs

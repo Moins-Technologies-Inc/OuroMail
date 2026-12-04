@@ -64,7 +64,9 @@ pub mod sync;
 mod task;
 pub mod thread_index;
 pub mod unsubscribe;
+pub mod untrusted;
 pub mod update;
+pub mod watch;
 pub mod words;
 pub mod zoned;
 
@@ -248,6 +250,12 @@ mod shown_tests;
 mod snooze_tests;
 #[cfg(test)]
 mod unsubscribe_tests;
+#[cfg(test)]
+mod untrusted_tests;
+#[cfg(test)]
+mod watch_eval_tests;
+#[cfg(test)]
+mod watch_tests;
 #[cfg(test)]
 mod well_known_folder_tests;
 

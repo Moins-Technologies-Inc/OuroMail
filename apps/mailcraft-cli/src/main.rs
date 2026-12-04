@@ -11,6 +11,9 @@ use mailcraft_engine::Session;
 use mailcraft_model::Mailbox;
 use serde_json::{Value, json};
 
+mod watch_cli_support;
+use watch_cli_support::{CliWatchWebhook, finish_sync, resolve_mcp_watch_export_root, resolve_sync_watch_options, validate_watch_export_dir};
+
 const USAGE: &str = "\
 mailcraft-cli — MailCraft from the command line
 
@@ -42,10 +45,13 @@ USAGE:
                                                 .ics (the calendar), .vcf (the contacts),
                                                 .mailcraft (everything, in one file)
   mailcraft-cli convert <in> <out>              between .mailcraft, .eml, .mbox, .ics and .vcf
-  mailcraft-cli run [--file F | --sample] --cmd 'id={json}' [--cmd ...] [--save OUT] [--print]
+  mailcraft-cli run [--file F | --sample] [--watch-export-dir DIR] --cmd 'id={json}' [--cmd ...] [--save OUT] [--print]
                                                 run commands headlessly, then save
-  mailcraft-cli sync <mailbox> [--account EMAIL]
+  mailcraft-cli sync <mailbox> [--account EMAIL] [--watch-export-dir DIR]
+                     [--watch-webhook-url URL] [--watch-webhook-allow-remote-https]
                                                 Send/Receive with the account's mail server; the
+                                                webhook HMAC secret is read from
+                                                OUROMAIL_WATCH_WEBHOOK_SECRET (never a flag); the
                                                 password is read from MAILCRAFT_PASSWORD. An account
                                                 that signs in on its provider's page prints the
                                                 page to open (application id: MAILCRAFT_MS_CLIENT_ID),
@@ -56,8 +62,9 @@ USAGE:
                                                 is sent)
   mailcraft-cli commands [--json]               list every command
   mailcraft-cli parity [--markdown]             feature-catalog parity
-  mailcraft-cli mcp [--connect HOST:PORT | --file F | --sample] [--files DIR] [--allow CLASS,...]
-                                                MCP server on stdio (headless, or bridged to the app).
+  mailcraft-cli mcp [--connect HOST:PORT | --file F | --sample] [--files DIR] [--watch-export-dir DIR] [--allow CLASS,...]
+                                                MCP server on stdio (headless, or bridged to the app;
+                                                --watch-export-dir is owner-configured for headless mode only).
                                                 Agents get only what the owner allows: files only
                                                 inside --files DIR; sending, deleting permanently,
                                                 accounts, the mailbox file and options are asked
@@ -227,7 +234,7 @@ const SOMEONE_ELSE: &str = "sync: you signed in as somebody other than this acco
 /// `sync` for an account kept in step through Microsoft Graph: the folder changes made here go
 /// up and the folders are listed. The token for Graph is taken from `MAILCRAFT_ACCESS_TOKEN`, or
 /// the owner signs in on Microsoft's page (for Graph, with `Mail.ReadWrite`).
-fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str) -> Result<(), Failure> {
+fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str, watch_webhook: Option<&CliWatchWebhook>) -> Result<(), Failure> {
     let request = mailcraft_engine::cmd::graph_mail::graph_mail_request(s, account)?;
     let token = match std::env::var("MAILCRAFT_ACCESS_TOKEN") {
         Ok(token) => token,
@@ -272,7 +279,7 @@ fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str) -> Resu
         eprintln!("sync: {e}");
     }
     let applied = mailcraft_engine::cmd::graph_mail::apply_graph_mail(s, result)?;
-    s.run("file.save", &json!({"path": path}))?;
+    let applied = finish_sync(s, path, applied, watch_webhook)?;
     print_json(&applied)?;
     if failed { Err(Failure::Error("sync: finished with errors".into())) } else { Ok(()) }
 }
@@ -436,12 +443,19 @@ fn run(args: &[String]) -> Result<(), Failure> {
             Ok(())
         }
         "run" => {
-            positionals("run", &rest, &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print")])?;
+            positionals(
+                "run",
+                &rest,
+                &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print"), value("--watch-export-dir")],
+            )?;
             let mut s = match (arg_value(&rest, "--file"), rest.iter().any(|a| a == "--sample")) {
                 (Some(f), _) => open(&f)?,
                 (None, true) => sample(),
                 (None, false) => trusting(Session::new(Mailbox::with_local_account("", ""))),
             };
+            if let Some(dir) = arg_value(&rest, "--watch-export-dir") {
+                s.set_watch_export_root(Some(validate_watch_export_dir("run", &dir)?));
+            }
             let print = rest.iter().any(|a| a == "--print");
             let mut i = 0;
             while let Some(a) = rest.get(i) {
@@ -459,12 +473,19 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 s.run("file.saveAs", &json!({"path": out}))?;
                 eprintln!("wrote {out}");
             }
+            s.save_watch_if_dirty().map_err(|e| format!("run: could not save watch rules sidecar: {e}"))?;
             Ok(())
         }
         "sync" => {
-            let pos = positionals("sync", &rest, &[value("--account")])?;
+            let pos = positionals(
+                "sync",
+                &rest,
+                &[value("--account"), value("--watch-export-dir"), value("--watch-webhook-url"), flag("--watch-webhook-allow-remote-https")],
+            )?;
+            let (watch_export_root, watch_webhook) = resolve_sync_watch_options(&rest)?;
             let path = pos.first().ok_or_else(missing)?;
             let mut s = open(path)?;
+            s.set_watch_export_root(watch_export_root);
             let account = match arg_value(&rest, "--account") {
                 Some(email) => s
                     .mailbox
@@ -490,7 +511,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             // An account kept in step through Microsoft Graph (R3):
             // its folders, through Graph alone.
             if s.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft) {
-                return sync_graph(&mut s, account, path);
+                return sync_graph(&mut s, account, path, watch_webhook.as_ref());
             }
             let mut request = mailcraft_engine::cmd::account::sync_request(&s, account)?;
             // Secrets come from the environment or a sign-in, never from the command line (which
@@ -556,7 +577,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 eprintln!("sync: {e}");
             }
             let applied = mailcraft_engine::cmd::account::apply_sync(&mut s, result)?;
-            s.run("file.save", &json!({"path": path}))?;
+            let applied = finish_sync(&mut s, path, applied, watch_webhook.as_ref())?;
             print_json(&applied)?;
             if failed { Err(Failure::Error("sync: finished with errors".into())) } else { Ok(()) }
         }
@@ -616,30 +637,41 @@ fn run(args: &[String]) -> Result<(), Failure> {
             }
         }
         "mcp" => {
-            positionals("mcp", &rest, &[value("--connect"), value("--file"), flag("--sample"), value("--files"), value("--allow")])?;
+            positionals(
+                "mcp",
+                &rest,
+                &[value("--connect"), value("--file"), flag("--sample"), value("--files"), value("--allow"), value("--watch-export-dir")],
+            )?;
             let allow = allow_classes(&rest)?;
             let files = match arg_value(&rest, "--files") {
                 Some(dir) => Some(mailcraft_mcp::files::FilesDir::new(std::path::Path::new(&dir)).map_err(|e| format!("mcp: {e}"))?),
                 None => None,
             };
-            let backend: Box<dyn mailcraft_mcp::Backend> = match arg_value(&rest, "--connect") {
+            let connect = arg_value(&rest, "--connect");
+            let watch_export_root = resolve_mcp_watch_export_root(&rest, connect.is_some())?;
+            let backend: Box<dyn mailcraft_mcp::Backend> = match connect {
                 Some(addr) => Box::new(
                     mailcraft_mcp::Remote::connect(&addr)
                         .map_err(|e| format!("mcp: can't reach the MailCraft app at {addr}: {e}"))?
                         .with_allow(allow.clone()),
                 ),
                 None => {
-                    let session = match (arg_value(&rest, "--file"), rest.iter().any(|a| a == "--sample")) {
+                    let mut session = match (arg_value(&rest, "--file"), rest.iter().any(|a| a == "--sample")) {
                         (Some(f), _) => open(&f)?,
                         (None, true) => sample(),
                         (None, false) => trusting(Session::empty()),
                     };
+                    session.set_watch_export_root(watch_export_root);
                     Box::new(mailcraft_mcp::Headless::new(session, allow.clone()))
                 }
             };
             let policy = mailcraft_mcp::tools::Policy { files, allow };
-            // A client that hangs up ends the server quietly (`Failure::StdoutClosed`).
-            mailcraft_mcp::Server::with_policy(backend, policy).serve(std::io::stdin().lock(), std::io::stdout().lock())?;
+            let mut server = mailcraft_mcp::Server::with_policy(backend, policy);
+            // A client that hangs up ends the server quietly (`Failure::StdoutClosed`); still
+            // persist any dirty `<mailbox>.watch.json` sidecar before exiting.
+            let served = server.serve(std::io::stdin().lock(), std::io::stdout().lock());
+            server.flush().map_err(|e| format!("mcp: could not save watch rules sidecar: {e}"))?;
+            served?;
             Ok(())
         }
         "--version" | "-V" => write_stdout(|o| writeln!(o, "mailcraft-cli {}", env!("CARGO_PKG_VERSION"))),
@@ -663,140 +695,5 @@ fn main() -> ExitCode {
 mod folder_kinds_tests;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn strings(a: &[&str]) -> Vec<String> {
-        a.iter().map(|s| (*s).to_string()).collect()
-    }
-
-    /// A session of the command line (and of the MCP server it runs) has the system's
-    /// authorities for mail handed in, as the window's has (#30): read, whether any were found.
-    #[test]
-    fn a_session_has_the_systems_authorities_for_mail() {
-        assert!(sample().trust_anchors_read().is_some());
-        assert!(trusting(Session::empty()).trust_anchors_read().is_some());
-        assert!(Session::empty().trust_anchors_read().is_none(), "the engine reads none itself");
-    }
-
-    #[test]
-    fn options_are_checked_and_positionals_found() {
-        let specs = [value("--folder"), flag("--print")];
-        assert_eq!(positionals("x", &strings(&["a.mailcraft", "--folder", "Inbox", "b.eml", "--print"]), &specs).unwrap(), ["a.mailcraft", "b.eml"]);
-        assert!(positionals("x", &strings(&["--nope"]), &specs).unwrap_err().contains("unknown option --nope"));
-        assert!(positionals("x", &strings(&["--folder"]), &specs).unwrap_err().contains("needs a value"));
-    }
-
-    #[test]
-    fn cmd_values_parse() {
-        assert_eq!(parse_cmd("mail.markAllRead").unwrap(), ("mail.markAllRead".to_string(), json!({})));
-        assert_eq!(parse_cmd(r#"view.search={"query":"a=b"}"#).unwrap(), ("view.search".to_string(), json!({"query": "a=b"})));
-        assert!(parse_cmd("x={nope").is_err());
-    }
-
-    #[test]
-    fn exports_go_by_extension() {
-        assert_eq!(export_command("out.MBOX", None).unwrap().0, "file.exportFolder");
-        assert_eq!(export_command("cal.ics", None).unwrap().0, "file.exportCalendar");
-        assert_eq!(export_command("m.eml", Some(4)).unwrap().1["id"], 4);
-        assert!(export_command("m.eml", None).is_err());
-        assert!(export_command("x.docx", None).is_err());
-    }
-
-    #[test]
-    fn a_scripted_run_changes_the_sample() {
-        let dir = std::env::temp_dir().join(format!("mailcraft-cli-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let out = dir.join("out.mailcraft").to_string_lossy().to_string();
-        run(&strings(&[
-            "run",
-            "--sample",
-            "--cmd",
-            "mail.markAllRead",
-            "--cmd",
-            r#"folder.new={"name":"From the CLI","parent":null}"#,
-            "--save",
-            &out,
-        ]))
-        .unwrap();
-        let s = open(&out).unwrap();
-        assert!(s.mailbox.folders.iter().any(|f| f.name == "From the CLI"));
-        assert_eq!(s.mailbox.unread_count(s.view.folder), 0);
-        // Out as .mbox and back in through `convert`.
-        let mbox = dir.join("inbox.mbox").to_string_lossy().to_string();
-        run(&strings(&["export", &out, &mbox, "--folder", "Inbox"])).unwrap();
-        let back = dir.join("back.mailcraft").to_string_lossy().to_string();
-        run(&strings(&["convert", &mbox, &back])).unwrap();
-        assert_eq!(open(&back).unwrap().mailbox.messages.len(), 13);
-        assert!(run(&strings(&["frobnicate"])).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_mailbox_kept_with_its_content_folder_opens_exports_and_converts() {
-        let dir = std::env::temp_dir().join(format!("mailcraft-cli-store-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = |name: &str| dir.join(name).to_string_lossy().to_string();
-        let long: String = (0..200).map(|i| format!("Line {i} of a long message about the quarter's figures.\r\n")).collect();
-        let eml = file("long.eml");
-        std::fs::write(&eml, format!("From: Ada <ada@example.org>\r\nTo: avery@example.org\r\nSubject: Figures\r\n\r\n{long}")).unwrap();
-
-        // A mailbox that is worked on (`import` saves it in place) keeps its content beside it.
-        let kept = file("kept.mailcraft");
-        run(&strings(&["import", &kept, &eml])).unwrap();
-        assert!(std::path::Path::new(&format!("{kept}.blobs")).is_dir());
-        assert!(!String::from_utf8_lossy(&std::fs::read(&kept).unwrap()).contains("Line 150 of a long message"));
-        let s = open(&kept).unwrap();
-        let wrote = long.replace("\r\n", "\n");
-        let text = |s: &Session| s.mailbox.messages.values().next().unwrap().body.text.replace("\r\n", "\n");
-        assert!(text(&s).trim_end() == wrote.trim_end());
-        // Again into the same mailbox: the first message's content is found, not written again.
-        run(&strings(&["import", &kept, &eml])).unwrap();
-        assert_eq!(open(&kept).unwrap().mailbox.messages.len(), 2);
-        assert_eq!(std::fs::read_dir(format!("{kept}.blobs")).unwrap().count(), 1);
-
-        // Exported or converted, a mailbox is one file with everything in it.
-        let (one, two) = (file("one.mailcraft"), file("two.mailcraft"));
-        run(&strings(&["export", &kept, &one])).unwrap();
-        run(&strings(&["convert", &kept, &two])).unwrap();
-        for single in [&one, &two] {
-            assert!(!std::path::Path::new(&format!("{single}.blobs")).exists());
-            assert!(std::fs::read_to_string(single).unwrap().contains("Line 150 of a long message"));
-            let s = open(single).unwrap();
-            assert!(s.mailbox.messages.len() == 2 && text(&s).trim_end() == wrote.trim_end());
-        }
-        // And it is read wherever a mailbox is.
-        run(&strings(&["info", &kept])).unwrap();
-        run(&strings(&["list", &one])).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// A JMAP account (M6): `sync` makes no run of one yet. As the only account with a server, or
-    /// named, it is refused with its reason before anything is asked of a server, and the mailbox
-    /// file is left as it was.
-    #[test]
-    fn sync_makes_no_run_of_a_jmap_account_yet() {
-        let dir = std::env::temp_dir().join(format!("mailcraft-cli-jmap-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("jmap.mailcraft").to_string_lossy().to_string();
-        let mut mb = Mailbox::with_local_account("Ada Lovelace", "ada@example.org");
-        let server = mailcraft_model::JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
-        let jmap = mailcraft_model::Account {
-            email: "ada@jmap.example".into(),
-            kind: mailcraft_model::AccountKind::Jmap,
-            jmap: Some(server),
-            ..Default::default()
-        };
-        mb.add_account(jmap);
-        let bytes = mailcraft_engine::io::write_mailbox(&mb).unwrap();
-        std::fs::write(&path, &bytes).unwrap();
-        let refusal = |args: &[&str]| run(&strings(args)).unwrap_err().to_string();
-        let (alone, named) = (refusal(&["sync", &path]), refusal(&["sync", &path, "--account", "ada@jmap.example"]));
-        let reason = "ada@jmap.example is a JMAP account, and this version doesn't send and receive with one yet";
-        assert!(alone.contains(reason) && named.contains(reason), "{alone} / {named}");
-        assert_eq!(std::fs::read(&path).unwrap(), bytes);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+#[path = "main_tests.rs"]
+mod tests;

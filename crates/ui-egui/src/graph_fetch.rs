@@ -63,6 +63,11 @@ impl Fetching {
         self.background.is_some() || self.now.is_some()
     }
 
+    /// Whether a priority (`now`) fetch batch is currently in flight.
+    pub(crate) fn is_now_busy(&self) -> bool {
+        self.now.is_some()
+    }
+
     /// Whether `message` is being fetched for the owner now.
     pub fn fetching(&self, message: Id) -> bool {
         self.now.as_ref().is_some_and(|(m, ..)| m.contains(&message))
@@ -181,9 +186,14 @@ impl MailApp {
         said
     }
 
+    /// Whether `account` currently has a host fetch transport and fresh credential available.
+    pub(crate) fn can_fetch_watch_account(&self, account: Id) -> bool {
+        way(self, account).is_some()
+    }
+
     /// Fetch `messages` of `account` at once, ahead of the background. Whether they could be
     /// asked for.
-    fn fetch_now(&mut self, account: Id, messages: &[Id]) -> bool {
+    pub(crate) fn fetch_now(&mut self, account: Id, messages: &[Id]) -> bool {
         if messages.iter().all(|m| self.fetching.fetching(*m)) {
             return true;
         }
@@ -231,6 +241,9 @@ impl MailApp {
     /// Each frame: take in what came, fetch what the owner opened, and keep the background going.
     /// (Public for a host's tests, which have no window.)
     pub fn drive_fetch(&mut self) {
+        if self.data_removed {
+            return;
+        }
         self.run_held();
         self.poll_fetch_now();
         self.poll_fetch_background();
@@ -242,9 +255,11 @@ impl MailApp {
         if let Some((account, m)) = self.session.fetch_shown(self.fetching.now.is_some()) {
             self.fetch_now(account, &[m]);
         }
+        // Unfetched watch-matched messages prioritized for deferred export (D4 A).
+        self.drive_watch_fetch();
         // The background, a few at a time.
         let now = now_ms();
-        if self.fetching.background.is_some() || !self.session.fetch_background_due(now) {
+        if self.fetching.background.is_some() || self.watch_fetching || !self.session.fetch_background_due(now) {
             return;
         }
         for account in self.session.fetch_background_accounts(|kind| self.fetched_kind(kind), now) {
@@ -273,8 +288,10 @@ impl MailApp {
             Err(std::sync::mpsc::TryRecvError::Disconnected) => GraphFetchResult { offline: true, ..Default::default() },
         };
         let messages = self.fetching.now.take().map(|(messages, ..)| messages).unwrap_or_default();
+        self.watch_fetching = false;
         // What came is taken in, and what the command that waits does next is the engine's to say.
         let answered = self.session.fetch_now_answered(&messages, opening, result);
+        self.drain_watch_outbox();
         if let Some(said) = answered.refused {
             self.status(said);
         }
@@ -318,6 +335,7 @@ impl MailApp {
         }
         match take_in_fetch(&mut self.session, result) {
             Ok(said) => {
+                self.drain_watch_outbox();
                 let progress = FetchProgress::of(&said);
                 let (done, all, large) = (progress.done, progress.all, progress.large);
                 self.fetching.progress = match (progress.background(), large) {

@@ -188,6 +188,7 @@ impl MailApp {
                     // and what is left of a full Outbox goes with the next at once).
                     let made = said["pushed"].as_u64().unwrap_or(0).saturating_add(said["sent"].as_u64().unwrap_or(0));
                     self.jmap_made = self.jmap_made.saturating_add(usize::try_from(made).unwrap_or(usize::MAX));
+                    self.drain_watch_outbox();
                 }
                 Err(e) => {
                     self.status(e.to_string());

@@ -344,6 +344,7 @@ pub mod updates;
 mod view_source;
 #[cfg(test)]
 mod view_source_tests;
+pub mod watch_wiring;
 pub mod widgets;
 pub mod window_geometry;
 pub mod window_places;
@@ -723,6 +724,13 @@ pub struct Services {
     /// Web: told the interface language's code (`en`) whenever it changes, for the page's
     /// `<html lang>`.
     pub on_language: Option<Box<dyn Fn(&str)>>,
+    /// Desktop: background watch-rule webhook delivery sink (`watch_wiring::WatchWebhookSink`).
+    /// Owner-only (D2 A, D3 A): never exposed in `ui.inspect` and never modifiable by agents.
+    pub watch_webhook: Option<std::sync::Arc<dyn watch_wiring::WatchWebhookSink>>,
+    /// Desktop: owner-configured root folder for watch-rule `.md`/`.eml` exports (D4 A).
+    /// Owner-only: never persisted in `.mailcraft`, never exposed in `ui.inspect`, and never
+    /// modifiable by agents.
+    pub watch_export_root: Option<std::path::PathBuf>,
 }
 
 impl Services {
@@ -1049,6 +1057,11 @@ pub struct UiState {
     /// so that removing the data, or turning remembering off, finds the ones of mailboxes that
     /// are no longer open.
     pub remembered_keys: Vec<String>,
+    /// The names (never the secrets) of `watch-webhook-hmac:<origin>` entries registered with
+    /// the OS credential store, kept separate from `remembered_keys` so `ui.rememberSignIn`
+    /// never deletes owner-only webhook HMAC secrets and only `ui.removeAllData` forgets them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub watch_webhook_secret_keys: Vec<String>,
     /// Mailbox files whose accounts' servers the owner confirmed, with a fingerprint of the
     /// addresses and servers confirmed ([`unconfirmed`]).
     pub confirmed_mailboxes: Vec<ConfirmedMailbox>,
@@ -1157,6 +1170,7 @@ impl Default for UiState {
             remember_sign_in: true,
             sign_ins_bound: false,
             remembered_keys: Vec::new(),
+            watch_webhook_secret_keys: Vec::new(),
             confirmed_mailboxes: Vec::new(),
             dismissed_reminders: Vec::new(),
             advanced_filters: Default::default(),
@@ -2127,6 +2141,10 @@ pub struct MailApp {
     /// A Send/Receive that waits for the "sending" marks of what it sends to be written to the
     /// mailbox file before it is handed to the host ([`sending`], AU3-26).
     pub(crate) send_gate: Option<sending::Waiting>,
+    /// Unfetched watch-matched message ids prioritized for background MIME fetch (D4 A).
+    pub(crate) watch_fetch_queue: std::collections::VecDeque<Id>,
+    /// A watch-priority MIME fetch is in flight; avoid fetching its body twice in the background.
+    pub(crate) watch_fetching: bool,
 }
 
 /// A Send/Receive of one account in flight, its pieces to come. A JMAP account's run takes the place
@@ -2215,10 +2233,11 @@ fn proof_server_issue_text(issue: proof_server::Issue) -> &'static str {
 }
 
 impl MailApp {
-    pub fn new(session: Session, services: Services) -> Self {
+    pub fn new(mut session: Session, services: Services) -> Self {
+        session.set_watch_export_root(services.watch_export_root.clone());
         let saved_rev = session.rev();
         let own_mailbox = session.path.as_ref().map(|p| unconfirmed::kept_path(&p.to_string_lossy()));
-        MailApp {
+        let mut app = MailApp {
             session,
             trust_anchors_arriving: None,
             row_checks_left: 1,
@@ -2393,7 +2412,15 @@ impl MailApp {
             reading_ahead: None,
             swapping: false,
             send_gate: None,
+            watch_fetch_queue: std::collections::VecDeque::new(),
+            watch_fetching: false,
+        };
+        if let Some(sink) = app.services.watch_webhook.as_ref() {
+            sink.set_opening(app.session.openings());
+            sink.set_offline(app.offline());
         }
+        app.register_watch_webhook_secret_key();
+        app
     }
 
     pub fn with_control(mut self, rx: Receiver<ControlRequest>) -> Self {
@@ -2440,6 +2467,7 @@ impl MailApp {
     /// off (#755). The hosts call this where they would otherwise [`MailApp::apply_prefs`].
     pub fn fresh_prefs(&mut self) {
         self.session.prefs = fresh_options();
+        self.sync_watch_webhook_offline();
     }
 
     /// Restore preferences saved by [`MailApp::prefs`].
@@ -2481,6 +2509,9 @@ impl MailApp {
         // Which calendars lie over one another is a layout choice too (calendars that this
         // mailbox doesn't have are simply not found).
         (v.overlay, v.overlay_front) = (saved.overlay.iter().copied().take(200).collect(), saved.overlay_front);
+        self.migrate_watch_webhook_secret_keys();
+        self.sync_watch_webhook_offline();
+        self.register_watch_webhook_secret_key();
     }
 
     /// Whether a command exists and is enabled.
@@ -2864,6 +2895,7 @@ impl MailApp {
         let r = windows::compose_window::after_run(self, id, &before, r);
         // Work Offline, File › Account.
         send_receive::after(self, id, &r);
+        self.drain_watch_outbox();
         // A subscribed calendar's address, which only this window keeps (#209).
         self.subscribed_after(id, &params, &r);
         // Asked for the reminders: their window comes up, due or not.
@@ -3809,7 +3841,7 @@ impl MailApp {
     }
 
     /// Note the name of an entry put in the credential store (the name alone, in `ui.json`).
-    fn index_secret_key(&mut self, key: String) {
+    pub(crate) fn index_secret_key(&mut self, key: String) {
         // (A bound: a mailbox's accounts are few, and a file can't make this list grow.)
         if self.ui.remembered_keys.len() < 1000 && !self.ui.remembered_keys.contains(&key) {
             self.ui.remembered_keys.push(key);
@@ -3820,6 +3852,10 @@ impl MailApp {
     /// (whichever mailbox they were for), those of this mailbox's accounts, and the old names.
     /// Gives the names of the ones that are still there afterwards.
     pub(crate) fn forget_every_secret(&mut self) -> Vec<String> {
+        // Keep owner-only watch-webhook HMAC credentials isolated from `ui.rememberSignIn`:
+        // migrate any legacy `watch-webhook-hmac:*` entries out of `remembered_keys` so only
+        // `ui.removeAllData` (`forget_watch_webhook_secrets`) may delete them.
+        self.migrate_watch_webhook_secret_keys();
         let mut keys: Vec<String> = std::mem::take(&mut self.ui.remembered_keys);
         for a in &self.session.mailbox.accounts {
             for kind in ["password", "refresh"] {
@@ -3827,6 +3863,7 @@ impl MailApp {
             }
             keys.extend(Self::dav_secret_keys(a));
         }
+        keys.retain(|k| !k.starts_with(mailcraft_host::WEBHOOK_SECRET_PREFIX));
         keys.sort();
         keys.dedup();
         let Some(store) = &self.services.secrets else { return Vec::new() };
@@ -4404,6 +4441,7 @@ impl MailApp {
         let opening = self.session.openings();
         if opening != self.secrets_opening {
             self.secrets_opening = opening;
+            self.on_watch_opening_changed(opening);
             // A question about the mailbox that was open goes with it: it names messages and
             // accounts by ids, which the other mailbox may have too (#503).
             if matches!(self.dialog, Some(dialogs::Dialog::Confirm { .. })) {
@@ -4659,6 +4697,7 @@ impl MailApp {
                         let errors =
                             said["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                         self.graph_problems.extend(errors.unwrap_or_default());
+                        self.drain_watch_outbox();
                     }
                     Err(e) => {
                         self.graph_problems.push(e.to_string());
@@ -4841,6 +4880,7 @@ impl MailApp {
                     Ok(taken) => {
                         let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                         errors.extend(said.unwrap_or_default());
+                        self.drain_watch_outbox();
                     }
                     Err(e) => errors.push(e.to_string()),
                 },
@@ -5374,6 +5414,7 @@ impl MailApp {
                     if !said.is_empty() {
                         self.note_sync_problems(account, &said, false);
                     }
+                    self.drain_watch_outbox();
                 }
                 Err(e) => {
                     self.status(e.to_string());
@@ -6324,6 +6365,9 @@ impl MailApp {
         // And a window that was still opening its mailbox has nothing to write.
         if self.data_removed || self.opening.is_some() {
             return Ok(());
+        }
+        if let Err(err) = self.session.save_watch_if_dirty() {
+            log::warn!("saving watch rules sidecar on exit failed: {err}");
         }
         let unsaved = self.autosave && self.session.path.is_some() && (self.session.dirty || self.session.rev() != self.saved_rev);
         if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {

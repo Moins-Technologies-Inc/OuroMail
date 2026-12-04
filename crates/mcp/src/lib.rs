@@ -15,6 +15,7 @@ pub mod backend;
 pub mod files;
 pub mod server;
 pub mod tools;
+mod watch_tools;
 
 pub use backend::{Backend, Remote};
 pub use mailcraft_engine::agent::Class;
@@ -104,6 +105,9 @@ impl Backend for Headless {
     fn describe(&self) -> String {
         "headless session (no window)".into()
     }
+    fn flush(&mut self) -> Result<(), String> {
+        self.session.save_watch_if_dirty().map(|_| ())
+    }
 }
 
 #[cfg(test)]
@@ -126,3 +130,5 @@ mod shared_window_tests;
 mod tests;
 #[cfg(test)]
 mod undo_zone_tests;
+#[cfg(test)]
+mod watch_tests;

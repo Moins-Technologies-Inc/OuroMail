@@ -52,6 +52,8 @@ pub enum Object {
     Account,
     /// A rule.
     Rule,
+    /// A watch rule.
+    Watch,
     /// A signature.
     Signature,
     /// A message being written: the one named, or the current one, whole.
@@ -141,6 +143,7 @@ pub fn object(id: &str) -> Option<Object> {
         | "junk.remove"
         | "junk.list" => Account,
         "rules.add" | "rules.remove" | "rules.enable" | "rules.list" | "rules.move" | "rules.keepOnServer" => Rule,
+        "watch.add" | "watch.update" | "watch.done" | "watch.remove" => Watch,
         "proof.change" => Compose,
         "signature.importOutlook" => return None,
         _ if id.starts_with("signature.") => Signature,
@@ -242,6 +245,7 @@ pub struct Shown {
     /// state, independent of unrelated UI selection.
     pinned: Option<Pinned>,
     proof: Option<u64>,
+    watch: Option<u64>,
     /// For a correction, the owner's own question with the words it replaces and puts in
     /// ([`Shown::correction`]); `None` when it can't be shown, and then no yes runs it.
     owner: Option<ForOwner>,
@@ -324,6 +328,7 @@ impl Shown {
             return None;
         }
         let proof = proof_state(&keys, s, id, params);
+        let watch = if object == Object::Watch { watch_state(&keys, s, id, params) } else { None };
         let owner = if id == "proof.change" {
             super::correction_question(s, params).ok().map(|question| ForOwner { text: question.render(), question })
         } else {
@@ -341,6 +346,7 @@ impl Shown {
             people: people(s, id, object, params),
             dav,
             proof,
+            watch,
             owner,
             pinned,
         })
@@ -380,6 +386,12 @@ impl Shown {
         let proof = proof_state(&self.keys, s, id, params);
         if self.proof != proof || (id == "proof.change" && proof.is_none()) {
             return changed();
+        }
+        if self.object == Object::Watch {
+            let now_watch = watch_state(&self.keys, s, id, params);
+            if self.watch != now_watch || now_watch.is_none() {
+                return changed();
+            }
         }
         // What the owner read is what a yes writes: a question that couldn't be shown is never
         // answered, and one whose fields would now read otherwise has changed.
@@ -882,4 +894,11 @@ impl std::io::Write for Digest {
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
     }
+}
+
+/// Pinned digest of watch-rule approval context (mailbox opening, command + params, target rule).
+fn watch_state(keys: &RandomState, s: &Session, id: &str, params: &Value) -> Option<u64> {
+    let mut out = Digest(keys.build_hasher());
+    written(&mut out, &crate::cmd::watch::binding_snapshot(s, id, params))?;
+    Some(out.0.finish())
 }

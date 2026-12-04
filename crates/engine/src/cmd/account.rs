@@ -1515,8 +1515,17 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     adopt_listed(mb, account, &mut on_server, &result.listed);
     // Only what is really new counts as new: not the server's copy of a message that was here.
     let mut counts = Counts::default();
-    for delta in std::mem::take(&mut result.folders) {
-        take_in(mb, account, &mut on_server, delta, (gmail_moves, &moved_now), &mut counts, now);
+    let watch = &mut s.watch;
+    let mut watch_events = Vec::new();
+    {
+        let mut on_arrival = |mb: &Mailbox, id: Id| {
+            if !watch.rules.is_empty() {
+                watch_events.extend(mailcraft_model::watch::evaluate_messages(watch, mb, &[id], now, mailcraft_model::watch::MatchReason::Pattern));
+            }
+        };
+        for delta in std::mem::take(&mut result.folders) {
+            take_in(mb, account, &mut on_server, delta, (gmail_moves, &moved_now), &mut counts, now, &mut on_arrival);
+        }
     }
     moved_in_for_good(mb, account);
     result.errors.append(&mut counts.notes);
@@ -1525,6 +1534,7 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     }
     // Not through `run` when the host calls this, so say it here: the lists are out of date.
     s.mailbox_changed();
+    s.record_watch_matches(&watch_events);
     (counts, sent)
 }
 
@@ -2226,6 +2236,7 @@ fn take_in(
     (gmail_moves, moved_now): (bool, &HashSet<u64>),
     counts: &mut Counts,
     now: mailcraft_time::Timestamp,
+    on_arrival: &mut dyn FnMut(&Mailbox, Id),
 ) {
     if delta.remote.is_empty() {
         return;
@@ -2368,6 +2379,8 @@ fn take_in(
             // isn't the rules' to file, and a safe sender's taken out of Junk E-mail goes through
             // them as any mail arriving in the Inbox does.
             let sorted = sorting && uid > old_seen && mb.sort_junk(id);
+            // D7 A ordering: evaluate watch rules AFTER sort_junk and BEFORE apply_rules.
+            on_arrival(mb, id);
             if inbox != sorted {
                 mb.apply_rules(id);
             }
@@ -2376,6 +2389,8 @@ fn take_in(
                 on_server.by_uid.remove(&(folder, uid));
                 on_server.leaving.insert((folder, uid));
             }
+        } else {
+            on_arrival(mb, id);
         }
         counts.new += usize::from(arriving);
     }

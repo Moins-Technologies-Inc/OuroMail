@@ -127,6 +127,8 @@ enum Setup {
     Synced,
     /// A draft with a proofing finding to correct.
     ProofDraft,
+    /// An existing watch rule for update/done/remove.
+    Watch,
 }
 
 /// One row for every command an agent can be asked about: its params in the sample mailbox and
@@ -227,6 +229,10 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("rules.fromMessage", "{}", Setup::None),
     ("rules.move", r#"{"id": $rule}"#, Setup::None),
     ("rules.keepOnServer", r#"{"id": $rule}"#, Setup::None),
+    ("watch.add", r#"{"id": "billing", "label": "Billing", "fromContains": ["billing@acme.example"], "retroactive": false}"#, Setup::None),
+    ("watch.update", r#"{"id": "billing", "label": "Billing Updated"}"#, Setup::Watch),
+    ("watch.done", r#"{"id": "billing"}"#, Setup::Watch),
+    ("watch.remove", r#"{"id": "billing"}"#, Setup::Watch),
     ("junk.blockSender", "{}", Setup::None),
     ("junk.neverBlockSender", "{}", Setup::None),
     ("junk.neverBlockDomain", "{}", Setup::None),
@@ -405,6 +411,10 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
             if redo {
                 a.execute("edit.undo", json!({})).unwrap();
             }
+        }
+        Setup::Watch => {
+            a.execute("watch.add", json!({"id": "billing", "label": "Billing", "fromContains": ["billing@acme.example"], "retroactive": false}))
+                .unwrap();
         }
     }
 }
