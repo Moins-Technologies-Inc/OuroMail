@@ -314,7 +314,7 @@ fn a_removal_stops_the_pictures_from_writing_and_marks_the_data_as_removed() {
     let scratch = Scratch::new("pictures");
     fill(&scratch);
     let pictures = crate::picture_cache::Cache::at(scratch.join("config/mailcraft/pictures"));
-    let wipe = Wipe { roots: roots(&scratch), pictures: Some(pictures.clone()) };
+    let wipe = Wipe { roots: roots(&scratch), pictures: Some(pictures.clone()), watch_webhook: None };
     assert!(!begun() && may_install_at_exit(false));
 
     wipe.erase(None);
@@ -328,4 +328,57 @@ fn a_removal_stops_the_pictures_from_writing_and_marks_the_data_as_removed() {
     assert!(!pictures.put("https://example.org/a.png", &png));
     pictures.flush();
     assert!(!scratch.join("config/mailcraft").exists());
+}
+
+#[test]
+fn watch_sidecars_inside_settings_are_wiped_and_external_ones_are_kept() {
+    let scratch = Scratch::new("watch-sidecars");
+    fill(&scratch);
+    let watch_main = scratch.file("config/mailcraft/mailbox.mailcraft.watch.json", r#"{"version":1,"rules":[]}"#);
+    let watch_dmg = scratch.file("config/mailcraft/mailbox.mailcraft.watch.json.damaged-1700000000", "corrupt");
+    let ext_mb = scratch.file("Documents/work.mailcraft", "headers");
+    let ext_watch = scratch.file("Documents/work.mailcraft.watch.json", r#"{"version":1,"rules":[]}"#);
+
+    let report = erase(&roots(&scratch), Some(&ext_mb));
+
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert!(!watch_main.exists(), "<settings>/mailbox.mailcraft.watch.json must be wiped");
+    assert!(!watch_dmg.exists(), "<settings>/mailbox.mailcraft.watch.json.damaged-* must be wiped");
+    assert!(ext_mb.exists(), "external mailbox must stay");
+    assert!(ext_watch.exists(), "external mailbox watch sidecar must stay");
+    assert!(
+        report.left.iter().any(|(p, why)| p == &ext_watch.display().to_string() && *why == Why::KeptByOwner),
+        "external watch sidecar must be listed as KeptByOwner: {:?}",
+        report.left
+    );
+    // Watch sidecars must sit in tier 2 (never tier 0/1) so they never block blob cleanup or stay behind.
+    assert_eq!(tier("mailbox.mailcraft.watch.json", false), 2);
+    assert_eq!(tier("mailbox.mailcraft.watch.json.damaged-1700000000", false), 2);
+}
+
+/// SM14: `Wipe::erase` must invoke `watch_webhook.mark_data_removed()` before wiping folders.
+#[test]
+fn sm14_wipe_erase_calls_watch_webhook_mark_data_removed() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    struct Hook(Arc<AtomicBool>);
+    impl mailcraft_ui_egui::watch_wiring::WatchWebhookSink for Hook {
+        fn enqueue(&self, _opening: u64, _event: mailcraft_model::watch::WatchEvent) {}
+        fn set_opening(&self, _opening: u64) {}
+        fn set_offline(&self, _offline: bool) {}
+        fn mark_data_removed(&self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    let scratch = Scratch::new("watch-webhook-wipe");
+    fill(&scratch);
+    let flag = Arc::new(AtomicBool::new(false));
+    let wipe = Wipe { roots: roots(&scratch), pictures: None, watch_webhook: Some(Arc::new(Hook(Arc::clone(&flag)))) };
+
+    let report = wipe.erase(None);
+
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert!(flag.load(Ordering::SeqCst), "SM14: Wipe::erase must call watch_webhook.mark_data_removed()");
 }

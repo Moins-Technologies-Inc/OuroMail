@@ -176,6 +176,7 @@ impl MailApp {
                 Ok(taken) => {
                     let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                     errors.extend(said.unwrap_or_default());
+                    self.drain_watch_outbox();
                 }
                 Err(e) => errors.push(e.to_string()),
             }

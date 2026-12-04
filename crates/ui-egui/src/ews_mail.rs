@@ -194,6 +194,7 @@ impl MailApp {
                     }
                     let errors = said["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                     self.note_sync_problems(account, &errors.unwrap_or_default(), false);
+                    self.drain_watch_outbox();
                 }
                 Err(e) => {
                     self.status(e.to_string());

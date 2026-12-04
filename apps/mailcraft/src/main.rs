@@ -150,6 +150,7 @@ mod unconfirmed_flow;
 #[cfg(test)]
 mod update_flow;
 mod updater;
+mod watch_webhook;
 mod wipe;
 
 use std::path::PathBuf;
@@ -311,6 +312,7 @@ impl eframe::App for App {
         open_pages(ui.ctx(), frame);
     }
     fn on_exit(&mut self) {
+        self.0.shutdown_watch_webhook();
         self.0.forget_outlook_signatures();
         // A window closed while its mailbox was still opening has nothing to save (#519).
         if !self.0.is_opening() {
@@ -1166,6 +1168,7 @@ fn services(
     ctx: egui::Context,
     kept_pictures: Option<std::sync::Arc<picture_cache::Cache>>,
     updates: Option<&HostUpdates>,
+    watch_cli: &watch_webhook::WatchCliFlags,
 ) -> Services {
     let pictures_ctx = ctx.clone();
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -1198,7 +1201,16 @@ fn services(
     let pst_ctx = ctx.clone();
     let alert_ctx = ctx.clone();
     let autodiscover_ctx = ctx.clone();
-    let (keys_ctx, keys_store) = (ctx.clone(), secrets::store());
+    let shared_secrets = secrets::store();
+    let (keys_ctx, keys_store) = (ctx.clone(), shared_secrets.clone());
+    let watch_webhook_sink: Option<std::sync::Arc<dyn mailcraft_ui_egui::watch_wiring::WatchWebhookSink>> =
+        watch_cli.webhook.clone().and_then(|cfg| match watch_webhook::DesktopWatchWebhook::start(cfg, shared_secrets.clone(), 0, false) {
+            Ok(adapter) => Some(adapter as std::sync::Arc<dyn mailcraft_ui_egui::watch_wiring::WatchWebhookSink>),
+            Err(e) => {
+                log::error!("watch webhook worker could not start: {e}");
+                None
+            }
+        });
     let attachment_preview = attachment_render::service(&ctx);
     let (sync_ctx, sign_in_ctx, graph_ctx, mx_ctx, test_ctx) = (ctx.clone(), ctx.clone(), ctx.clone(), ctx.clone(), ctx);
     let sync_cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -1439,7 +1451,9 @@ fn services(
         open_file: opened_files()
             .map(|opened| Box::new(move |name: &str, bytes: &[u8]| opened.open(name, bytes)) as Box<dyn Fn(&str, &[u8]) -> Result<(), String>>),
         attachment_preview,
-        secrets: secrets::store(),
+        secrets: shared_secrets,
+        watch_webhook: watch_webhook_sink.clone(),
+        watch_export_root: watch_cli.export_dir.clone(),
         // File › Options › Security (#30 R13): the owner's own certificates and keys listed,
         // GnuPG's valid keys read, and a key file imported, each on a thread of its own.
         own_keys: Some(Box::new(move |job| {
@@ -1449,7 +1463,7 @@ fn services(
         // File › Info › Remove MailCraft's data from this computer (#177): the folders this
         // program works in, and no others. Not offered by a run that keeps nothing.
         data_wipe: prefs_enabled().then(|| {
-            Box::new(wipe::Wipe { roots: wipe::Roots::of_this_program(), pictures: wipe_pictures })
+            Box::new(wipe::Wipe { roots: wipe::Roots::of_this_program(), pictures: wipe_pictures, watch_webhook: watch_webhook_sink })
                 as Box<dyn mailcraft_ui_egui::data_removal::DataWipe>
         }),
         // File › Info › Open MailCraft's data folder (#460): the settings folder, and the opener
@@ -1675,6 +1689,9 @@ fn main() -> eframe::Result {
     let mut files = Vec::new();
     let mut sample = false;
     let mut mailbox_path: Option<PathBuf> = None;
+    let mut watch_export_dir: Option<String> = None;
+    let mut watch_webhook_url: Option<String> = None;
+    let mut watch_webhook_allow_remote_https = false;
     let mut after_update = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -1683,6 +1700,21 @@ fn main() -> eframe::Result {
             "--control-agents-only" => control_agents_only = true,
             "--sample" => sample = true,
             "--mailbox" => mailbox_path = args.next().map(PathBuf::from),
+            "--watch-export-dir" => match args.next() {
+                Some(v) => watch_export_dir = Some(v),
+                None => {
+                    eprintln!("ouromail: --watch-export-dir requires a folder path");
+                    std::process::exit(2);
+                }
+            },
+            "--watch-webhook-url" => match args.next() {
+                Some(v) => watch_webhook_url = Some(v),
+                None => {
+                    eprintln!("ouromail: --watch-webhook-url requires a URL");
+                    std::process::exit(2);
+                }
+            },
+            "--watch-webhook-allow-remote-https" => watch_webhook_allow_remote_https = true,
             // Started by the version this one replaced: it is let go first.
             self_update::AFTER_UPDATE => after_update = true,
             "--version" => {
@@ -1692,6 +1724,14 @@ fn main() -> eframe::Result {
             _ => files.push(a),
         }
     }
+    let watch_cli =
+        match watch_webhook::parse_watch_cli_flags(watch_export_dir.as_deref(), watch_webhook_url.as_deref(), watch_webhook_allow_remote_https) {
+            Ok(flags) => flags,
+            Err(e) => {
+                eprintln!("ouromail: {e}");
+                std::process::exit(2);
+            }
+        };
     // OuroMail's own settings folder, at its first start: what MailCraft kept is copied into it
     // once (`migrate_settings`), MailCraft's folder only read. Never for the sample, nor for a run
     // that keeps no settings; a `--mailbox` run keeps its settings, logs and keys in that folder
@@ -1870,7 +1910,7 @@ fn main() -> eframe::Result {
                 session.dav_enabled = std::env::var("MAILCRAFT_DAV").is_ok_and(|v| v == "1");
                 // A run that keeps its mailbox and its settings keeps downloaded pictures too.
                 let kept_pictures = if kept && !sample && prefs_enabled() { keep_pictures() } else { None };
-                let mut services = services(file_dialog, ctx.clone(), kept_pictures, host_updates.as_ref());
+                let mut services = services(file_dialog, ctx.clone(), kept_pictures, host_updates.as_ref(), &watch_cli);
                 services.window_identity = Some(mailcraft_ui_egui::windows::WindowIdentity {
                     icon: app_icon_for(ctx.global_style().visuals.dark_mode).map(std::sync::Arc::new),
                     app_id: Some(APP_ID.into()),

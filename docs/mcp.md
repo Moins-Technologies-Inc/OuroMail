@@ -260,7 +260,7 @@ app's Send/Receive) delivers it.
 | `parity` | feature coverage |
 | `status` | whether the mailbox is open; while the window still opens it at launch, every other tool is answered "the mailbox is still opening" |
 | `watch_list` / `watch_events` | list per-mailbox watch rules (`safe`); query and acknowledge recorded watch events (`safe`; sender-controlled fields including `rfcMessageId`, `attachments`, `exportMd` and `exportEml` come framed as untrusted data) |
-| `watch_add` / `watch_update` / `watch_done` / `watch_remove` | add, update (with `null` clears), mark done, or remove watch rules (`settings`; `exportDir` is a validated relative subdirectory inside the owner-configured host `--watch-export-dir` root) |
+| `watch_add` / `watch_update` / `watch_done` / `watch_remove` | add, update (with `null` clears), mark done, or remove watch rules (`settings`; `exportDir` is a validated relative subdirectory inside the owner-configured host `--watch-export-dir` root; webhook URL, `--watch-webhook-allow-remote-https`, `OUROMAIL_WATCH_WEBHOOK_SECRET`, and `--watch-export-dir` are owner-only launch flags on desktop and `sync` and are never exposed in `ui.inspect` or writable by agents) |
 | `screenshot`, `click`, `key`, `ui_inspect` | the window (with `--connect` only) |
 
 Everything else goes through `execute`: replying (`mail.reply`, `compose.set`, `compose.send`),

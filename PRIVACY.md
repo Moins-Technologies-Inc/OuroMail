@@ -53,6 +53,16 @@ send ([Problem reports](#problem-reports)).
   and run LanguageTool itself, it is kept in the `proofing` folder of the settings folder (Remove
   MailCraft's data removes it), started only when you press Start, and stopped when you press Stop
   or close MailCraft; it needs Java 17 or newer, which MailCraft never installs.
+- **Email watch rules and local exports (opt-in, OuroMail)**: watch rules and their bounded
+  event log are stored in a per-mailbox sidecar file (`<mailbox>.watch.json`) beside your mailbox
+  file (with `0600` permissions on Unix) rather than inside the `.mailcraft` mailbox record, and
+  are wiped together with `<settings>/` when you run File › Info › Remove MailCraft's data from
+  this computer (sidecars of mailboxes kept outside `<settings>/` are left untouched and listed).
+  Local `.md` and `.eml` exports for matching messages are written only when you explicitly start
+  the desktop app or CLI with an owner-only `--watch-export-dir <DIR>` root; every rule's
+  `exportDir` is restricted to a validated relative subfolder inside that root (symlinks and `..`
+  are refused), files never overwrite existing ones, and exported files are marked as from the
+  Internet. Agents can never choose or inspect `--watch-export-dir`.
 - **Recent files for attachments** on Windows are read from Windows Recent Items when the menu
   opens. The list stays on the computer. Files behind reparse points, including OneDrive
   Files On-Demand entries, are omitted.
@@ -103,6 +113,7 @@ MailCraft connects only to these, over encrypted connections:
 | LanguageTool's project (`languagetool.org`), to download the LanguageTool grammar server, in the desktop app | Only when you have chosen to let MailCraft run LanguageTool in File › Options and press Download there; never by itself, never when you open Options or check the installation, and never for an agent | One HTTPS request for the LanguageTool 6.6 archive this build pins (`https://languagetool.org/download/LanguageTool-6.6.zip`), following at most three redirects on that same host, with no cookie, no sign-in and nothing about you. The archive is checked against the size and checksum this build pins before it is unpacked, and is not kept afterwards |
 | GitHub's API (`api.github.com`), to see whether a new version is out | Off unless you turn it on (the program asks once, and the switch in File › About changes it): then at most once a day; and whenever you press Check for Updates in File › About | One request for the newest release of MailCraft's repository (`GET /repos/UCS-Care-Group/mailcraft/releases/latest`), with nothing about you, your accounts, your mail or this computer in it, not even the version you run |
 | GitHub's release downloads (`github.com`, and `objects.githubusercontent.com` or `release-assets.githubusercontent.com`, where GitHub sends those), to download a new version | Only for a copy installed from the Windows `.msi`, the macOS app or a Linux AppImage, while the daily check is on and File › About › Install updates automatically is on (as it is unless you, or your organisation, turn it off); when a check finds a newer release | Requests for three files of that release: its list of checksums, the signature over it, and the package for your kind of computer. Nothing about you, your accounts, your mail or the version you run. The package is kept in the program's own folder, installed only when MailCraft's release signature says it is the project's own (when you press Restart to update, or when you quit), and deleted otherwise. Installing it connects to nothing |
+| A watch-rule webhook endpoint you configure (`--watch-webhook-url`), in the desktop app and `ouromail-cli sync` | Off by default; runs only when you explicitly pass `--watch-webhook-url` at launch (never configurable or readable by scripts or AI agents, and never stored inside `.mailcraft` files). Loopback addresses only (`127.0.0.1`, `[::1]`, or `localhost`, with resolved-IP filtering on both `http://` and `https://`) unless you also pass `--watch-webhook-allow-remote-https` (which requires `https://` to public IP addresses only and follows zero redirects). Every delivery is paused while Work Offline is on, stale deliveries are dropped when you open another mailbox, and Remove MailCraft's data stops delivery and forgets every `watch-webhook-hmac:*` credential (never deleted by turning off remembered sign-ins) | One HTTP `POST` per matched watch event (bounded JSON metadata `<= 64 KiB` with all sender-controlled fields framed as untrusted data, no cookies, no mail credentials), signed with `HMAC-SHA256` (`X-OuroMail-Signature-256`). Desktop `ouromail` reads an origin-bound secret from your OS credential store (`watch-webhook-hmac:<origin>`) with fallback to `OUROMAIL_WATCH_WEBHOOK_SECRET`; `ouromail-cli sync` reads `OUROMAIL_WATCH_WEBHOOK_SECRET` only (not the OS credential store, and never a CLI argument). If no secret is available, delivery fails closed and sends nothing |
 | The project's report relay (`mailcraft.work/api/report`), in the desktop app | Only when you press Send report (or Try again) in Help › Report a Problem; never by itself, never again by itself, and never for a script or an agent | One request, over HTTPS, with what the window showed you: the title, what you wrote, MailCraft's version and your platform, the GitHub username if you gave one, and the diagnostics if you left them ticked. No account, address, mailbox name, computer name or identifier, no cookie, no sign-in. The relay sees your IP address, as any web server does ([Problem reports](#problem-reports)) |
 
 Nothing in a message runs, and nothing in a message is fetched unless you ask for its pictures, or ask to unsubscribe from a list in one click (then only the list's address is told, as above). A message's own style sheet is read for how the message looks (colours, sizes, spacing, what the sender hid), but nothing in it is ever fetched: a sheet's `@import`, its fonts and its pictures are ignored, and a link it styles is never shown as visited. A picture a message puts behind part of itself (a banner, a paper texture) is shown only when it is attached to the message or written into it; one on the web is never fetched for that, even when you allow the message's pictures. Its `@media` rules are tested against two things on your own computer and nothing else: how wide the message is laid out in the reading pane, and whether your window is dark; the program sends neither to anyone. One consequence to know: once you allow pictures, a message can show a different picture in a dark window, or at each of several widths, and the picture for the look on screen is fetched, so its server can tell from which address was asked for that your window is dark and how wide the message is laid out, to within a few pixels (it is told nothing else, and nothing is fetched until you allow pictures). What a sender hid in a message (a line of preview text, the other copy of a desktop and mobile pair) is not shown to you and is not quoted in your replies, but it is kept with the message on your computer, so that your search and your rules can find it, and it is what an agent you have allowed to read your mail is given as the message's text. The one other thing fetched for your mail is a sender's picture, and only once you turn sender images on.
@@ -393,10 +404,20 @@ not in a release yet are marked "when the app is released".
 
 MailCraft can be driven by scripts and AI agents through a control channel and an MCP server.
 Both are off unless you start the program with them, listen on your own computer only, and take
-requests only with a key the program keeps in a file in your settings folder.
+requests only with a key the program keeps in a file in your settings folder. Watch-rule reads
+(`watch.list`, `watch.events`) frame all sender-controlled fields as untrusted data; adding,
+editing, completing or removing watch rules requires owner `settings` approval; and host-level
+export roots (`--watch-export-dir`), webhook URLs (`--watch-webhook-url`), remote HTTPS opt-in,
+and HMAC secrets are strictly owner-only and never exposed in `ui.inspect` or modifiable by
+agents.
 
 ## Changes and contact
 
 This statement lives in the project's repository, and its history shows every change:
 <https://github.com/UCS-Care-Group/mailcraft/blob/main/PRIVACY.md>. Questions and reports:
 <https://github.com/UCS-Care-Group/mailcraft/issues>.
+
+## Revision history
+
+| Date | Change | Description |
+| --- | --- | --- |

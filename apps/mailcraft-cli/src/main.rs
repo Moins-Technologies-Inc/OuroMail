@@ -11,6 +11,9 @@ use mailcraft_engine::Session;
 use mailcraft_model::Mailbox;
 use serde_json::{Value, json};
 
+mod watch_cli_support;
+use watch_cli_support::{CliWatchWebhook, finish_sync, resolve_mcp_watch_export_root, resolve_sync_watch_options, validate_watch_export_dir};
+
 const USAGE: &str = "\
 mailcraft-cli — MailCraft from the command line
 
@@ -45,7 +48,10 @@ USAGE:
   mailcraft-cli run [--file F | --sample] [--watch-export-dir DIR] --cmd 'id={json}' [--cmd ...] [--save OUT] [--print]
                                                 run commands headlessly, then save
   mailcraft-cli sync <mailbox> [--account EMAIL] [--watch-export-dir DIR]
+                     [--watch-webhook-url URL] [--watch-webhook-allow-remote-https]
                                                 Send/Receive with the account's mail server; the
+                                                webhook HMAC secret is read from
+                                                OUROMAIL_WATCH_WEBHOOK_SECRET (never a flag); the
                                                 password is read from MAILCRAFT_PASSWORD. An account
                                                 that signs in on its provider's page prints the
                                                 page to open (application id: MAILCRAFT_MS_CLIENT_ID),
@@ -221,46 +227,6 @@ fn write_stdout(write: impl FnOnce(&mut std::io::StdoutLock<'static>) -> std::io
     Ok(())
 }
 
-/// Validate an owner-supplied `--watch-export-dir <DIR>` root: normalize trailing slashes and
-/// `/.`, reject `..`, refuse symlinks and non-directories, and return its canonical path.
-fn validate_watch_export_dir(cmd: &str, raw: &str) -> Result<std::path::PathBuf, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(format!("{cmd}: --watch-export-dir must not be empty"));
-    }
-    let path = std::path::Path::new(trimmed);
-    if path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
-        return Err(format!("{cmd}: --watch-export-dir must not contain `..`"));
-    }
-    let norm: std::path::PathBuf = path.components().collect();
-    if norm.as_os_str().is_empty() {
-        return Err(format!("{cmd}: --watch-export-dir is invalid"));
-    }
-    let meta = std::fs::symlink_metadata(&norm).map_err(|e| format!("{cmd}: --watch-export-dir {raw}: {e}"))?;
-    if meta.file_type().is_symlink() {
-        return Err(format!("{cmd}: --watch-export-dir {raw}: must not be a symlink"));
-    }
-    if !meta.file_type().is_dir() {
-        return Err(format!("{cmd}: --watch-export-dir {raw}: not a folder"));
-    }
-    std::fs::canonicalize(&norm).map_err(|e| format!("{cmd}: --watch-export-dir {raw}: {e}"))
-}
-
-/// Persist `<mailbox>.watch.json` and the mailbox after a sync run, surface any non-fatal watch
-/// warning on stderr, and attach `watchMatches` to the printed JSON summary.
-fn finish_sync(s: &mut Session, path: &str, mut applied: Value) -> Result<Value, Failure> {
-    let watch_matches = s.take_watch_outbox().len();
-    s.save_watch_if_dirty().map_err(|e| format!("sync: could not save watch rules sidecar: {e}"))?;
-    s.run("file.save", &json!({"path": path}))?;
-    if let Some(obj) = applied.as_object_mut() {
-        obj.insert("watchMatches".into(), json!(watch_matches));
-    }
-    if let Some(warn) = s.watch_warning() {
-        eprintln!("sync: warning: {warn}");
-    }
-    Ok(applied)
-}
-
 /// What `sync` says when the owner signed in on the provider's page as somebody other than the
 /// account (#103): nothing of that sign-in is used. (It names nobody: this is printed.)
 const SOMEONE_ELSE: &str = "sync: you signed in as somebody other than this account; sign in again with the account's own address";
@@ -268,7 +234,7 @@ const SOMEONE_ELSE: &str = "sync: you signed in as somebody other than this acco
 /// `sync` for an account kept in step through Microsoft Graph: the folder changes made here go
 /// up and the folders are listed. The token for Graph is taken from `MAILCRAFT_ACCESS_TOKEN`, or
 /// the owner signs in on Microsoft's page (for Graph, with `Mail.ReadWrite`).
-fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str) -> Result<(), Failure> {
+fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str, watch_webhook: Option<&CliWatchWebhook>) -> Result<(), Failure> {
     let request = mailcraft_engine::cmd::graph_mail::graph_mail_request(s, account)?;
     let token = match std::env::var("MAILCRAFT_ACCESS_TOKEN") {
         Ok(token) => token,
@@ -313,7 +279,7 @@ fn sync_graph(s: &mut Session, account: mailcraft_model::Id, path: &str) -> Resu
         eprintln!("sync: {e}");
     }
     let applied = mailcraft_engine::cmd::graph_mail::apply_graph_mail(s, result)?;
-    let applied = finish_sync(s, path, applied)?;
+    let applied = finish_sync(s, path, applied, watch_webhook)?;
     print_json(&applied)?;
     if failed { Err(Failure::Error("sync: finished with errors".into())) } else { Ok(()) }
 }
@@ -511,12 +477,13 @@ fn run(args: &[String]) -> Result<(), Failure> {
             Ok(())
         }
         "sync" => {
-            let pos = positionals("sync", &rest, &[value("--account"), value("--watch-export-dir")])?;
+            let pos = positionals(
+                "sync",
+                &rest,
+                &[value("--account"), value("--watch-export-dir"), value("--watch-webhook-url"), flag("--watch-webhook-allow-remote-https")],
+            )?;
+            let (watch_export_root, watch_webhook) = resolve_sync_watch_options(&rest)?;
             let path = pos.first().ok_or_else(missing)?;
-            let watch_export_root = match arg_value(&rest, "--watch-export-dir") {
-                Some(dir) => Some(validate_watch_export_dir("sync", &dir)?),
-                None => None,
-            };
             let mut s = open(path)?;
             s.set_watch_export_root(watch_export_root);
             let account = match arg_value(&rest, "--account") {
@@ -544,7 +511,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             // An account kept in step through Microsoft Graph (R3):
             // its folders, through Graph alone.
             if s.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft) {
-                return sync_graph(&mut s, account, path);
+                return sync_graph(&mut s, account, path, watch_webhook.as_ref());
             }
             let mut request = mailcraft_engine::cmd::account::sync_request(&s, account)?;
             // Secrets come from the environment or a sign-in, never from the command line (which
@@ -610,7 +577,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 eprintln!("sync: {e}");
             }
             let applied = mailcraft_engine::cmd::account::apply_sync(&mut s, result)?;
-            let applied = finish_sync(&mut s, path, applied)?;
+            let applied = finish_sync(&mut s, path, applied, watch_webhook.as_ref())?;
             print_json(&applied)?;
             if failed { Err(Failure::Error("sync: finished with errors".into())) } else { Ok(()) }
         }
@@ -680,23 +647,15 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 Some(dir) => Some(mailcraft_mcp::files::FilesDir::new(std::path::Path::new(&dir)).map_err(|e| format!("mcp: {e}"))?),
                 None => None,
             };
-            let watch_export_arg = arg_value(&rest, "--watch-export-dir");
-            let backend: Box<dyn mailcraft_mcp::Backend> = match arg_value(&rest, "--connect") {
-                Some(addr) => {
-                    if watch_export_arg.is_some() {
-                        return Err("mcp: --watch-export-dir is for headless mode only (the desktop app owns its own export folder)".into());
-                    }
-                    Box::new(
-                        mailcraft_mcp::Remote::connect(&addr)
-                            .map_err(|e| format!("mcp: can't reach the MailCraft app at {addr}: {e}"))?
-                            .with_allow(allow.clone()),
-                    )
-                }
+            let connect = arg_value(&rest, "--connect");
+            let watch_export_root = resolve_mcp_watch_export_root(&rest, connect.is_some())?;
+            let backend: Box<dyn mailcraft_mcp::Backend> = match connect {
+                Some(addr) => Box::new(
+                    mailcraft_mcp::Remote::connect(&addr)
+                        .map_err(|e| format!("mcp: can't reach the MailCraft app at {addr}: {e}"))?
+                        .with_allow(allow.clone()),
+                ),
                 None => {
-                    let watch_export_root = match watch_export_arg {
-                        Some(dir) => Some(validate_watch_export_dir("mcp", &dir)?),
-                        None => None,
-                    };
                     let mut session = match (arg_value(&rest, "--file"), rest.iter().any(|a| a == "--sample")) {
                         (Some(f), _) => open(&f)?,
                         (None, true) => sample(),

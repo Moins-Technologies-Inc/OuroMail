@@ -364,3 +364,327 @@ fn cli_run_supports_watch_export_dir_and_exports_retroactive_matches() {
     assert!(export_root.join(md_rel).is_file(), "exported .md missing on disk: {md_rel}");
     assert!(export_root.join(eml_rel).is_file(), "exported .eml missing on disk: {eml_rel}");
 }
+
+#[derive(Clone, Debug)]
+struct CapturedWebhook {
+    headers: std::collections::HashMap<String, String>,
+    body: Vec<u8>,
+}
+
+struct WebhookReceiver {
+    port: u16,
+    hits: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    reqs: std::sync::Arc<std::sync::Mutex<Vec<CapturedWebhook>>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl WebhookReceiver {
+    fn start(status_line: &'static str) -> Self {
+        use std::io::Read;
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::sync::{Arc, Mutex};
+        use std::time::Duration;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let reqs = Arc::new(Mutex::new(Vec::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (h_hits, h_reqs, h_stop) = (Arc::clone(&hits), Arc::clone(&reqs), Arc::clone(&stop));
+        let handle = std::thread::spawn(move || {
+            while !h_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                        let mut buf = Vec::new();
+                        let mut tmp = [0u8; 4096];
+                        let head_end = loop {
+                            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                break Some(pos);
+                            }
+                            match stream.read(&mut tmp) {
+                                Ok(0) | Err(_) => break None,
+                                Ok(n) => buf.extend_from_slice(&tmp[..n]),
+                            }
+                        };
+                        if let Some(head_end) = head_end {
+                            let head = String::from_utf8_lossy(&buf[..head_end]).into_owned();
+                            let mut headers = std::collections::HashMap::new();
+                            for line in head.split("\r\n").skip(1) {
+                                if let Some((k, v)) = line.split_once(':') {
+                                    headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+                                }
+                            }
+                            let content_len: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
+                            let body_start = head_end + 4;
+                            while buf.len() < body_start + content_len {
+                                match stream.read(&mut tmp) {
+                                    Ok(0) | Err(_) => break,
+                                    Ok(n) => buf.extend_from_slice(&tmp[..n]),
+                                }
+                            }
+                            let body = buf[body_start..buf.len().min(body_start + content_len)].to_vec();
+                            h_hits.fetch_add(1, Ordering::SeqCst);
+                            h_reqs.lock().unwrap().push(CapturedWebhook { headers, body });
+                        }
+                        let resp = format!("HTTP/1.1 {status_line}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+                        let _ = stream.write_all(resp.as_bytes());
+                        let _ = stream.flush();
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(5)),
+                    Err(_) => break,
+                }
+            }
+        });
+        Self { port, hits, reqs, stop, handle: Some(handle) }
+    }
+
+    fn url(&self) -> String {
+        format!("http://127.0.0.1:{}/cli-hook", self.port)
+    }
+}
+
+impl Drop for WebhookReceiver {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+fn setup_imap_with_rule(tag: &str, rule_id: &str) -> (TempDir, PathBuf, PathBuf, Fake<ImapWorld>, Fake<SmtpWorld>) {
+    let tmp = TempDir::new(tag);
+    let mb_path = tmp.path().join("mailbox.mailcraft");
+    let export_root = tmp.path().join("watch-exports");
+    std::fs::create_dir(&export_root).unwrap();
+
+    let imap = Fake::imap(ImapWorld {
+        user: "ada@example.org".into(),
+        password: PASSWORD.into(),
+        can_move: true,
+        uidplus: true,
+        mailboxes: vec![FakeMailbox {
+            raw: "INBOX".into(),
+            flags: "\\HasNoChildren".into(),
+            uid_validity: 7,
+            messages: vec![FakeMessage {
+                uid: 1,
+                flags: "\\Seen".into(),
+                internal_date: " 2-Dec-2025 09:00:00 +0000".into(),
+                body: eml("Baseline", "base-w@acme.example"),
+                claimed_size: None,
+            }],
+            refuse_open: false,
+            next_uid: 2,
+        }],
+        ..Default::default()
+    });
+    let smtp = Fake::smtp(SmtpWorld { user: "ada@example.org".into(), password: PASSWORD.into(), auth: true, ..Default::default() });
+
+    let mut s = Session::at(Mailbox::with_local_account("", ""), 1_764_633_600, 0);
+    s.run(
+        "account.add",
+        &json!({
+            "email": "ada@example.org",
+            "displayName": "Ada",
+            "incoming": {"host": "127.0.0.1", "port": imap.port, "security": "none"},
+            "outgoing": {"host": "127.0.0.1", "port": smtp.port, "security": "none"}
+        }),
+    )
+    .unwrap();
+    s.run("file.save", &json!({"path": mb_path.to_string_lossy()})).unwrap();
+
+    let out0 = cli().args(["sync", mb_path.to_str().unwrap()]).env("MAILCRAFT_PASSWORD", PASSWORD).output().unwrap();
+    assert!(out0.status.success(), "baseline sync failed: {}", String::from_utf8_lossy(&out0.stderr));
+
+    let add_cmd = format!(
+        "watch.add={{\"id\":\"{rule_id}\",\"label\":\"CLI Webhook\",\"subjectContains\":[\"Invoice\"],\"exportDir\":\"invoices\",\"retroactive\":false}}"
+    );
+    let add_out = cli().args(["run", "--file", mb_path.to_str().unwrap(), "--cmd", &add_cmd]).output().unwrap();
+    assert!(add_out.status.success(), "watch.add failed: {}", String::from_utf8_lossy(&add_out.stderr));
+
+    {
+        let mut world = imap.world();
+        world.mailboxes[0].messages.push(FakeMessage {
+            uid: 2,
+            flags: String::new(),
+            internal_date: " 2-Dec-2025 10:10:00 +0000".into(),
+            body: eml("Invoice #2025-777", "inv-777@acme.example"),
+            claimed_size: None,
+        });
+    }
+    (tmp, mb_path, export_root, imap, smtp)
+}
+
+#[test]
+fn cli_sync_delivers_signed_hmac_webhook_with_framed_export_payload_and_persists_sidecar() {
+    let (_tmp, mb_path, export_root, _imap, _smtp) = setup_imap_with_rule("wh-ok", "wh-inv");
+    let receiver = WebhookReceiver::start("200 OK");
+    let secret_str = "cli-hmac-super-secret-value";
+
+    let out = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-export-dir", export_root.to_str().unwrap(), "--watch-webhook-url", &receiver.url()])
+        .env("MAILCRAFT_PASSWORD", PASSWORD)
+        .env("OUROMAIL_WATCH_WEBHOOK_SECRET", secret_str)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "cli sync webhook failed: {}", String::from_utf8_lossy(&out.stderr));
+    let summary: Value = serde_json::from_slice(&out.stdout).expect("sync json");
+    assert_eq!(summary["watchMatches"], 1);
+    assert_eq!(summary["webhookSent"], 1);
+    assert_eq!(summary["webhookFailed"], 0);
+
+    let reqs = receiver.reqs.lock().unwrap().clone();
+    assert_eq!(reqs.len(), 1, "expected 1 webhook HTTP POST");
+    let req = &reqs[0];
+    assert_eq!(req.headers.get("x-ouromail-event").map(String::as_str), Some("watch.match"));
+    let delivery_id = req.headers.get("x-ouromail-delivery").expect("delivery header");
+    let ts: i64 = req.headers.get("x-ouromail-timestamp").expect("timestamp header").parse().unwrap();
+    let sig = req.headers.get("x-ouromail-signature-256").expect("signature header");
+    let secret = mailcraft_net::webhook::WebhookSecret::new(secret_str).unwrap();
+    assert!(mailcraft_net::webhook::verify_signature(&secret, ts, delivery_id, &req.body, sig), "HMAC signature must verify");
+
+    let payload: Value = serde_json::from_slice(&req.body).unwrap();
+    assert_eq!(payload["watchId"], "wh-inv");
+    assert_eq!(payload["untrusted"], true);
+    let md_framed = payload["export"]["md"].as_str().expect("export.md in payload");
+    let eml_framed = payload["export"]["eml"].as_str().expect("export.eml in payload");
+    assert!(md_framed.starts_with(UNTRUSTED_OPEN) && md_framed.ends_with(UNTRUSTED_CLOSE));
+    assert!(eml_framed.starts_with(UNTRUSTED_OPEN) && eml_framed.ends_with(UNTRUSTED_CLOSE));
+
+    let (reloaded, warn) = mailcraft_engine::watch_store::load_watch_sidecar(&mb_path);
+    assert!(warn.is_none());
+    assert_eq!(reloaded.events.len(), 1);
+    let md_rel = reloaded.events[0].export_md.as_deref().expect("sidecar export_md");
+    let eml_rel = reloaded.events[0].export_eml.as_deref().expect("sidecar export_eml");
+    assert!(export_root.join(md_rel).is_file());
+    assert!(export_root.join(eml_rel).is_file());
+    assert!(md_framed.contains(md_rel));
+    assert!(eml_framed.contains(eml_rel));
+}
+
+#[test]
+fn cli_sync_missing_webhook_secret_fails_closed_with_zero_http_requests() {
+    let (_tmp, mb_path, export_root, _imap, _smtp) = setup_imap_with_rule("wh-nosec", "wh-nosec");
+    let receiver = WebhookReceiver::start("200 OK");
+
+    let out = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-export-dir", export_root.to_str().unwrap(), "--watch-webhook-url", &receiver.url()])
+        .env("MAILCRAFT_PASSWORD", PASSWORD)
+        .env_remove("OUROMAIL_WATCH_WEBHOOK_SECRET")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "mail sync should still complete when secret is absent: {}", String::from_utf8_lossy(&out.stderr));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("OUROMAIL_WATCH_WEBHOOK_SECRET"), "stderr must warn about missing secret: {stderr}");
+    assert_eq!(receiver.hits.load(std::sync::atomic::Ordering::SeqCst), 0, "MUST send 0 HTTP requests without HMAC secret");
+
+    let summary: Value = serde_json::from_slice(&out.stdout).expect("sync json");
+    assert_eq!(summary["watchMatches"], 1);
+    assert_eq!(summary["webhookSent"], 0);
+    assert_eq!(summary["webhookFailed"], 1);
+
+    let (reloaded, warn) = mailcraft_engine::watch_store::load_watch_sidecar(&mb_path);
+    assert!(warn.is_none());
+    assert_eq!(reloaded.events.len(), 1, "sidecar event must still persist");
+}
+
+#[test]
+fn cli_sync_refuses_remote_webhook_without_opt_in_and_refuses_remote_http() {
+    let tmp = TempDir::new("wh-remote");
+    let mb_path = tmp.path().join("mb.mailcraft");
+    let mut s = Session::at(Mailbox::with_local_account("A", "a@example.org"), 1_764_633_600, 0);
+    s.run("file.save", &json!({"path": mb_path.to_string_lossy()})).unwrap();
+
+    let remote_no_flag = cli().args(["sync", mb_path.to_str().unwrap(), "--watch-webhook-url", "https://hooks.example.com/watch"]).output().unwrap();
+    assert!(!remote_no_flag.status.success(), "remote https without --watch-webhook-allow-remote-https must fail");
+    let stderr = String::from_utf8_lossy(&remote_no_flag.stderr);
+    assert!(stderr.contains("--watch-webhook-url") || stderr.contains("loopback") || stderr.contains("remote"), "stderr: {stderr}");
+
+    let remote_http = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-webhook-url", "http://hooks.example.com/watch", "--watch-webhook-allow-remote-https"])
+        .output()
+        .unwrap();
+    assert!(!remote_http.status.success(), "remote http must fail even with --watch-webhook-allow-remote-https");
+}
+
+#[test]
+fn cli_sync_survives_webhook_http_error_and_keeps_events_in_sidecar() {
+    let (_tmp, mb_path, export_root, _imap, _smtp) = setup_imap_with_rule("wh-400", "wh-err");
+    let receiver = WebhookReceiver::start("400 Bad Request");
+
+    let out = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-export-dir", export_root.to_str().unwrap(), "--watch-webhook-url", &receiver.url()])
+        .env("MAILCRAFT_PASSWORD", PASSWORD)
+        .env("OUROMAIL_WATCH_WEBHOOK_SECRET", "cli-err-secret")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "transient/receiver webhook failure must not fail mail sync: {}", String::from_utf8_lossy(&out.stderr));
+    let summary: Value = serde_json::from_slice(&out.stdout).expect("sync json");
+    assert_eq!(summary["watchMatches"], 1);
+    assert_eq!(summary["webhookSent"], 0);
+    assert_eq!(summary["webhookFailed"], 1);
+
+    let (reloaded, warn) = mailcraft_engine::watch_store::load_watch_sidecar(&mb_path);
+    assert!(warn.is_none());
+    assert_eq!(reloaded.events.len(), 1, "event must remain readable in sidecar after webhook failure");
+}
+
+/// SM16: CLI whitespace-only `OUROMAIL_WATCH_WEBHOOK_SECRET` must fail closed with 0 HTTP hits.
+#[test]
+fn sm16_cli_sync_whitespace_only_webhook_secret_fails_closed_with_zero_http_requests() {
+    let (_tmp, mb_path, export_root, _imap, _smtp) = setup_imap_with_rule("wh-blanksec", "wh-blanksec");
+    let receiver = WebhookReceiver::start("200 OK");
+
+    let out = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-export-dir", export_root.to_str().unwrap(), "--watch-webhook-url", &receiver.url()])
+        .env("MAILCRAFT_PASSWORD", PASSWORD)
+        .env("OUROMAIL_WATCH_WEBHOOK_SECRET", "   \t\r\n  ")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "mail sync should still complete when secret is blank: {}", String::from_utf8_lossy(&out.stderr));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("OUROMAIL_WATCH_WEBHOOK_SECRET"), "stderr must warn about blank secret: {stderr}");
+    assert_eq!(receiver.hits.load(std::sync::atomic::Ordering::SeqCst), 0, "SM16: whitespace-only CLI secret must send 0 HTTP hits");
+
+    let summary: Value = serde_json::from_slice(&out.stdout).expect("sync json");
+    assert_eq!(summary["watchMatches"], 1);
+    assert_eq!(summary["webhookSent"], 0);
+    assert_eq!(summary["webhookFailed"], 1);
+
+    let (reloaded, warn) = mailcraft_engine::watch_store::load_watch_sidecar(&mb_path);
+    assert!(warn.is_none());
+    assert_eq!(reloaded.events.len(), 1);
+}
+
+/// CORR-NB-3: Unreachable webhook (`ConnectionRefused` on closed loopback port) is non-fatal:
+/// `ouromail-cli sync` exits 0, reports `webhookFailed >= 1`, and preserves `watch.events`.
+#[test]
+fn corr_nb3_cli_sync_unreachable_webhook_is_non_fatal_and_preserves_events() {
+    let (_tmp, mb_path, export_root, _imap, _smtp) = setup_imap_with_rule("wh-connref", "wh-connref");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let closed_url = format!("http://127.0.0.1:{closed_port}/unreachable");
+
+    let out = cli()
+        .args(["sync", mb_path.to_str().unwrap(), "--watch-export-dir", export_root.to_str().unwrap(), "--watch-webhook-url", &closed_url])
+        .env("MAILCRAFT_PASSWORD", PASSWORD)
+        .env("OUROMAIL_WATCH_WEBHOOK_SECRET", "cli-connref-secret")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "unreachable webhook must be non-fatal to mail sync: {}", String::from_utf8_lossy(&out.stderr));
+    let summary: Value = serde_json::from_slice(&out.stdout).expect("sync json");
+    assert_eq!(summary["watchMatches"], 1);
+    assert_eq!(summary["webhookSent"], 0);
+    assert!(summary["webhookFailed"].as_u64().unwrap_or(0) >= 1, "expected webhookFailed >= 1: {summary}");
+
+    let (reloaded, warn) = mailcraft_engine::watch_store::load_watch_sidecar(&mb_path);
+    assert!(warn.is_none());
+    assert_eq!(reloaded.events.len(), 1, "sidecar watch event must be preserved after ConnectionRefused");
+}

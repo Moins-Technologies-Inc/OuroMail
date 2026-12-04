@@ -131,11 +131,16 @@ pub struct Wipe {
     pub roots: Roots,
     /// The downloaded pictures kept on disk, told to write nothing before their folder goes.
     pub pictures: Option<std::sync::Arc<crate::picture_cache::Cache>>,
+    /// The background watch webhook sink, cancelled and cleared before folders go.
+    pub watch_webhook: Option<std::sync::Arc<dyn mailcraft_ui_egui::watch_wiring::WatchWebhookSink>>,
 }
 
 impl DataWipe for Wipe {
     fn erase(&self, mailbox: Option<&Path>) -> WipeReport {
         begin();
+        if let Some(watch_webhook) = &self.watch_webhook {
+            watch_webhook.mark_data_removed();
+        }
         if let Some(pictures) = &self.pictures {
             pictures.stop();
         }
@@ -168,7 +173,9 @@ pub fn erase(roots: &Roots, mailbox: Option<&Path>) -> WipeReport {
         // The file, and what sits beside it (its content folder and word index): all private
         // mail, all left, all said.
         report.left.push((file.display().to_string(), Why::KeptByOwner));
-        for beside in [mailcraft_engine::store::blob_dir(file), mailcraft_engine::store::words_file(file)] {
+        for beside in
+            [mailcraft_engine::store::blob_dir(file), mailcraft_engine::store::words_file(file), mailcraft_engine::watch_store::watch_file(file)]
+        {
             if fs::symlink_metadata(&beside).is_ok() {
                 report.left.push((beside.display().to_string(), Why::KeptByOwner));
             }
@@ -190,7 +197,14 @@ fn inside(file: &Path, settings: Option<&Path>) -> bool {
 /// The order a root's own entries go in: the mailbox file and what stands in for it first, then
 /// its content and word index, then the rest. A removal that stops half way then leaves content
 /// without a mailbox (harmless, swept) and never a mailbox without its content.
+fn is_watch_sidecar_name(name: &str) -> bool {
+    name.ends_with(".watch.json") || name.contains(".watch.json.damaged-")
+}
+
 fn tier(name: &str, is_dir: bool) -> u8 {
+    if is_watch_sidecar_name(name) {
+        return 2;
+    }
     let mailbox = name.starts_with("mailbox.");
     match (mailbox, is_dir || name.ends_with(".words")) {
         (true, false) => 0,

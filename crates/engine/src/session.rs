@@ -1747,6 +1747,16 @@ impl Session {
         std::mem::take(&mut self.watch_fetch_wanted)
     }
 
+    /// Clear all in-memory watch state, pending queues, and export root on `Remove data`.
+    pub fn clear_watch_for_removal(&mut self) {
+        self.watch = mailcraft_model::watch::WatchState::default();
+        self.watch_outbox.clear();
+        self.watch_fetch_wanted.clear();
+        self.watch_dirty = false;
+        self.watch_warning = None;
+        self.watch_export_root = None;
+    }
+
     /// Persist `<mailbox>.watch.json` if dirty and `self.path` is set.
     pub fn save_watch_if_dirty(&mut self) -> Result<bool, String> {
         if !self.watch_dirty {

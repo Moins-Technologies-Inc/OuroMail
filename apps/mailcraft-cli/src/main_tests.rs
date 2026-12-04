@@ -164,13 +164,81 @@ fn finish_sync_persists_dirty_watch_sidecar_and_fails_loudly_on_error() {
         })
         .unwrap();
     let _ = s.evaluate_watches_for(&[mid], false);
-    let err = finish_sync(&mut s, &path_str, json!({"new": 1})).unwrap_err().to_string();
+    let err = finish_sync(&mut s, &path_str, json!({"new": 1}), None).unwrap_err().to_string();
     assert!(err.contains("could not save watch rules sidecar"), "expected explicit sidecar error from finish_sync, got: {err}");
 
     // Unblock sidecar and verify `finish_sync` saves it and attaches `watchMatches`.
     std::fs::remove_dir(&sidecar).unwrap();
-    let out = finish_sync(&mut s, &path_str, json!({"new": 1})).unwrap();
+    let out = finish_sync(&mut s, &path_str, json!({"new": 1}), None).unwrap();
     assert_eq!(out["watchMatches"], 0); // outbox was drained on the earlier attempt
     assert!(sidecar.is_file(), "finish_sync must persist <mailbox>.watch.json");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// SM17: `finish_sync` must pause/skip webhook delivery (0 HTTP hits, `webhookSent == 0`,
+/// `webhookFailed == 0`) whenever `s.prefs.offline` is `true`.
+#[test]
+fn sm17_finish_sync_skips_webhook_delivery_when_prefs_offline_is_true() {
+    use std::net::TcpListener;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let hits = Arc::new(AtomicUsize::new(0));
+    let stop = Arc::new(AtomicBool::new(false));
+    let (h_hits, h_stop) = (Arc::clone(&hits), Arc::clone(&stop));
+    let server = std::thread::spawn(move || {
+        while !h_stop.load(Ordering::SeqCst) {
+            match listener.accept() {
+                Ok((_stream, _)) => {
+                    h_hits.fetch_add(1, Ordering::SeqCst);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(5)),
+                Err(_) => break,
+            }
+        }
+    });
+
+    let dir = std::env::temp_dir().join(format!("mailcraft-cli-sm17-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("offline.mailcraft");
+    let path_str = path.to_string_lossy().to_string();
+
+    let mut s = Session::at(Mailbox::with_local_account("A", "a@example.org"), 1_764_633_600, 0);
+    s.run("file.save", &json!({"path": &path_str})).unwrap();
+    s.run("watch.add", &json!({"id": "off-r", "label": "Off", "subjectContains": ["Alert"], "retroactive": false})).unwrap();
+    let acct = s.mailbox.accounts[0].id;
+    let inbox = s.mailbox.folder_of_kind(acct, mailcraft_model::FolderKind::Inbox).unwrap();
+    let mid = s
+        .mailbox
+        .add_message(mailcraft_model::Message {
+            account: acct,
+            folder: inbox,
+            from: mailcraft_model::Address::new("B", "b@example.org"),
+            subject: "Alert #1".into(),
+            date: 1_764_633_600,
+            received: 1_764_633_600,
+            ..Default::default()
+        })
+        .unwrap();
+    let _ = s.evaluate_watches_for(&[mid], false);
+    s.prefs.offline = true;
+
+    let wh = CliWatchWebhook {
+        config: mailcraft_net::webhook::WebhookConfig { url: format!("http://127.0.0.1:{port}/hook"), allow_remote_https: false },
+        secret: Some(mailcraft_net::webhook::WebhookSecret::new("offline-hmac-secret").unwrap()),
+    };
+    let out = finish_sync(&mut s, &path_str, json!({"new": 1}), Some(&wh)).unwrap();
+    stop.store(true, Ordering::SeqCst);
+    let _ = server.join();
+
+    assert_eq!(out["watchMatches"], 1);
+    assert_eq!(out["webhookSent"], 0);
+    assert_eq!(out["webhookFailed"], 0);
+    assert_eq!(hits.load(Ordering::SeqCst), 0, "SM17: CLI finish_sync must send 0 HTTP requests while s.prefs.offline is true");
     let _ = std::fs::remove_dir_all(&dir);
 }
