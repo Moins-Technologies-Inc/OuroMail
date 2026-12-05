@@ -357,7 +357,7 @@ fn use_time_stamp_evicts_and_blocks_stale_entry_without_cleanup_hooks() {
 
         app.tokens.clear();
         app.graph_tokens.clear();
-        app.session.replace_mailbox(s2.mailbox);
+        app.session.replace_mailbox(s2.mailbox, None);
         silence_owner(&mut app, o2);
         app.session.view.module = Module::Calendar;
         assert!(app.shared_calendar_tokens.contains_key(&sh2), "precondition: entry retained when replace bypassed");

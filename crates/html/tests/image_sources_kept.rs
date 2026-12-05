@@ -8,7 +8,7 @@
 //!
 //! The documents are invented; nothing here is fetched.
 
-use mailcraft_html::{ImageSourceError, image_sources, quotable};
+use mailcraft_html::{ImageSourceError, image_sources, quotable_with_rebound_cids};
 
 fn sources(html: &str) -> Result<Vec<(String, bool)>, ImageSourceError> {
     image_sources(html).map(|v| v.into_iter().map(|s| (s.src, s.in_template)).collect())
@@ -51,7 +51,10 @@ fn a_template_an_element_left_out_whole_holds_ends_with_that_element() {
     let src = "https://pictures.example.net/after.png";
     for shape in ENDED {
         let html = shape.replace("{img}", &format!("<img src=\"{src}\">"));
-        assert!(quotable(&html).contains(src), "fixture guard: the writer writes the picture: {html}");
+        assert!(
+            quotable_with_rebound_cids(&html, &mut |cid| Some(cid.to_string())).contains(src),
+            "fixture guard: the writer writes the picture: {html}"
+        );
         assert_eq!(sources(&html), Ok(vec![held(src, false)]), "{html}");
     }
 }
@@ -63,7 +66,10 @@ fn a_picture_left_out_for_another_reason_is_not_held_by_a_template() {
     let src = "https://pictures.example.net/hidden.png";
     for shape in ["<p hidden>{img}</p>", "<div style=\"display:none\">{img}</div>", "<svg>{img}</svg>", "<noscript>{img}</noscript>"] {
         let html = shape.replace("{img}", &format!("<img src=\"{src}\">"));
-        assert!(!quotable(&html).contains(src), "fixture guard: the writer leaves the picture out: {html}");
+        assert!(
+            !quotable_with_rebound_cids(&html, &mut |cid| Some(cid.to_string())).contains(src),
+            "fixture guard: the writer leaves the picture out: {html}"
+        );
         assert_eq!(sources(&html), Ok(vec![held(src, false)]), "{html}");
     }
 }
@@ -81,7 +87,7 @@ fn a_picture_is_held_by_a_template_exactly_when_the_writer_leaves_it_out_for_tha
     let (a, b) = ("https://pictures.example.net/a.png", "https://pictures.example.net/b.png");
     for shape in shapes {
         let html = shape.replace("{a}", &format!("<img src=\"{a}\">")).replace("{b}", &format!("<img src=\"{b}\">"));
-        let written = quotable(&html);
+        let written = quotable_with_rebound_cids(&html, &mut |cid| Some(cid.to_string()));
         let listed = sources(&html).unwrap_or_else(|e| panic!("{html}: {e}"));
         assert!(!listed.is_empty(), "{html}: every picture is listed");
         for (src, in_template) in &listed {

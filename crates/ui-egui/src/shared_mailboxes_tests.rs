@@ -1121,7 +1121,7 @@ fn add_shared_mailbox_without_an_address_opens_its_dialog() {
     let new = tab.groups.iter().find(|g| g.title == "New").unwrap();
     let item = new.items.iter().find(|i| i.command.as_ref().is_some_and(|(c, _)| *c == "account.addSharedMailbox")).unwrap();
     assert_eq!((item.label, item.command.as_ref().map(|(_, p)| p.clone())), ("Add Shared\nMailbox", Some(json!({}))));
-    assert!(crate::ribbon::usable(&app, item));
+    assert!(crate::ribbon::usable(&app, &egui::Context::default(), item));
 }
 
 /// The ribbon's button opens the dialog under the account of the folder in view, when that one
@@ -1176,9 +1176,23 @@ fn the_ribbon_button_is_greyed_for_an_outlook_com_only_mailbox() {
     app.execute("account.add", json!({"email": "ada@outlook.com", "kind": "microsoft", "auth": "oauth2"})).unwrap();
     let tab = crate::ribbon::describe_tab(&app, "Folder");
     let item = tab.items().find(|i| i.command.as_ref().is_some_and(|(c, _)| *c == "account.addSharedMailbox")).unwrap();
-    assert!(!crate::ribbon::usable(&app, item), "greyed");
+    assert!(!crate::ribbon::usable(&app, &egui::Context::default(), item), "greyed");
     assert!(!app.enabled("account.addSharedMailbox"));
     let _ = app.run("account.addSharedMailbox", json!({}));
     assert!(!matches!(app.dialog, Some(crate::dialogs::Dialog::SharedMailbox { .. })), "no dialog");
     assert!(app.session.mailbox.accounts.iter().all(|a| !a.is_shared()));
+}
+
+/// Run Rules Now on the ribbon, in the Rules drop-down and the menus is greyed over a shared
+/// mailbox's folder, whose mail the rules leave alone, as in the folder's own menu (#566).
+#[test]
+fn run_rules_now_is_greyed_over_a_shared_mailboxs_folder() {
+    let (mut app, owner, ..) = window();
+    let shared = app.execute("account.addSharedMailbox", json!({"address": SHARED})).unwrap()["id"].as_u64().unwrap();
+    let theirs = app.session.mailbox.folder_of_kind(shared, FolderKind::Inbox).unwrap();
+    let own = app.session.mailbox.folder_of_kind(owner, FolderKind::Inbox).unwrap();
+    app.session.view.folder = own;
+    assert!(app.enabled("rules.run"), "the owner's own Inbox");
+    app.session.view.folder = theirs;
+    assert!(!app.enabled("rules.run"), "the shared mailbox's");
 }

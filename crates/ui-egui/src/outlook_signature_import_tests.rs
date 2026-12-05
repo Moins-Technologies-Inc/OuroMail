@@ -382,7 +382,7 @@ fn mailbox_switch_leaving_page_and_account_removal_clear_state_and_forget_job() 
     let (mut app2, acct2, launched2) = eligible_app();
     assert!(app2.start_outlook_signatures_fetch(acct2));
     let cancel2 = launched2.lock().unwrap()[0].0.cancel.clone();
-    app2.session.replace_mailbox(Mailbox::with_local_account("", ""));
+    app2.session.replace_mailbox(Mailbox::with_local_account("", ""), None);
     app2.drop_secrets_if_replaced();
     assert!(cancel2.load(Ordering::Acquire), "mailbox switch must cancel job");
     assert!(!app2.outlook_signatures_busy());

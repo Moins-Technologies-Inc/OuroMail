@@ -1569,8 +1569,12 @@ fn the_service_source_has_no_logger_and_no_printing() {
 fn the_native_factory_answers_and_wakes_the_window() {
     let (wakes, wake) = counted_wake();
     let service = crate::proof_native::service(wake);
-    let got = reply(&service.grammar(grammar_request("   ")), SOON);
+    let deadline = Instant::now() + SOON;
+    let got = reply(&service.grammar(grammar_request("   ")), deadline.saturating_duration_since(Instant::now()));
     assert_eq!(got.error, None);
+    while wakes.load(Ordering::Relaxed) == 0 && Instant::now() < deadline {
+        std::thread::yield_now();
+    }
     assert!(wakes.load(Ordering::Relaxed) >= 1, "the window is asked to look again after a reply");
 }
 

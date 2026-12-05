@@ -140,7 +140,7 @@ fn seven_written_pictures_over_a_spanning_paragraph_stay_a_row() {
     let m = message(&small_signature());
     in_frame(false, |ctx| {
         let t = Tokens::get(ctx);
-        for width in [520.0_f32, 684.0, 769.0, 770.0, 900.0] {
+        for width in [400.0_f32, 520.0, 684.0, 769.0, 770.0, 900.0] {
             let laid = lay_out(ctx, &m, width);
             check(&laid, &t, &format!("small signature at {width}"));
             assert_eq!(laid.stats.stacked, 0, "at {width}: {:?}", laid.stats);
@@ -150,14 +150,14 @@ fn seven_written_pictures_over_a_spanning_paragraph_stay_a_row() {
             let bound = 504.0_f32.min(width);
             assert!(extent(&laid).max.x <= bound + 0.5, "at {width}: {:?}", extent(&laid));
         }
-        // Narrower than what its seven cells can't do without (448 points in all): stacked, as
-        // wide as the room, which is less than its own 504.
-        let laid = lay_out(ctx, &m, 400.0);
-        check(&laid, &t, "small signature at 400");
+        // Below the seven 40-point pictures themselves (280 points), the cells must stack;
+        // the spanning disclaimer alone no longer forces the row to stack at 400.
+        let laid = lay_out(ctx, &m, 260.0);
+        check(&laid, &t, "small signature at 260");
         assert_eq!(laid.stats.stacked, 1, "{:?}", laid.stats);
         let marks: Vec<&Item> = shown_pictures(&laid).into_iter().filter(|p| (p.rect.width() - 40.0).abs() < 0.5).collect();
         assert!(marks.len() == 7 && marks.windows(2).all(|w| w[1].rect.min.y >= w[0].rect.max.y), "{marks:?}");
-        assert!(extent(&laid).max.x <= 400.5, "{:?}", extent(&laid));
+        assert!(extent(&laid).max.x <= 260.5, "{:?}", extent(&laid));
     });
 }
 

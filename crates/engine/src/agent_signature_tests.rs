@@ -272,6 +272,7 @@ fn shapes() -> Vec<Value> {
         json!({"text": "regards", "with": "wishes", "all": true}),
         json!({"apply": true, "from": 5, "to": 12}),
         json!({"value": "Georgia", "from": 0, "to": 4}),
+        json!({"value": "center", "from": 0, "to": 4}),
     ]
 }
 
@@ -300,6 +301,11 @@ const CANT_CHANGE_THE_EDITOR: &[(&str, &str)] = &[
     // The message being written itself: its recipients, attachments, flags, format and the
     // signature inserted in it (`compose_mut`, never `doc_mut`); disabled without one.
     ("compose.set", MESSAGE),
+    ("compose.replaceSubject", MESSAGE),
+    ("compose.picture.set", MESSAGE),
+    ("compose.sign", MESSAGE),
+    ("compose.encrypt", MESSAGE),
+    ("compose.removeRecipients", MESSAGE),
     ("compose.attach", MESSAGE),
     ("compose.attachItem", MESSAGE),
     ("insert.businessCard", MESSAGE),

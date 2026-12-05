@@ -46,6 +46,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .params(r#"{"rule": string} — a LanguageTool rule id kept quiet from now on; answers the settings"#),
         CommandSpec::new("proof.forgetRules", "Check Every Rule Again", "Review › Proofing", forget_rules).pure(),
         CommandSpec::new("review.spelling", "Spelling & Grammar", "Review › Proofing", review)
+            .key("F7")
             .pure()
             .params(REVIEW)
             .when_writing(needs_doc),
@@ -335,6 +336,19 @@ fn forget_rules(s: &mut Session, _: &Value) -> CmdResult {
 
 /// The body as it is, with what has been found in it.
 fn review(s: &mut Session, v: &Value) -> CmdResult {
+    if ["language", "includeSubject", "customWords", "ignore"].iter().any(|key| v.get(key).is_some()) {
+        return super::writing_tools::spelling(s, v);
+    }
+    let mut answer = review_proof(s, v)?;
+    if let Ok(bundled) = super::writing_tools::spelling(s, &json!({}))
+        && let (Some(answer), Some(bundled)) = (answer.as_object_mut(), bundled.as_object())
+    {
+        answer.extend(bundled.clone());
+    }
+    Ok(answer)
+}
+
+fn review_proof(s: &mut Session, v: &Value) -> CmdResult {
     bind_document(s);
     let (body, _) = s.doc().ok_or_else(|| bad("no message is being written"))?;
     let text = body.plain();

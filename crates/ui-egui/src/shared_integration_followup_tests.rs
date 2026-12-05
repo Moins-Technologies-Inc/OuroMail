@@ -377,7 +377,7 @@ fn a_read_dropped_for_another_mailbox_leaves_nothing_let_go_of_for_the_next_one(
     app.remember("refresh", owner, "AGAIN-ref");
     assert_eq!(store.value(&key).as_deref(), Some("AGAIN-ref"), "premise: remembered");
     let same = app.session.mailbox.clone();
-    app.session.replace_mailbox(same);
+    app.session.replace_mailbox(same, None);
     app.drop_secrets_if_replaced();
     assert!(app.secret_read.is_none() && app.secret_cache.is_empty(), "premise: the read went with the mailbox, unpolled");
     if app.is_unconfirmed() {
@@ -579,7 +579,7 @@ fn a_read_dropped_by_file_open_writes_nothing_back() {
                 app.secrets_tick();
                 assert!(app.secret_read.is_some() && store.stopped(), "premise ({at:?}, {event}): the read waits");
                 let same = app.session.mailbox.clone();
-                app.session.replace_mailbox(same);
+                app.session.replace_mailbox(same, None);
                 app.drop_secrets_if_replaced();
                 assert!(app.secret_read.is_none(), "premise ({at:?}, {event}): the read went with the mailbox");
                 if confirm && app.is_unconfirmed() {

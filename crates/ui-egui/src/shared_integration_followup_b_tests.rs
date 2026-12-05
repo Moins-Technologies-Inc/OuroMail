@@ -191,7 +191,7 @@ fn a_voided_change_goes_again_only_when_nothing_newer_or_other_takes_its_place()
         // (What the answer said, before the next look.)
         let said = status(&app);
         if case == "account removed" {
-            assert!(app.session.driver.auto_replies.waiting.is_none(), "{case}: queued again for an account that went");
+            assert!(app.session.driver.auto_replies.waiting.is_empty(), "{case}: queued again for an account that went");
         }
         app.status_msg = None;
         app.tokens.insert(a, fresh_tokens("NEW-mail", "NEW-ref", OWNER_A, ""));
@@ -200,8 +200,14 @@ fn a_voided_change_goes_again_only_when_nothing_newer_or_other_takes_its_place()
         match case {
             "changed again meanwhile" => assert_eq!(went, [(a, Some(newer.clone()))], "{case}: the newer change goes, once"),
             "another account's change waits" => {
-                assert_eq!(went, [(b, Some(newer.clone()))], "{case}: the other account's change goes");
-                assert!(said.contains("Your automatic replies weren't changed"), "{case}: told: {said:?}");
+                assert_eq!(went.len(), 1, "{case}: one account is in flight");
+                let mut queued_or_sent = went.clone();
+                queued_or_sent.extend(app.session.driver.auto_replies.waiting.iter().map(|(id, change)| (*id, Some(change.clone()))));
+                queued_or_sent.sort_by_key(|(id, _)| *id);
+                let mut expected = vec![(a, Some(change.clone())), (b, Some(newer.clone()))];
+                expected.sort_by_key(|(id, _)| *id);
+                assert_eq!(queued_or_sent, expected, "{case}: per-account queues retain both changes");
+                assert!(!said.contains("weren't changed"), "{case}: neither account's edit was dropped: {said:?}");
             }
             _ => {
                 assert!(went.is_empty(), "{case}: nothing goes again: {went:?}");
@@ -288,7 +294,7 @@ fn a_voided_change_goes_again_only_to_the_same_address_and_login_name() {
                 wrong.push(format!("{what}: went {went:?}, said {said:?}"));
             }
         } else {
-            if !went.is_empty() || app.session.driver.auto_replies.waiting.is_some() {
+            if !went.is_empty() || !app.session.driver.auto_replies.waiting.is_empty() {
                 wrong.push(format!("{what}: went again: {went:?}"));
             }
             if said != "Your automatic replies weren't changed" {
@@ -310,12 +316,6 @@ fn the_owner_is_told_which_accounts_replies_werent_changed() {
     app.auto_replies_change(b, away("Back on Tuesday")).unwrap();
     app.status_msg = None;
     answer_last(&mut app, &jobs);
-    assert_eq!(
-        status(&app),
-        format!(
-            "Your automatic replies weren't changed: another account's change was waiting, so make the change for {OWNER_A} again (File › Info › Automatic Replies)."
-        ),
-        "the line names the account"
-    );
-    assert_eq!(app.session.driver.auto_replies.waiting.as_ref().map(|(id, _)| *id), Some(b), "the other account's change still waits");
+    assert!(app.session.driver.auto_replies.waiting.contains_key(&a), "stale change remains queued alongside the other account");
+    assert_eq!(app.session.driver.auto_replies.waiting.contains_key(&b).then_some(b), Some(b), "the other account's change still waits");
 }

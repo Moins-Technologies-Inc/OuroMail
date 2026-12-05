@@ -571,7 +571,7 @@ fn replace_mailbox_file_new_updates_opening_on_webhook_sink_and_clears_fetch_que
     assert!(app.watch_fetch_queue.is_empty(), "mailbox swap must clear watch_fetch_queue");
 
     // Direct session.replace_mailbox caught by drop_secrets_if_replaced() too.
-    app.session.replace_mailbox(Mailbox::with_local_account("B", "b@example.org"));
+    app.session.replace_mailbox(Mailbox::with_local_account("B", "b@example.org"), None);
     app.drop_secrets_if_replaced();
     let third_opening = app.session.openings();
     assert_eq!(

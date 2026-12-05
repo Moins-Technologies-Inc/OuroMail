@@ -111,6 +111,8 @@ enum Setup {
     None,
     /// A message being written, with recipients and an attachment, that the owner wrote in.
     Writing,
+    /// [`Setup::Writing`], from an account that always Digitally signs (#30): it would go signed.
+    Signed,
     /// A meeting in a window of its own.
     Meeting,
     /// A message in a window of its own.
@@ -122,6 +124,9 @@ enum Setup {
     /// The account signs in with Microsoft, and the selected to-do is in its To Do list shared
     /// with other people, with a category.
     Shared,
+    /// The calendar shown in London's zone, and a rule here that reads the days mail came by it
+    /// and moves that mail onto another account's server.
+    Days,
     /// The account is a Microsoft account whose list of categories is kept in step with
     /// Outlook's, and MailCraft may change it there; the first contact is the account's (#661).
     Synced,
@@ -138,12 +143,15 @@ const ROWS: &[(&str, &str, Setup)] = &[
     // Send.
     ("compose.send", "{}", Setup::Writing),
     ("compose.sendLater", r#"{"at": 1900000000}"#, Setup::Writing),
+    // Turning Sign off for a message that would go Digitally signed (#30).
+    ("compose.sign", r#"{"value": false}"#, Setup::Signed),
     ("mail.setSendTime", r#"{"id": $message, "at": 1900000000}"#, Setup::None),
     ("account.setAutomaticReplies", r#"{"status": "disabled"}"#, Setup::None),
     ("mail.sendAgain", r#"{"id": $message}"#, Setup::None),
     ("mail.react", r#"{"id": $message, "emoji": "👍"}"#, Setup::None),
     ("ui.downloadPictures", "{}", Setup::None),
     ("ui.unsubscribe", "{}", Setup::None),
+    ("ui.unsubscribeMany", r#"{"ids": [$message]}"#, Setup::None),
     ("mail.unsubscribe", r#"{"send": true}"#, Setup::None),
     ("ui.retryPictures", "{}", Setup::None),
     ("ui.joinMeeting", r#"{"event": $event}"#, Setup::None),
@@ -157,6 +165,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("mail.removeImportedDuplicates", "{}", Setup::None),
     ("people.delete", "{}", Setup::None),
     ("people.merge", r#"{"keep": $contact, "others": [$contact2]}"#, Setup::None),
+    ("people.moveToFolder", r#"{"ids": [$contact], "folder": 0}"#, Setup::None),
     ("tasks.delete", "{}", Setup::None),
     ("category.remove", r#"{"name": "Purple category"}"#, Setup::None),
     ("compose.discard", "{}", Setup::Writing),
@@ -170,6 +179,8 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("account.davOff", r#"{"id": $account}"#, Setup::None),
     ("account.graphSwitch", r#"{"account": $account}"#, Setup::None),
     ("account.addSharedMailbox", r#"{"address": "shared@example.org"}"#, Setup::None),
+    ("account.archive.hide", r#"{"account": $account}"#, Setup::None),
+    ("account.archive.show", r#"{"account": $account}"#, Setup::None),
     ("account.removeSharedMailbox", r#"{"address": "shared@example.org"}"#, Setup::None),
     ("account.forgetSharedBefore", r#"{"account": $account}"#, Setup::None),
     ("account.setSenderAddresses", r#"{"id": $account, "addresses": [{"email": "help@example.org"}]}"#, Setup::None),
@@ -233,6 +244,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("watch.update", r#"{"id": "billing", "label": "Billing Updated"}"#, Setup::Watch),
     ("watch.done", r#"{"id": "billing"}"#, Setup::Watch),
     ("watch.remove", r#"{"id": "billing"}"#, Setup::Watch),
+    ("rules.edit", r#"{"id": $rule}"#, Setup::None),
     ("junk.blockSender", "{}", Setup::None),
     ("junk.neverBlockSender", "{}", Setup::None),
     ("junk.neverBlockDomain", "{}", Setup::None),
@@ -241,6 +253,11 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("junk.list", r#"{"list": "safe"}"#, Setup::None),
     ("keys.import", r#"{"data": "AAAA"}"#, Setup::None),
     ("keys.remove", r#"{"address": "a@example.org", "fingerprint": "00"}"#, Setup::None),
+    // The custom dictionary (File › Options › Spelling). A yes is refused once the window has
+    // changed, so remove never needs the word to be there already.
+    ("ui.dictionary.add", r#"{"word": "colour"}"#, Setup::None),
+    ("ui.dictionary.remove", r#"{"word": "colour"}"#, Setup::None),
+    ("ui.dictionary.list", "{}", Setup::None),
     ("signature.set", r#"{"name": "x", "text": "y"}"#, Setup::None),
     ("signature.remove", r#"{"name": "Standard"}"#, Setup::None),
     ("signature.rename", r#"{"from": "Standard", "to": "y"}"#, Setup::None),
@@ -257,6 +274,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("signature.close", "{}", Setup::None),
     ("ui.alwaysDownloadPictures", "{}", Setup::None),
     ("ui.downloadPicturesAutomatically", "{}", Setup::None),
+    ("ui.downloadPicturesFromContacts", "{}", Setup::None),
     ("ui.senderImages", "{}", Setup::None),
     ("ui.desktopAlerts", r#"{"newMail": true}"#, Setup::None),
     ("ui.closeToTray", r#"{"value": true}"#, Setup::None),
@@ -294,6 +312,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("tasks.new", r#"{"title": "x", "account": $account}"#, Setup::Shared),
     ("tasks.fromMessage", "{}", Setup::Shared),
     ("category.rename", r#"{"from": "Shared", "to": "y"}"#, Setup::Shared),
+    ("view.timeZone", r#"{"zone": "Asia/Tokyo"}"#, Setup::Days),
     // A category made in Outlook (#661).
     ("category.set", r##"{"name": "Travel", "color": "#2E8B57", "account": $account}"##, Setup::Synced),
     ("mail.categorize", r#"{"ids": [$message], "category": "Travel"}"#, Setup::Synced),
@@ -356,6 +375,13 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
             a.execute("mail.new", json!({"to": "alice@example.org", "subject": "Audit lunch"})).unwrap();
             a.execute("compose.attach", json!({"name": "notes.txt", "data": "AAAA"})).unwrap();
         }
+        Setup::Signed => {
+            // (The sample's account is a local one, which signs nothing.)
+            a.session.mailbox.accounts[0].kind = mailcraft_model::AccountKind::Imap;
+            let key = json!({"format": "smime", "fingerprint": "AB".repeat(32), "label": "Ada"});
+            a.execute("account.setSigning", json!({"account": i.account, "key": key, "always": true})).unwrap();
+            set_up(a, Setup::Writing, i);
+        }
         Setup::Meeting => {
             a.execute("ui.openWindow", json!({"new": "meeting", "title": "Review", "attendees": "alice@example.org"})).unwrap();
         }
@@ -376,6 +402,16 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
             t.origin.id = "t1".to_string();
             t.list = "L1".to_string();
             t.categories = vec!["Shared".to_string()];
+        }
+        Setup::Days => {
+            a.session.clock.offset = None;
+            a.session.clock.zone = mailcraft_time::Zone::named("Europe/London");
+            a.execute("view.timeZone", json!({"zone": "Europe/London"})).unwrap();
+            let other = a.execute("account.add", json!({"email": "elsewhere@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+            let there = a.session.mailbox.folder_of_kind(other, FolderKind::Inbox).unwrap();
+            let rule = json!({"name": "Old news", "account": i.account, "server": false,
+                "conditions": [{"type": "receivedBetween", "value": {"to": "2026-01-01"}}], "actions": [{"type": "moveTo", "value": there}]});
+            a.execute("rules.add", rule).unwrap();
         }
         Setup::Synced => {
             let mb = &mut a.session.mailbox;

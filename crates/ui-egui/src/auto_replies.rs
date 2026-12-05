@@ -131,9 +131,6 @@ pub(crate) enum Unchanged {
     Failed(String),
     /// Nothing more is known than that they weren't.
     Unknown,
-    /// Another account's change waited to go, and this one, of the account with this address,
-    /// can't wait beside it: the owner is to make it again.
-    Waiting(String),
 }
 
 impl Unchanged {
@@ -153,13 +150,6 @@ impl Unchanged {
             Unchanged::SignInOver => tlc!("why automatic replies weren't changed", "Microsoft no longer takes your sign-in."),
             Unchanged::Failed(why) => why.as_str(),
             Unchanged::Unknown => return heading.to_string(),
-            Unchanged::Waiting(address) => {
-                let reason = tlc!(
-                    "why automatic replies weren't changed",
-                    "another account's change was waiting, so make the change for {address} again (File › Info › Automatic Replies)."
-                );
-                return crate::i18n::with_reason(heading, &crate::i18n::fmt(reason, &[("address", address.as_str())]));
-            }
         };
         crate::i18n::with_reason(heading, reason)
     }
@@ -411,18 +401,9 @@ impl MailApp {
         self.status(said);
     }
 
-    /// A change of `account`'s replies whose job was let go of goes at the next look, unless a newer
-    /// one of the owner's for it waits already; when another account's change holds the one place
-    /// a change waits in, the owner is told this one wasn't made.
+    /// A stale job's change waits again under its own account unless a newer change already waits.
     fn auto_replies_again(&mut self, account: Id, change: AutoReplies) {
-        match self.session.driver.auto_replies.waiting.as_ref().map(|(waiting, _)| *waiting) {
-            None => self.session.driver.auto_replies.waiting = Some((account, change)),
-            Some(waiting) if waiting == account => {}
-            Some(_) => {
-                let address = self.session.mailbox.account(account).map(|a| a.email.clone()).unwrap_or_default();
-                self.status(Unchanged::Waiting(address).said());
-            }
-        }
+        self.session.driver.auto_replies.waiting.entry(account).or_insert(change);
     }
 
     /// Forget everything about the mailbox that was open when another has taken its place: its
@@ -456,7 +437,7 @@ impl MailApp {
             driver.perm.remove(&account);
         }
         if let Some(change) = driver.held.remove(&account) {
-            driver.waiting = Some((account, change));
+            driver.waiting.insert(account, change);
             self.auto_replies_tick_at(now_ms());
         }
     }
@@ -754,6 +735,11 @@ impl Draft {
 
     /// Draw it. `true` when it is done with (OK went through, or Cancel).
     pub fn show(&mut self, app: &mut MailApp, ui: &mut Ui) -> bool {
+        // Hebrew: lines start at the right edge.
+        crate::rtl::body(ui, |ui| self.contents(app, ui))
+    }
+
+    fn contents(&mut self, app: &mut MailApp, ui: &mut Ui) -> bool {
         self.fill(app);
         let t = Tokens::get(ui.ctx());
         let mut pass = kit::Pass::new(ui, &app.session, &mut self.focus);
@@ -813,7 +799,7 @@ impl Draft {
                 self.on = true;
             }
             ui.add_enabled_ui(self.on, |ui| {
-                ui.horizontal(|ui| {
+                crate::rtl::line(ui, |ui| {
                     ui.add_space(22.0);
                     ui.checkbox(&mut self.ranged, tl!("Only send during this time range:"));
                 });
@@ -822,10 +808,11 @@ impl Draft {
                         (tl!("Start time:"), "start", &mut self.start_date, &mut self.start_time),
                         (tl!("End time:"), "end", &mut self.end_date, &mut self.end_time),
                     ] {
-                        ui.horizontal(|ui| {
+                        crate::rtl::line(ui, |ui| {
                             ui.add_space(44.0);
                             let (r, _) = ui.allocate_exact_size(vec2(70.0, kit::ROW_H), egui::Sense::hover());
-                            ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, label, regular(13.0), t.text);
+                            let (at, anchor) = crate::rtl::start_anchor(r);
+                            ui.painter().text(at, anchor, label, regular(13.0), t.text);
                             pass.date(ui, ("autoReplies", key, "date"), date, true);
                             pass.time(ui, ("autoReplies", key, "time"), time, true, None);
                         });
@@ -833,7 +820,7 @@ impl Draft {
                 });
                 ui.add_space(4.0);
                 ui.label(tl!("Each sender gets one automatic reply, with the message below:"));
-                ui.horizontal(|ui| {
+                crate::rtl::line(ui, |ui| {
                     if ui.selectable_label(self.tab == Tab::Inside, tl!("Inside My Organization")).clicked() {
                         self.tab = Tab::Inside;
                     }
@@ -850,7 +837,7 @@ impl Draft {
                     Tab::Outside => {
                         ui.checkbox(&mut self.outside, tl!("Reply to people outside my organization"));
                         ui.add_enabled_ui(self.outside, |ui| {
-                            ui.horizontal(|ui| {
+                            crate::rtl::line(ui, |ui| {
                                 ui.add_space(22.0);
                                 if ui.radio(self.contacts_only, tl!("Only my contacts")).clicked() {
                                     self.contacts_only = true;
@@ -959,17 +946,20 @@ pub(crate) fn info_tiles(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             (false, false) => t.panel,
         };
         ui.painter().rect(r, 6.0, fill, egui::Stroke::new(1.0, if on { t.orange } else { t.border }), egui::StrokeKind::Inside);
-        let icon = egui::Rect::from_center_size(egui::pos2(r.min.x + 26.0, r.center().y), vec2(24.0, 24.0));
+        // Hebrew: the icon at the right end, the two lines starting beside it.
+        let (rtl, text_x) = (crate::rtl::is_rtl(), crate::rtl::x_at(r, 52.0));
+        let icon = egui::Rect::from_center_size(egui::pos2(crate::rtl::x_at(r, 26.0), r.center().y), vec2(24.0, 24.0));
         crate::icons::paint(ui.painter(), icon, "reply", t.icon, t.accent);
-        crate::theme::paint_clipped(
+        crate::theme::paint_clipped_from(
             ui.painter(),
-            egui::pos2(r.min.x + 52.0, r.min.y + 18.0),
+            egui::pos2(text_x, r.min.y + 18.0),
             r.width() - 64.0,
             &title,
             crate::theme::semibold(13.0),
             t.text,
+            rtl,
         );
-        crate::theme::paint_clipped(ui.painter(), egui::pos2(r.min.x + 52.0, r.min.y + 36.0), r.width() - 64.0, &detail, regular(11.5), t.text_dim);
+        crate::theme::paint_clipped_from(ui.painter(), egui::pos2(text_x, r.min.y + 36.0), r.width() - 64.0, &detail, regular(11.5), t.text_dim, rtl);
         app.hit.add("autoRepliesTile", account, r);
         if resp.clicked() {
             let _ = app.run("ui.dialog", json!({"name": "automaticReplies", "account": account}));

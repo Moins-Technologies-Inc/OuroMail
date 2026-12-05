@@ -251,6 +251,7 @@ fn a_send_exchange_wont_let_go_as_a_shared_mailbox_is_held_and_says_its_address(
         outcome: SendOutcome::Held { lost: false, why: SEND_AS_DENIED.into() },
         draft: None,
         draft_left: String::new(),
+        blind_sent: Vec::new(),
     }];
     apply_graph_mail(&mut s, result).unwrap();
     let m = s.mailbox.message(id).unwrap();
@@ -898,4 +899,36 @@ fn an_agent_never_searches_the_directory_nor_answers_its_permission() {
             }
         }
     }
+}
+
+/// The owner's rules leave a shared mailbox's mail alone however they are run, as arriving mail
+/// is left alone and `rules.fromMessage` refuses one of its messages: Run Rules Now over its
+/// Inbox is refused, and a rule for every account (as a mailbox from before rules had accounts
+/// holds) that deletes moves nothing on the shared mailbox's server.
+#[test]
+fn run_rules_now_over_a_shared_mailbox_leaves_its_mail_alone() {
+    let (mut s, owner, shared) = both();
+    let their_inbox = s.mailbox.folder_of_kind(shared, FolderKind::Inbox).unwrap();
+    let before = theirs(&s, shared);
+    assert_eq!(before.len(), 2);
+    let gone = json!({"name": "Gone", "conditions": [{"type": "subjectContains", "value": "support@example.org"}], "actions": [{"type": "delete"}]});
+    let every = s.run("rules.add", &gone).unwrap()["id"].as_u64().unwrap();
+    s.mailbox.rules.iter_mut().find(|r| r.id == every).unwrap().account = 0;
+    let mut mine = gone.clone();
+    (mine["account"], mine["server"]) = (json!(owner), json!(false));
+    s.run("rules.add", &mine).unwrap();
+    let refused = s.run("rules.run", &json!({"folder": their_inbox})).unwrap_err().to_string();
+    assert!(refused.contains("shared mailbox"), "{refused}");
+    // Nor by the rules run as such, nor by the agent's question.
+    let ids: Vec<Id> = s.mailbox.messages_in(their_inbox).map(|m| m.id).collect();
+    let clock = s.rule_clock();
+    for id in ids {
+        assert!(s.mailbox.run_rules(id, true, &clock).is_empty());
+    }
+    let asked = graph_mail_request(&s, shared).unwrap();
+    assert!(!asked.messages.iter().any(|c| matches!(c, MessageChange::Delete { .. } | MessageChange::Move { .. })), "{:?}", asked.messages);
+    assert_eq!(theirs(&s, shared), before);
+    // The agent is asked as for any run of the rules, not as for a delete: the command refuses.
+    let verdict = crate::agent::check(&s, "rules.run", &json!({"folder": their_inbox}), &[]);
+    assert!(matches!(verdict, crate::agent::Verdict::Ask(crate::agent::Class::Settings, _)), "{verdict:?}");
 }

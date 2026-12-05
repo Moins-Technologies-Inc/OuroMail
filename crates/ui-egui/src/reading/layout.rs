@@ -36,8 +36,8 @@ use mailcraft_html::{Align, BgPicture, Block, BlockKind, Cell, Length, Line, Lin
 use mailcraft_model::Message;
 
 use super::colors::Paper;
-use super::fonts::{Chooser, Pick};
 use super::images::{self, Pictures};
+use crate::fonts::{Chooser, Pick};
 use crate::theme::{Tokens, mono, regular, semibold};
 
 /// The size of text that asks for none, in points.
@@ -60,8 +60,14 @@ const PICTURE_GAP: f32 = 6.0;
 /// The tallest a picture is shown, in points.
 const MAX_PICTURE_HEIGHT: f32 = 6000.0;
 /// The size of the stand-in for a picture that is not shown.
-const CHIP_HEIGHT: f32 = 24.0;
-const CHIP_FONT: f32 = 11.5;
+pub(super) const CHIP_HEIGHT: f32 = 24.0;
+pub(super) const CHIP_FONT: f32 = 11.5;
+
+/// Where a stand-in of `width` writes its words, wrapped: from its left, from its top, and how
+/// wide. Beside its mark; under it in a stand-in too narrow for both.
+pub(super) fn stand_in_words(width: f32) -> (f32, f32, f32) {
+    if width > 40.0 { (23.0, 5.0, (width - 28.0).max(1.0)) } else { (3.0, 22.0, (width - 6.0).max(1.0)) }
+}
 /// Padding inside a cell of a data table, and inside a cell or block that is painted.
 const DATA_PADDING: Vec2 = vec2(8.0, 5.0);
 const BOX_PADDING: Vec2 = vec2(12.0, 9.0);
@@ -69,7 +75,7 @@ const BOX_PADDING: Vec2 = vec2(12.0, 9.0);
 const COLUMN_GAP: f32 = 16.0;
 const ROW_GAP: f32 = 6.0;
 /// A layout table is stacked rather than given columns narrower than this.
-const MIN_LAYOUT_COLUMN: f32 = 110.0;
+const MIN_LAYOUT_COLUMN: f32 = mailcraft_html::reading::MIN_LAYOUT_COLUMN as f32;
 /// Nothing is laid out narrower than this, however little room there is.
 const MIN_WIDTH: f32 = 40.0;
 /// What is in a table cell is given at least this much room, and a column is at least this wide
@@ -90,7 +96,7 @@ const MAX_NESTING: usize = 24;
 /// Most pictures that stand in one line run.
 const MAX_RUN: usize = 64;
 /// The space between boxes on a line, and between their lines.
-const BOX_GAP: f32 = 4.0;
+const BOX_GAP: f32 = mailcraft_html::reading::BOX_GAP as f32;
 /// The space between the wrapped lines of pictures and text.
 const WRAP_GAP: f32 = 2.0;
 /// The least room a text that is longer than the line needs beside what is before it to start there.
@@ -212,6 +218,14 @@ pub struct TextItem {
     pub join: Join,
     /// What a copy that starts at its beginning writes in front of it: a list item's marker.
     pub lead: String,
+    /// The spans the text was made of, as the message gave them (their own colours and sizes, not
+    /// the pane's): a copy writes them as HTML, so that what it is pasted into keeps the look.
+    pub spans: Arc<[Span]>,
+    /// Over one of the message's own pictures, painted as it is, whose colours aren't looked at:
+    /// the colour of a thin edge round each letter, black or white, whichever stands further from
+    /// the text's own, so that no picture can hide it (GHSA-xh67-66vf-wmp6: what the pane shows is
+    /// what everyone else reads).
+    pub halo: Option<Color32>,
 }
 
 /// A linked span and the ink used to underline it.
@@ -355,7 +369,7 @@ impl Laid {
         let mut cx = Cx {
             ctx,
             t,
-            message,
+            parts: message.map(|m| mailcraft_model::shown::PartIndex::new(&m.attachments)),
             pictures,
             remote: self.remote,
             frame: images::frame(ctx),
@@ -393,7 +407,8 @@ impl Laid {
 struct Cx<'a> {
     ctx: &'a egui::Context,
     t: Tokens,
-    message: Option<&'a Message>,
+    /// The message's parts by `Content-ID`, where `cid:` pictures are looked up.
+    parts: Option<mailcraft_model::shown::PartIndex<'a>>,
     pictures: &'a mut Pictures,
     /// Pictures from the web are shown when they have come.
     remote: bool,
@@ -483,8 +498,7 @@ impl Cx<'_> {
             return None;
         }
         let src = picture.src.trim();
-        let bytes =
-            picture.data.as_ref().map(|p| p.0.clone()).or_else(|| self.message.and_then(|m| images::attachment(m, src)).map(|a| a.data.clone()));
+        let bytes = picture.data.as_ref().map(|p| p.0.clone()).or_else(|| self.parts.as_ref().and_then(|p| p.find(src)).map(|(_, a)| a.data.clone()));
         let (data, size) = bytes.and_then(|data| self.pictures.size(&data, self.frame).map(|size| (data, size)))?;
         self.stats.behind += 1;
         Some(Behind { slot: self.slot(), data, size })
@@ -889,7 +903,7 @@ fn text_from(cx: &mut Cx<'_>, block: &Block, x: f32, y: f32, width: f32, paper: 
             let size = first.and_then(|s| s.size).map_or(BASE_SIZE, f32::from) * cx.zoom;
             let ink = paper.ink(&cx.t, first.and_then(|s| s.color).filter(|_| first.is_some_and(|s| s.link.is_none())), false, quoted);
             let side = if hung_right { Hang::Right { text: x + width, edge } } else { Hang::Left { text: x, edge: left } };
-            list_marker(cx, marker, *depth, y, side, row, size, ink, paper.fill);
+            list_marker(cx, marker, *depth, y, side, row, size, ink, paper);
         }
         let anchor = match block.align {
             Align::Left => 0.0,
@@ -902,7 +916,18 @@ fn text_from(cx: &mut Cx<'_>, block: &Block, x: f32, y: f32, width: f32, paper: 
             _ => String::new(),
         };
         begun = true;
-        let item = TextItem { job: Arc::new(job), anchor, links, paper: paper.fill, chars: u32::try_from(chars).unwrap_or(u32::MAX), join, lead };
+        let halo = paper.picture.then(|| one_halo(&mut job, cx.t.text));
+        let item = TextItem {
+            job: Arc::new(job),
+            anchor,
+            links,
+            paper: paper.fill,
+            chars: u32::try_from(chars).unwrap_or(u32::MAX),
+            join,
+            lead,
+            spans: Arc::from(piece.as_slice()),
+            halo,
+        };
         cx.push_seg(Rect::from_min_size(pos2(x, y), vec2(width, height)), ItemKind::Text(item));
         cx.work += chars;
         cx.stats.texts += 1;
@@ -948,7 +973,8 @@ enum Hang {
 
 /// What stands in front of a list item: a bullet or a number, beside its text at `side`, never
 /// past the item's edge.
-fn list_marker(cx: &mut Cx<'_>, marker: &Marker, depth: u8, y: f32, side: Hang, row: f32, size: f32, ink: Color32, paper: Color32) {
+fn list_marker(cx: &mut Cx<'_>, marker: &Marker, depth: u8, y: f32, side: Hang, row: f32, size: f32, ink: Color32, paper: Paper) {
+    let (halo, paper) = (paper.picture.then(|| super::colors::halo(ink)), paper.fill);
     let Some(label) = marker_label(marker) else {
         if matches!(marker, Marker::Bullet) {
             let r = (size * 0.19).clamp(2.0, 4.0);
@@ -970,8 +996,32 @@ fn list_marker(cx: &mut Cx<'_>, marker: &Marker, depth: u8, y: f32, side: Hang, 
     };
     let rect = Rect::from_min_size(pos2(at_x, y), galley.size());
     // Not a text of the message: it is not selected, and a copy writes it with its item.
-    let number = TextItem { job: Arc::new(job), anchor: 0.0, links: Vec::new(), paper, chars: 0, join: Join::default(), lead: String::new() };
+    let number = TextItem {
+        job: Arc::new(job),
+        anchor: 0.0,
+        links: Vec::new(),
+        paper,
+        chars: 0,
+        join: Join::default(),
+        lead: String::new(),
+        spans: Arc::from(Vec::<Span>::new()),
+        halo,
+    };
     cx.push(rect, ItemKind::Text(number));
+}
+
+/// The one edge round the letters of `job`, over a picture whose colours aren't looked at
+/// (`TextItem::halo`): the first run's. A run that would want the other edge (black text after
+/// white, over a black picture) takes the first run's colour, so that the edge shows every letter.
+fn one_halo(job: &mut LayoutJob, text: Color32) -> Color32 {
+    let first = job.sections.first().map_or(text, |s| s.format.color);
+    let halo = super::colors::halo(first);
+    for section in &mut job.sections {
+        if super::colors::halo(section.format.color) != halo {
+            section.format.color = first;
+        }
+    }
+    halo
 }
 
 // ---- pictures ----
@@ -1030,7 +1080,7 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
     // One of the message's own, written into it or attached to it; or one from the web, when
     // the owner asked and it has come.
     let asked_for = cx.remote && images::is_remote(src);
-    let mut bytes = data.as_ref().map(|p| p.0.clone()).or_else(|| cx.message.and_then(|m| images::attachment(m, src)).map(|a| a.data.clone()));
+    let mut bytes = data.as_ref().map(|p| p.0.clone()).or_else(|| cx.parts.as_ref().and_then(|p| p.find(src)).map(|(_, a)| a.data.clone()));
     if bytes.is_none()
         && asked_for
         && let Some(images::Remote::Ready(data)) = cx.pictures.remote(src.trim(), cx.frame)
@@ -1058,16 +1108,15 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
         }
         return Tile { size, block, padding: None, data: Some(data), label: alt.to_string(), described: !alt.is_empty(), wanted };
     }
-    // Not shown: a stand-in the size of its description, or just a mark for a small picture without one.
+    // Not shown: a stand-in that says what everyone else reads of it (`stand_in_label`), or just
+    // a mark for a small picture without one.
     let small = width.is_some_and(|w| w <= 48) || height.is_some_and(|h| h <= 48);
-    let described = !alt.is_empty();
-    let label = if described {
-        alt.chars().take(120).collect()
-    } else if small {
-        String::new()
-    } else {
-        tl!("Picture").to_string()
+    let label = match mailcraft_html::stand_in_label(alt) {
+        Some(label) => label.to_string(),
+        None if small => String::new(),
+        None => tl!("Picture").to_string(),
     };
+    let described = !alt.is_empty();
     let text = if label.is_empty() {
         0.0
     } else {
@@ -1086,8 +1135,18 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
         let size = vec2((w * scale).max(1.0), (h * scale).max(1.0));
         return Tile { size, block, padding: None, data: None, label, described, wanted: w.min(super::MAX_BODY_WIDTH) };
     }
-    let wanted = CHIP_HEIGHT + text;
-    Tile { size: vec2(wanted.min((room - padding).max(CHIP_HEIGHT)), CHIP_HEIGHT), block, padding: None, data: None, label, described, wanted }
+    // (One with words is wide enough to write them beside its mark: else they go under it.)
+    let wanted = if label.is_empty() { CHIP_HEIGHT + text } else { (CHIP_HEIGHT + text).max(41.0) };
+    let across = wanted.min((room - padding).max(CHIP_HEIGHT));
+    // Words that don't fit in one line are wrapped, never cut: all of them are shown, as everyone
+    // else reads them.
+    let mut tall = CHIP_HEIGHT;
+    if !label.is_empty() && across < wanted {
+        let (_, top, wrap) = stand_in_words(across);
+        let words = cx.ctx.fonts_mut(|f| f.layout(label.clone(), regular(CHIP_FONT), Color32::WHITE, wrap).size().y);
+        tall = tall.max(top + words + 5.0);
+    }
+    Tile { size: vec2(across, tall), block, padding: None, data: None, label, described, wanted }
 }
 
 /// Lay out pictures that stand in one line, wrapping to more lines as needed; the bottom.
@@ -1311,7 +1370,7 @@ fn box_margins(table: &Table) -> f32 {
 /// The gap in front of a box on a line, when it stands after another: the one the source has,
 /// white space (none where the columns are written touching, or at a size of nothing).
 fn box_gap(table: &Table) -> f32 {
-    if table.spaced { BOX_GAP } else { 0.0 }
+    f32::from(mailcraft_html::reading::box_gap(table))
 }
 
 /// Lay out boxes that stand on a line, each as wide as it asks (`width`, a share of the line) or
@@ -1560,48 +1619,17 @@ struct Grid<'a> {
     rows: usize,
 }
 
-/// Give every cell its place, minding the cells that span rows and columns. A cell that finds no
-/// room left in its row goes on in a new one: nothing is ever dropped or laid over another.
+/// Give every cell its place by [`mailcraft_html::grid`], the rule the phone draws by too.
 fn grid(table: &Table) -> Grid<'_> {
-    let columns = usize::from(table.columns).clamp(1, mailcraft_html::MAX_TABLE_COLUMNS);
-    // Per column, how many rows a cell from above still covers.
-    let mut covered = vec![0usize; columns];
-    let mut cells = Vec::new();
-    let mut row = 0usize;
-    for source in &table.rows {
-        let mut col = 0usize;
-        for cell in &source.cells {
-            loop {
-                while covered.get(col).is_some_and(|c| *c > 0) {
-                    col += 1;
-                }
-                if col < columns {
-                    break;
-                }
-                for c in &mut covered {
-                    *c = c.saturating_sub(1);
-                }
-                row += 1;
-                col = 0;
-            }
-            let wanted = usize::from(cell.colspan).clamp(1, columns - col);
-            let cols = covered.iter().skip(col).take(wanted).take_while(|c| **c == 0).count().max(1);
-            let rows = usize::from(cell.rowspan).max(1);
-            for c in covered.iter_mut().skip(col).take(cols) {
-                *c = rows;
-            }
-            cells.push(Placed { cell, row, col, cols, rows });
-            col += cols;
-        }
-        for c in &mut covered {
-            *c = c.saturating_sub(1);
-        }
-        row += 1;
-    }
-    for placed in &mut cells {
-        placed.rows = placed.rows.min(row.saturating_sub(placed.row)).max(1);
-    }
-    Grid { cells, columns, rows: row }
+    let laid = mailcraft_html::grid(table);
+    let cells = table
+        .rows
+        .iter()
+        .flat_map(|r| &r.cells)
+        .zip(laid.places)
+        .map(|(cell, p)| Placed { cell, row: p.row, col: p.col, cols: p.cols, rows: p.rows })
+        .collect();
+    Grid { cells, columns: laid.columns, rows: laid.rows }
 }
 
 /// Whether the table itself is painted: a background, or lines.

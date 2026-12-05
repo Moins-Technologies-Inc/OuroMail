@@ -13,7 +13,7 @@ use crate::watch::{
 };
 use crate::{FolderKind, Id, Mailbox, Message, contains_ci, format_list_capped};
 
-/// Maximum characters scanned from `m.body.text` when building a snippet.
+/// Maximum characters scanned from the text the reading pane shows when building a snippet.
 const MAX_SNIPPET_SCAN_CHARS: usize = 16_384;
 /// Maximum `To` recipients formatted onto a [`WatchEvent`].
 const MAX_EVENT_RECIPIENTS: usize = 32;
@@ -353,7 +353,7 @@ fn build_event(rule: &WatchRule, m: &Message, seq: u64, now: Timestamp, match_re
         subject: take_chars(&m.subject, MAX_LINK_ID),
         date: mailcraft_time::format_iso_utc(m.date),
         received: mailcraft_time::format_iso_utc(m.received),
-        snippet: build_snippet(&m.body.text),
+        snippet: build_snippet(&m.shown_text()),
         attachments,
         export_md: None,
         export_eml: None,

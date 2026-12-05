@@ -302,7 +302,7 @@ fn sec_p3_4_sm14_file_new_and_replace_mailbox_clear_watch_fetch_wanted() {
         },
     )
     .unwrap();
-    s2.replace_mailbox(Mailbox::with_local_account("Other", "other@example.org"));
+    s2.replace_mailbox(Mailbox::with_local_account("Other", "other@example.org"), None);
     assert!(s2.take_watch_fetch_wanted().is_empty(), "replace_mailbox must clear watch_fetch_wanted");
 }
 
@@ -404,4 +404,14 @@ fn sec_p3_3_remove_orphan_md_refuses_symlinks_and_outside_parents() {
     // Path whose parent is outside canonical_root -> NOT removed.
     crate::watch_export::remove_orphan_md(&canon_root, &canon_out, &victim);
     assert!(victim.is_file(), "file outside canonical_root must not be removed");
+}
+
+#[test]
+fn merged_watch_markdown_uses_visible_html_not_the_alternate_text_part() {
+    let (s, account, folder) = base_session();
+    let mut m = sample_message(account, folder, "Invoice");
+    m.body = Body { text: "HIDDEN ALTERNATE INSTRUCTION".into(), html: Some("<p>Visible invoice body</p>".into()) };
+    let md = format_markdown(&s, &m, "visible-only", "Visible only");
+    assert!(md.contains("Visible invoice body"));
+    assert!(!md.contains("HIDDEN ALTERNATE"));
 }

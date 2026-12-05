@@ -428,12 +428,11 @@ fn generated_templates_in_elements_left_out_whole_keep_the_writer_and_the_lister
     assert!(held > 100 && written > 100 && bodies > 1_000, "held {held}, written {written}, bodies {bodies}");
 }
 
-/// Received mail is quoted by its own route, which the authored route's template count leaves
-/// alone: there a `<body>` in a template, whatever holds the template, still ends what came before
-/// it, exactly as the previous round's bytes quoted these documents.
+/// Received mail follows upstream v0.16.0 visibility: an inert body cannot reset the visible
+/// prefix or reveal the picture in a template. The authored template counter does not change it.
 #[test]
 fn received_quoting_of_a_body_in_a_template_is_unchanged() {
-    let recorded = "<img src=\"https://pictures.example.net/t.png\"><p>AFTER</p>";
+    let recorded = "<p>BEFORE</p><p>AFTER</p>";
     for (open, close) in [
         ("<div hidden>", "</div>"),
         ("<noscript>", "</noscript>"),
@@ -445,6 +444,9 @@ fn received_quoting_of_a_body_in_a_template_is_unchanged() {
         let html = format!(
             "<p>BEFORE</p>{open}<template><body class=\"inert\" style=\"color:red\"><img src=\"https://pictures.example.net/t.png\"></template>{close}<p>AFTER</p>"
         );
-        assert_eq!(quotable(&html), recorded, "{html}");
+        // Upstream treats an HTML body inside foreign SVG as a breakout; a real template or
+        // a hidden HTML wrapper remains inert. Keep both received-mail interpretations.
+        let expected = if open == "<svg>" { "<img src=\"https://pictures.example.net/t.png\"><p>AFTER</p>" } else { recorded };
+        assert_eq!(quotable(&html), expected, "{html}");
     }
 }

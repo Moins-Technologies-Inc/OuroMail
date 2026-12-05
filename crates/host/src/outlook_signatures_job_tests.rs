@@ -156,7 +156,7 @@ fn mailbox_switch_marks_stale_and_poll_drops_answer_whole() {
         .unwrap();
 
     let mailbox = s.mailbox.clone();
-    s.replace_mailbox(mailbox);
+    s.replace_mailbox(mailbox, None);
     assert!(jobs.stale(&s));
     assert!(jobs.poll(&s, Some("rt-1")).is_none(), "stale mailbox switch must drop answer whole");
     assert!(flag.unwrap().load(Ordering::Acquire));
@@ -332,7 +332,7 @@ fn disconnected_worker_returns_stopped_early_unless_stale_or_account_gone() {
     // Disconnect after mailbox switch -> None (stale dropped).
     assert!(jobs.start(&s, a, oauth(), "rt-1".into(), |_| Some(channel().1)));
     let mailbox = s.mailbox.clone();
-    s.replace_mailbox(mailbox);
+    s.replace_mailbox(mailbox, None);
     assert!(jobs.poll(&s, Some("rt-1")).is_none());
     assert!(!jobs.busy());
 

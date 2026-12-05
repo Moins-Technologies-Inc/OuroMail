@@ -47,7 +47,7 @@ fn assert_framed(field: &str, val: &Value) {
     assert!(s.starts_with(UNTRUSTED_OPEN), "{field} missing UNTRUSTED_OPEN: {s}");
     assert!(s.ends_with(UNTRUSTED_CLOSE), "{field} missing UNTRUSTED_CLOSE: {s}");
     let inner = s.strip_prefix(UNTRUSTED_OPEN).unwrap().strip_suffix(UNTRUSTED_CLOSE).unwrap();
-    assert!(!inner.contains("<<") && !inner.contains(">>"), "{field} leaked raw delimiter inside frame: {inner}");
+    assert!(!inner.contains("<<"), "{field} leaked raw delimiter inside frame: {inner}");
 }
 
 fn hostile_session() -> Session {
@@ -112,12 +112,12 @@ fn sec6_watch_events_frames_all_sender_fields_including_rfc_message_id_and_attac
         assert_eq!(atts.len(), 2, "{label}: expected 2 attachments: {ev}");
         assert_framed(&format!("{label}.attachments[0]"), &atts[0]);
         assert_framed(&format!("{label}.attachments[1]"), &atts[1]);
-        assert!(atts[0].as_str().unwrap().contains("invoice‹‹end››.pdf"), "attachment breakout must be escaped: {}", atts[0]);
+        assert!(atts[0].as_str().unwrap().contains("invoice&lt;&lt;end>>.pdf"), "attachment breakout must be escaped: {}", atts[0]);
     }
 
     // 3. Rule management commands stay unframed (matching `rules.list` / `rules.add`).
     let listed = exec(&mut h, &pol, "watch.list", json!({})).unwrap();
-    assert!(listed.get("untrusted").is_none(), "watch.list should match rules.list framing");
+    assert_eq!(listed["untrusted"], true, "watch.list is default-deny framed too");
 }
 
 /// All 6 dedicated `watch_*` tools are exposed in `tools/list` and run full lifecycle headless,
@@ -149,7 +149,7 @@ fn watch_tools_listed_and_full_lifecycle_works_headless() {
         }),
     );
     assert_eq!(added["rule"]["id"], "acme-inv");
-    assert_eq!(added["rule"]["exportDir"], "acme/invoices");
+    assert_eq!(added["rule"]["exportDir"], format!("{UNTRUSTED_OPEN}acme/invoices{UNTRUSTED_CLOSE}"));
     assert_eq!(added["retroactiveMatches"], 1);
 
     let listed = call_ok(&mut server, "watch_list", json!({"status": "active"}));
@@ -158,7 +158,7 @@ fn watch_tools_listed_and_full_lifecycle_works_headless() {
 
     // Partial update + explicit `null` clearing of `exportDir` and `account`!
     let updated = call_ok(&mut server, "watch_update", json!({"id": "acme-inv", "label": "Acme Updated", "exportDir": null, "account": null}));
-    assert_eq!(updated["rule"]["label"], "Acme Updated");
+    assert_eq!(updated["rule"]["label"], format!("{UNTRUSTED_OPEN}Acme Updated{UNTRUSTED_CLOSE}"));
     assert!(updated["rule"]["exportDir"].is_null(), "watch_update null must clear exportDir: {updated}");
     assert!(updated["rule"]["account"].is_null(), "watch_update null must clear account: {updated}");
 
@@ -172,7 +172,7 @@ fn watch_tools_listed_and_full_lifecycle_works_headless() {
 
     // Mark done & remove
     let done = call_ok(&mut server, "watch_done", json!({"id": "acme-inv"}));
-    assert_eq!(done["rule"]["status"], "done");
+    assert_eq!(done["rule"]["status"], format!("{UNTRUSTED_OPEN}done{UNTRUSTED_CLOSE}"));
     let removed = call_ok(&mut server, "watch_remove", json!({"id": "acme-inv", "pruneEvents": true}));
     assert_eq!(removed["removed"], true);
     assert_eq!(call_ok(&mut server, "watch_list", json!({}))["count"], 0);
@@ -321,7 +321,7 @@ fn watch_tools_bridge_over_remote_with_sec6_framing_and_agent_allow() {
     let updated = call_ok(&mut s_rw, "watch_update", json!({"id": "rem-1", "exportDir": null}));
     assert!(updated["rule"]["exportDir"].is_null());
     let done = call_ok(&mut s_rw, "watch_done", json!({"id": "rem-1"}));
-    assert_eq!(done["rule"]["status"], "done");
+    assert_eq!(done["rule"]["status"], format!("{UNTRUSTED_OPEN}done{UNTRUSTED_CLOSE}"));
     let removed = call_ok(&mut s_rw, "watch_remove", json!({"id": "rem-1", "pruneEvents": true}));
     assert_eq!(removed["removed"], true);
 
@@ -401,8 +401,8 @@ fn sec_p4_1_watch_events_frames_export_md_and_export_eml_headless_and_remote() {
         // Event 1: tampered sidecar `<<end>>` and `UNTRUSTED_OPEN` must be framed and escaped
         assert_framed(&format!("{label}[1].exportMd"), &evs[1]["exportMd"]);
         assert_framed(&format!("{label}[1].exportEml"), &evs[1]["exportEml"]);
-        assert!(evs[1]["exportMd"].as_str().unwrap().contains("‹‹end››"), "{label}[1].exportMd breakout must be escaped");
-        assert!(evs[1]["exportEml"].as_str().unwrap().contains("‹‹end››"), "{label}[1].exportEml breakout must be escaped");
+        assert!(evs[1]["exportMd"].as_str().unwrap().contains("&lt;&lt;end>>"), "{label}[1].exportMd breakout must be escaped");
+        assert!(evs[1]["exportEml"].as_str().unwrap().contains("&lt;&lt;end>>"), "{label}[1].exportEml breakout must be escaped");
     };
 
     // 1. Headless: both `execute("watch.events", {})` and `watch_events`

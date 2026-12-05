@@ -118,7 +118,7 @@ fn a_job_that_ends_without_an_answer_says_so_and_one_for_another_mailbox_is_let_
     let (tx, rx) = channel::<GraphResult>();
     assert!(jobs.start(&mut s, &plan, auth(), 1_000.0, |_| Some(rx)));
     let mailbox = s.mailbox.clone();
-    s.replace_mailbox(mailbox);
+    s.replace_mailbox(mailbox, None);
     let _ = tx.send(GraphResult::default());
     assert!(matches!(jobs.poll(&s), CalendarPolled::Stale));
     assert!(!jobs.busy());
@@ -246,4 +246,20 @@ fn a_job_whose_shared_mailbox_was_removed_in_flight_is_let_go_of_as_stale() {
     });
     assert!(matches!(jobs.poll(&s), CalendarPolled::Stale));
     assert!(!jobs.busy());
+}
+
+/// #1917: a contact change goes with the calendar's job, and the folders are read after it.
+#[test]
+fn a_contact_change_rides_the_job_and_the_folders_are_read_after_it() {
+    let (mut s, a) = session();
+    assert!(s.mailbox.account(a).unwrap().keeps_contacts());
+    let main = mailcraft_model::remote::ContactsDownload { account: a, email: "ada@example.org".into(), complete: true, ..Default::default() };
+    s.run("sync.applyContacts", &json!({"download": main})).unwrap();
+    s.run("people.new", &json!({"first": "Dee", "email": "dee@example.org"})).unwrap();
+    assert_eq!(s.mailbox.contact_changes.len(), 1);
+    // (Not the wide stretch: only the change going up has the folders read.)
+    let plan = CalendarPlan { directory: false, ..plan(&mut s, a) };
+    let asked = calendar_request(&s, &plan, auth()).unwrap().contacts.unwrap();
+    assert_eq!(asked.upload.ops.len(), 1);
+    assert!(asked.read, "the folders are read after what went up");
 }

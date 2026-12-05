@@ -258,10 +258,15 @@ fn a_message_sent_as_its_server_draft_lets_its_snapshot_go() {
         m.server = Some(ServerMessage { id: "AAkD1".into(), ..Default::default() });
         m.server_draft = Some(ServerDraft { marker: "mailcraft-draft-1-1".into(), ..Default::default() });
     }
-    let done = SendDone { message: id, outcome: SendOutcome::Sent, ..Default::default() };
+    let done = SendDone {
+        message: id,
+        draft: Some(mailcraft_model::sync::DraftDone { id: "AAkD1".into(), ..Default::default() }),
+        outcome: SendOutcome::Sent,
+        ..Default::default()
+    };
     let lang = s.interface_language;
     mailcraft_engine::cmd::graph_send::send_done_at(&mut s.mailbox, a, &done, lang, &mut Vec::new(), Some(T0));
-    let m = s.mailbox.message(id).unwrap();
+    let m = s.mailbox.message(id).expect("the completed server draft itself is retained");
     assert_eq!(Some(m.folder), s.mailbox.folder_of_kind(a, FolderKind::Sent), "fixture: kept as the message sent, in Sent Items");
     assert!(m.draft_signature.is_none(), "a message that has gone keeps no snapshot");
 }

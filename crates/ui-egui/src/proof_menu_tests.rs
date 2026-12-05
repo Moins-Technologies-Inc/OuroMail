@@ -666,7 +666,7 @@ fn replacing_the_mailbox_cancels_the_suggestions_an_open_menu_asked_for() {
     open_spelling_menu(&mut app, &answers, &ctx);
     let cancelled = answers.suggestions.lock().expect("answers lock")[0].0.cancelled.clone();
     assert!(!cancelled.load(Ordering::Relaxed), "the menu's suggestions are on their way");
-    app.session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0));
+    app.session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
     crate::proof::settle(&mut app, &ctx);
     assert!(cancelled.load(Ordering::Relaxed), "a mailbox replacement must cancel the suggestions of the menu it forgets");
 }

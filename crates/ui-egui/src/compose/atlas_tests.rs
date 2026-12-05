@@ -15,7 +15,7 @@ use super::*;
 const TEXT: &str = "mispelt editors have verbose prose.";
 
 fn key() -> LayoutKey {
-    LayoutKey { width: 600, dark: false, scale: 1.0f32.to_bits(), plain: false, pictures: 0, families: 0 }
+    LayoutKey { width: 600, dark: false, scale: 1.0f32.to_bits(), plain: false, pictures: 0, fonts: 0 }
 }
 
 fn paragraphs() -> Vec<Paragraph> {

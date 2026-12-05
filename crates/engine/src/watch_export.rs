@@ -172,10 +172,10 @@ pub fn format_markdown(s: &Session, m: &Message, rule_id: &str, rule_label: &str
         }
     }
 
-    let raw_body = if m.body.text.is_empty() && m.body_is_kept() && m.id != 0 {
-        s.loaded_message_where(m.id, |_| false).map(|loaded| loaded.body.text.clone()).unwrap_or_default()
+    let raw_body = if m.body_is_kept() && m.id != 0 {
+        s.loaded_message_where(m.id, |_| false).map(|loaded| loaded.shown_text().into_owned()).unwrap_or_default()
     } else {
-        m.body.text.clone()
+        m.shown_text().into_owned()
     };
     let sanitized_body = sanitize_body_text(&raw_body);
 

@@ -1669,7 +1669,7 @@ pub(crate) fn menu(app: &mut MailApp, ctx: &egui::Context, resp: &Response, body
     let popup = Popup::default_response_id(resp);
     let mut choice: Option<Choice> = None;
     let selected = app.session.doc().is_some_and(|(body, _)| !body.selection().is_empty());
-    crate::text_menu::body(resp, selected, crate::text_menu::Takes::Pictures, |ui: &mut Ui| {
+    crate::text_menu::body(resp, selected, crate::text_menu::Takes::Pictures, false, |ui: &mut Ui| {
         ui.set_max_width(320.0);
         if !place.word.is_empty() {
             ui.label(egui::RichText::new(&place.word).strong());

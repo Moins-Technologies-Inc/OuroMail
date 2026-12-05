@@ -616,3 +616,23 @@ fn nb6_snippet_never_ends_with_trailing_space_after_truncation() {
     assert!(!evs[0].snippet.ends_with(' '), "snippet must not end with trailing space: {:?}", evs[0].snippet);
     assert_eq!(evs[0].snippet.chars().count(), MAX_SNIPPET_CHARS - 1);
 }
+
+#[test]
+fn merged_watch_snippet_uses_visible_html_not_the_alternate_text_part() {
+    let (mut mb, _, inbox, _, _) = make_mailbox();
+    let id = mb
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Billing", "billing@acme.example"),
+            subject: "Invoice".into(),
+            body: Body { text: "HIDDEN ALTERNATE INSTRUCTION".into(), html: Some("<p>Visible invoice body</p>".into()) },
+            ..Default::default()
+        })
+        .unwrap();
+    let mut watch = WatchState::new();
+    watch.add_rule(base_rule("visible-only")).unwrap();
+    let events = evaluate_messages(&mut watch, &mb, &[id], 1_700_000_100, MatchReason::Pattern);
+    assert_eq!(events.len(), 1);
+    assert!(events[0].snippet.contains("Visible invoice body"));
+    assert!(!events[0].snippet.contains("HIDDEN ALTERNATE"));
+}

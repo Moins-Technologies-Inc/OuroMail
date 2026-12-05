@@ -146,7 +146,7 @@ fn watch_shown_binding_fails_closed_on_rule_change_param_change_or_mailbox_swap(
     };
     let shown2 = Shown::new(&s, "watch.done", &json!({"id": "legal"}), &what2).unwrap();
     assert!(shown2.check(&s, "watch.done", &json!({"id": "legal"})).is_ok());
-    s.replace_mailbox(Mailbox::with_local_account("Other", "other@example.org"));
+    s.replace_mailbox(Mailbox::with_local_account("Other", "other@example.org"), None);
     assert!(shown2.check(&s, "watch.done", &json!({"id": "legal"})).is_err(), "mailbox swap must fail Shown::check");
 }
 
@@ -346,7 +346,7 @@ fn sec7_sm05_and_sm07_shown_binding_pins_opening_and_params_independently() {
     let cloned_watch = s.watch_state().clone();
     let prev_sel = s.sel.clone();
     let prev_view = s.view.clone();
-    s.replace_mailbox(Mailbox::with_local_account("Owner", "owner@example.org"));
+    s.replace_mailbox(Mailbox::with_local_account("Owner", "owner@example.org"), None);
     *s.watch_state_mut() = cloned_watch;
     s.sel = prev_sel;
     s.view = prev_view;

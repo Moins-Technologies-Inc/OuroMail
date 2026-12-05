@@ -38,10 +38,11 @@ fn a_picture_after_a_template_an_element_left_out_whole_ended_asks_for_its_file(
     }
     assert_eq!(required_assets("<svg><template></svg><img src=\"a.png\">"), Ok(vec!["a.png".to_string()]));
     let html = "<p>Ana Pereira</p><svg><template></svg><img src=\"a.png\" width=\"120\">";
-    // The file asked for is the one the picture needs. The reading pane, which keeps its own count
-    // of templates, doesn't show that picture, so it doesn't stand where the owner put it, and the
-    // import refuses the document rather than make a signature whose picture goes out unseen.
-    assert_eq!(import("Bindery", html, &[png("a.png")]).map(|_| ()), Err(ImportError::UnsupportedRepresentation));
+    // Upstream now ends the foreign template with its SVG: the authored writer and reading
+    // pane both keep this picture, so the requested asset makes a sendable signature.
+    let signature = import("Bindery", html, &[png("a.png")]).expect("the visible picture imports");
+    assert_eq!(signature.pictures().len(), 1);
+    assert_eq!(signature.body().pictures(), [1]);
 }
 
 #[test]
