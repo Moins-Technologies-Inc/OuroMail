@@ -112,6 +112,7 @@ impl Session {
         }
         self.compose_seq = self.compose_seq.saturating_add(1);
         c.id = self.compose_seq;
+        c.agent_sources = crate::agent::agent_sources_of(&c, &self.mailbox);
         // A message opened without a language choice of its own (new, or a draft written before
         // they were kept) takes the defaults as they are now: later changes to File › Options are
         // for the messages opened after them, and this one is not made dirty by inheriting.

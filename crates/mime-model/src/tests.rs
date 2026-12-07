@@ -584,6 +584,10 @@ fn message() -> impl Strategy<Value = Message> {
             // Nor are a draft's own proofing languages.
             proof_languages: Some(vec![mailcraft_model::proof::Language::FrCa, mailcraft_model::proof::Language::EnUs]),
             draft_plain: true,
+            // Nor is whether an agent's command brought it in (OuroMail #5): no message file marks itself.
+            agent_made: true,
+            // Nor which of an agent's messages it was made from.
+            agent_sources: vec![3],
             pinned: true,
             snooze: Some(mailcraft_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
             warnings_dismissed: vec!["external".into()],

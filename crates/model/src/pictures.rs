@@ -39,9 +39,11 @@ pub fn picture_mime(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(&b"WEBP"[..]) { Some("image/webp") } else { crate::signature::picture_mime(bytes) }
 }
 
-/// A description as kept: one line, no control characters, at most [`MAX_ALT`] characters.
+/// A description as kept: one line, no control characters and no U+FFFC (the editor's stand-in
+/// for a picture, which says nothing), at most [`MAX_ALT`] characters. So the HTML part's `alt`,
+/// the plain-text part's `[description]` and what an agent's check reads are the same words.
 pub fn clean_alt(alt: &str) -> String {
-    alt.chars().filter(|c| !c.is_control()).take(MAX_ALT).collect::<String>().trim().to_string()
+    alt.chars().filter(|c| !c.is_control() && *c != '\u{fffc}').take(MAX_ALT).collect::<String>().trim().to_string()
 }
 
 /// A file name as kept: no folders, no control characters, at most 255 characters.

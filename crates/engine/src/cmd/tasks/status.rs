@@ -72,6 +72,16 @@ pub fn text(s: &Session, t: &Task) -> String {
     out
 }
 
+/// What [`report`] copies in from the task, as it writes it: its title (in the Subject and in the
+/// text), its categories and its notes lines. Only these are read when an agent's command opens
+/// the report (OuroMail #5, `agent::declare_template`).
+fn spans(t: &Task) -> Vec<String> {
+    let mut out = vec![mailcraft_names::shown(&t.title, 200), mailcraft_names::shown(&t.title, 300)];
+    out.extend(t.categories.iter().take(50).map(|c| mailcraft_names::shown(c, 300)));
+    out.extend(t.notes.lines().take(MAX_NOTE_LINES).map(|line| mailcraft_names::shown(line, 2_000)));
+    out
+}
+
 pub(super) fn report(s: &mut Session, v: &Value) -> CmdResult {
     p::only(v, &["id", "discard"])?;
     let t = named(s, v)?;
@@ -79,5 +89,6 @@ pub(super) fn report(s: &mut Session, v: &Value) -> CmdResult {
     let subject = format!("{} {}", lang.t("Task Status Report:"), mailcraft_names::shown(&t.title, 200));
     let body = text(s, &t);
     let compose = s.run("mail.new", &json!({"subject": subject, "body": body}))?["compose"].clone();
+    crate::agent::declare_template(s, &compose, spans(&t), Vec::new());
     Ok(json!({"composing": true, "task": t.id, "compose": compose}))
 }

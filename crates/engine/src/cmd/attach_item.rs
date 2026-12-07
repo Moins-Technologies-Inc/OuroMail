@@ -23,6 +23,13 @@ pub(super) fn attach_item(s: &mut Session, v: &Value) -> CmdResult {
     if s.mailbox.message(id).is_none() {
         return Err(failed!("no message with id {id}", id));
     }
+    // For an agent, one an agent's command brought in (or one made from it) is read whole first,
+    // as Forward as Attachment reads it (OuroMail #5).
+    if s.agent.is_some()
+        && let Some(why) = crate::agent::attached_item_refusal(s, "compose.attachItem", id)
+    {
+        return Err(CmdError::Params(why));
+    }
     let a = eml_attachment(s, id)?;
     add(s, a)
 }

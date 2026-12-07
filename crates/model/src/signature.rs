@@ -340,9 +340,10 @@ impl<'de> Deserialize<'de> for Signature {
     }
 }
 
-/// A description as kept: one line, no control characters, at most [`MAX_ALT`] characters.
+/// A description as kept, as a picture in a message keeps its own ([`crate::pictures::clean_alt`]):
+/// one line, no control characters and no U+FFFC (OuroMail #5, S6), at most [`MAX_ALT`] characters.
 fn clean_alt(alt: &str) -> String {
-    alt.chars().filter(|c| !c.is_control()).take(MAX_ALT).collect::<String>().trim().to_string()
+    crate::pictures::clean_alt(alt)
 }
 
 impl Signature {

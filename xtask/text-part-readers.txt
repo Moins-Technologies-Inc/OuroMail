@@ -89,6 +89,7 @@ crates/engine/src/cmd/format.rs 3  # a draft's rich body
 crates/ews/src/up.rs 2  # an EWS change's body
 crates/mime/src/mailto.rs 1  # a mailto link's body
 crates/engine/src/agent/new_message_text.rs 1  # a mailto link's body, read as an agent's `mail.new` text (F1)
+crates/engine/src/agent/agent_made.rs 1  # an agent-imported message's text part, read beside `shown_text()` because a reply, forward or Resend carries it (OuroMail #5)
 crates/ui-egui/src/spelling.rs 1  # a spelling scan's text
 
 # Another type's body, by the forms around a whole body (`.body,` `.body)` …): HTTP replies and

@@ -10,6 +10,7 @@
 
 mod accounts;
 mod address;
+pub mod agent_mark;
 mod archive;
 pub mod auth_results;
 pub mod auto_replies;
@@ -34,6 +35,9 @@ pub mod encrypting;
 mod ews_server;
 pub mod gmail;
 pub mod headers;
+pub mod host_mapping;
+#[cfg(test)]
+mod host_mapping_tests;
 mod jmap_server;
 mod junk;
 pub mod load_limit;

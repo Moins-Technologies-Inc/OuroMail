@@ -15,6 +15,11 @@ pub struct Mailto {
     pub bcc: Vec<String>,
     pub subject: String,
     pub body: String,
+    /// More was in the link than is taken from it: it is longer than is read, a field names more
+    /// recipients than are taken, or an address is longer than a header line. What was left out
+    /// is in no field, so who the link writes to isn't all here. A fragment (`#…`) is no part of
+    /// the message and doesn't count.
+    pub cut: bool,
 }
 
 /// The most of a link that is read.
@@ -39,23 +44,23 @@ fn rest_of(text: &str) -> Option<&str> {
 /// Read a `mailto:` link. `None` when `link` isn't one; a link with nothing after the scheme is
 /// an empty message.
 pub fn parse_mailto(link: &str) -> Option<Mailto> {
-    let rest = cut(rest_of(link)?, MAX_LINK);
-    // A fragment is no part of the message.
-    let rest = rest.split('#').next().unwrap_or("");
+    // A fragment is no part of the message, so it is nothing left out of it either.
+    let message = rest_of(link)?.split('#').next().unwrap_or("");
+    let rest = cut(message, MAX_LINK);
     let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
-    let mut m = Mailto::default();
+    let mut m = Mailto { cut: rest.len() < message.len(), ..Default::default() };
     // Commas separate the addresses before they are decoded: an encoded comma belongs to its address.
     for address in path.split(',') {
-        add(&mut m.to, &decode(address));
+        m.cut |= add(&mut m.to, &decode(address));
     }
     let (mut subject, mut body) = (None, None);
     for field in query.split('&') {
         let (name, value) = field.split_once('=').unwrap_or((field, ""));
         let value = decode(value);
         match decode(name).to_ascii_lowercase().as_str() {
-            "to" => add_list(&mut m.to, &value),
-            "cc" => add_list(&mut m.cc, &value),
-            "bcc" => add_list(&mut m.bcc, &value),
+            "to" => m.cut |= add_list(&mut m.to, &value),
+            "cc" => m.cut |= add_list(&mut m.cc, &value),
+            "bcc" => m.cut |= add_list(&mut m.bcc, &value),
             // The first of each counts; a link that repeats one is not to be trusted with the rest.
             "subject" if subject.is_none() => subject = Some(one_line(&value, MAX_SUBJECT)),
             "body" if body.is_none() => body = Some(lines(&value)),
@@ -117,18 +122,27 @@ fn lines(text: &str) -> String {
     text.replace("\r\n", "\n").chars().map(|c| if c == '\r' { '\n' } else { c }).filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect()
 }
 
-/// One address, if anything is left of it once it is a single clean line.
-fn add(list: &mut Vec<String>, address: &str) {
+/// One address, if anything is left of it once it is a single clean line. Whether any of it was
+/// left out: it was cut short, or the list has as many as it takes already.
+fn add(list: &mut Vec<String>, address: &str) -> bool {
+    let whole = one_line(address, usize::MAX);
     let address = one_line(address, MAX_SUBJECT);
-    if !address.is_empty() && list.len() < MAX_ADDRESSES {
-        list.push(address);
+    if address.is_empty() {
+        return false;
     }
+    if list.len() >= MAX_ADDRESSES {
+        return true;
+    }
+    let short = address.len() < whole.len();
+    list.push(address);
+    short
 }
 
 /// The addresses of a decoded header value: separated by commas, except inside a quoted name or
-/// an angle-bracketed address.
-fn add_list(list: &mut Vec<String>, value: &str) {
+/// an angle-bracketed address. Whether any of them was left out ([`add`]).
+fn add_list(list: &mut Vec<String>, value: &str) -> bool {
     let (mut start, mut quoted, mut angle, mut escaped) = (0, false, false, false);
+    let mut short = false;
     for (i, c) in value.char_indices() {
         if escaped {
             escaped = false;
@@ -140,13 +154,14 @@ fn add_list(list: &mut Vec<String>, value: &str) {
             '<' if !quoted => angle = true,
             '>' if !quoted => angle = false,
             ',' if !quoted && !angle => {
-                add(list, value.get(start..i).unwrap_or(""));
+                short |= add(list, value.get(start..i).unwrap_or(""));
                 start = i + 1;
             }
             _ => {}
         }
     }
-    add(list, value.get(start..).unwrap_or(""));
+    short |= add(list, value.get(start..).unwrap_or(""));
+    short
 }
 
 #[cfg(test)]
@@ -157,6 +172,45 @@ mod tests {
 
     fn s(list: &[&str]) -> Vec<String> {
         list.iter().map(|a| a.to_string()).collect()
+    }
+
+    #[test]
+    fn says_when_more_was_in_the_link_than_it_took() {
+        assert!(!parse_mailto("mailto:a@example.org?cc=b@example.org&subject=Hi").unwrap().cut);
+        let many: Vec<String> = (0..MAX_ADDRESSES).map(|n| format!("a{n}@example.org")).collect();
+        let full = parse_mailto(&format!("mailto:{}", many.join(","))).unwrap();
+        assert_eq!((full.to.len(), full.cut), (MAX_ADDRESSES, false), "as many as are taken");
+        let over = parse_mailto(&format!("mailto:{},z@example.org", many.join(","))).unwrap();
+        assert_eq!((over.to.len(), over.cut), (MAX_ADDRESSES, true), "one more before the question mark");
+        let over = parse_mailto(&format!("mailto:?bcc={},z@example.org", many.join(","))).unwrap();
+        assert_eq!((over.bcc.len(), over.cut), (MAX_ADDRESSES, true), "one more in a field");
+        let long = format!("{}@example.org", "a".repeat(MAX_SUBJECT));
+        for link in [format!("mailto:{long}"), format!("mailto:?cc={long}")] {
+            assert!(parse_mailto(&link).unwrap().cut, "an address longer than a line");
+        }
+        let exact = format!("{}@example.org", "a".repeat(MAX_SUBJECT - "@example.org".len()));
+        assert!(!parse_mailto(&format!("mailto:{exact}")).unwrap().cut, "an address a line long");
+        let big = format!("mailto:a@example.org?body={}", "x".repeat(MAX_LINK));
+        assert!(parse_mailto(&big).unwrap().cut, "a link longer than is read");
+        // Empty places between commas are no addresses, and nothing is left out for them.
+        assert!(!parse_mailto("mailto:a@example.org,,?cc=,").unwrap().cut);
+    }
+
+    /// A fragment is no part of the message, so it is nothing left out of it (OuroMail #5).
+    #[test]
+    fn a_fragment_is_nothing_left_out() {
+        for link in ["mailto:a@example.org#top", "mailto:a@example.org?subject=Ticket%20#123", "mailto:a@example.org?cc=b@example.org#", "mailto:#"] {
+            assert!(!parse_mailto(link).unwrap().cut, "{link}");
+        }
+        let m = parse_mailto("mailto:a@example.org?subject=Ticket%20#123&cc=b@example.org").unwrap();
+        assert_eq!((m.to, m.cc.len(), m.subject.as_str(), m.cut), (s(&["a@example.org"]), 0, "Ticket", false));
+        let long = format!("mailto:a@example.org#{}", "x".repeat(MAX_LINK));
+        assert!(!parse_mailto(&long).unwrap().cut, "a fragment longer than is read");
+        // What is before the fragment is still measured.
+        let big = format!("mailto:a@example.org?subject={}#top", "x".repeat(MAX_LINK));
+        assert!(parse_mailto(&big).unwrap().cut, "a link longer than is read, with a fragment");
+        let many: Vec<String> = (0..=MAX_ADDRESSES).map(|n| format!("a{n}@example.org")).collect();
+        assert!(parse_mailto(&format!("mailto:{}#top", many.join(","))).unwrap().cut, "one address too many, with a fragment");
     }
 
     #[test]

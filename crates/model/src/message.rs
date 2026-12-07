@@ -358,6 +358,31 @@ pub struct Message {
     /// Sending rebuilds the message in its chosen format; this flag never becomes a MIME header.
     #[serde(skip_serializing_if = "is_false")]
     pub draft_plain: bool,
+    /// An agent's command brought it in (OuroMail #5): `file.import`, `file.importFolderTree`,
+    /// `file.importPst` or `file.open`, run for an agent (a draft so brought in, saved again, is
+    /// that draft still). Wherever it opens for an agent's command it is read whole, as
+    /// `compose.set` reads what it writes (the engine's `agent::agent_made`). Set only by the
+    /// engine; not a header and nothing of a message's MIME, so no message file can set it and the
+    /// owner's own imports never do. Kept in the mailbox file (written only when set, so a file
+    /// with no such message is as before), carried by a move or a copy, and this computer's alone:
+    /// never handed to a server ([`Message::for_server`]), so a copy that comes down from a server
+    /// as a new message (downloaded again, moved there by another program, the account added
+    /// again) or is read on another computer is not marked; nor is one a build from before wrote
+    /// again: it drops the mark and [`Message::agent_sources`] from every message it changes or
+    /// writes again, saving in place too, and keeps them only on one it leaves untouched. Read
+    /// leniently ([`crate::agent_mark`]): only `false` says it isn't, so a file errs toward reading.
+    #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::agent_mark::marked_unless_false")]
+    pub agent_made: bool,
+    /// The agent's messages it was made from (OuroMail #5): the numbers of the messages marked
+    /// [`Message::agent_made`] that it answers, forwards or sends again, or that a message it was
+    /// made from was made from. It is not marked itself (what its writer typed is theirs), and
+    /// whenever it opens for an agent's command those messages are read whole again; one that is
+    /// no longer there makes this message read whole in its place. Set only by the engine
+    /// (`cmd::compose`'s `build_as`), kept in the mailbox file (written only when there is one),
+    /// this computer's alone as the mark is ([`Message::for_server`]), and read leniently
+    /// ([`crate::agent_mark`]): what can't be read is [`crate::agent_mark::UNKNOWN_SOURCE`].
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::agent_mark::sources_or_unknown")]
+    pub agent_sources: Vec<Id>,
     pub pinned: bool,
     /// Its snooze (#949): when it comes back and where it came from; once it has come back, the
     /// mark it wears until opened. `None` for a message never snoozed.
@@ -791,6 +816,10 @@ impl Message {
     pub fn for_server(mut self) -> Message {
         self.draft_signature = None;
         self.proof_languages = None;
+        // (Whether an agent's command brought it in is this computer's alone too, and so is
+        // which of the agent's messages it was made from.)
+        self.agent_made = false;
+        self.agent_sources = Vec::new();
         self
     }
 

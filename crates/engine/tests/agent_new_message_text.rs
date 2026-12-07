@@ -109,6 +109,8 @@ fn an_agents_ordinary_new_message_opens() {
         json!({"subject": "Lunch on Friday", "body": "Caf\u{e9} at noon?\nSee you there"}),
         json!({"subject": "\u{6771}\u{4eac}\u{306e}\u{4f1a}\u{8b70}", "body": "\u{6771}\u{4eac}\u{3067}\u{4f1a}\u{3044}\u{307e}\u{3057}\u{3087}\u{3046}"}),
         json!({"mailto": "mailto:sam@example.org?subject=Lunch&body=See%20you%20at%20noon"}),
+        // CORR S6: an accented Subject, and a Hebrew line on its own in the text.
+        json!({"subject": "R\u{e9}union \u{e0} Z\u{fc}rich", "body": "Bonjour,\n\u{5e9}\u{5dc}\u{5d5}\u{5dd}\nCamille"}),
         json!({}),
     ];
     for allow in [Vec::new(), Class::ALL.to_vec()] {

@@ -853,6 +853,22 @@ pub struct Compose {
     /// Follow Up (#948): remind me if nobody replies, once it has gone (`compose.followUp`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow_up: Option<crate::cmd::followup::FollowUpPlan>,
+    /// The message it was made again from (a draft opened again, a message sent opened to send
+    /// again; `cmd::compose`'s `reopened`): one an agent's command brought in is read whole when
+    /// this one opens for an agent (OuroMail #5). Never read from a file.
+    #[serde(skip)]
+    pub reopened_from: Option<Id>,
+    /// What one of the program's templates wrote in it, and the spans of stored items it copied in
+    /// ([`crate::agent::TemplateText`]): only those are read when it opens for an agent's command
+    /// (OuroMail #5). Never read from a file.
+    #[serde(skip)]
+    pub template: Option<Box<crate::agent::TemplateText>>,
+    /// The agent's messages it is made from, as the mailbox had them when it opened
+    /// ([`Session::open_compose`]): what is saved or sent of it keeps them
+    /// ([`mailcraft_model::Message::agent_sources`]), also when one was deleted meanwhile
+    /// (OuroMail #5). Never read from a file.
+    #[serde(skip)]
+    pub agent_sources: Vec<Id>,
     /// Changed since it was opened or last saved.
     pub dirty: bool,
     /// The owner, not only an agent, changed it since it was opened (#494): an agent asks the
@@ -5586,6 +5602,21 @@ impl Session {
             {
                 Err(CmdError::Params(why))
             }
+            // So is what is in a message the agent's command opened (G2, owner option a): against
+            // nothing, without the quoted original and the signature, once, for the outermost
+            // command, so that the refusal names the command the agent ran.
+            (Ok(_), Some(_))
+                if !self.in_command()
+                    && let Some(why) = crate::agent::opened_message_refusal(
+                        id,
+                        &self.mailbox,
+                        &|m| self.loaded_message(m).ok().or_else(|| before.mailbox.messages.get(&m).cloned()),
+                        (compose.as_ref(), &composing),
+                        (self.compose.as_ref(), &self.composing),
+                    ) =>
+            {
+                Err(CmdError::Params(why))
+            }
             (Ok(_), Some(allow)) if let Some(c) = crate::agent::overstep(&before.mailbox, &self.mailbox, allow) => {
                 Err(CmdError::Failed(crate::agent::needs_owner(id, c, false, "do more than an agent is allowed to; nothing was changed")))
             }
@@ -5596,6 +5627,9 @@ impl Session {
         // change the mailbox: `file.open` with `data` doesn't, and brings the agent's own contacts.
         if result.is_ok() && self.agent.is_some() {
             crate::agent::mark_agent_contacts(&before.mailbox, &mut self.mailbox);
+            // And the messages it brought in are the agent's, read wherever they open for an agent
+            // (OuroMail #5).
+            crate::agent::mark_agent_messages(id, &before.mailbox, &mut self.mailbox);
         }
         match &result {
             Ok(_) => {

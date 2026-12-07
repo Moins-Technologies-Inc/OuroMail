@@ -281,6 +281,19 @@ impl Summary {
         mailcraft_ical::write_in(&refs, &[], &opts, Some(s.zone()))
     }
 
+    /// What the summary copies in from stored items, as [`Summary::text`] writes it: the calendar's
+    /// name, and each appointment's title, place and notes lines. Only these are read when an
+    /// agent's command opens Email Calendar (OuroMail #5, `agent::declare_template`).
+    pub fn spans(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.name.iter().cloned().collect();
+        for item in &self.items {
+            out.push(item.title.clone());
+            out.push(item.location.clone());
+            out.extend(item.notes.lines().map(str::to_string));
+        }
+        out
+    }
+
     pub fn detail(&self) -> Detail {
         self.detail
     }
@@ -312,6 +325,7 @@ fn email(s: &mut Session, v: &Value) -> CmdResult {
         let file = json!({"name": "calendar.ics", "data": base64_encode(ics.as_bytes()), "mime": "text/calendar", "compose": compose});
         s.run("compose.attach", &file)?;
     }
+    crate::agent::declare_template(s, &compose, summary.spans(), Vec::new());
     Ok(json!({"composing": true, "events": summary.len(), "detail": summary.detail().code(), "ics": attach, "compose": compose}))
 }
 
@@ -357,6 +371,9 @@ fn message_about(s: &mut Session, e: &Event, to: &[Address], subject: String) ->
         fields.insert("account".into(), json!(account));
     }
     let compose = s.run("mail.new", &params)?["compose"].clone();
+    // It copies in the appointment's title, and the names and addresses of the people it is for
+    // onto the To line (OuroMail #5, `agent::declare_template`).
+    crate::agent::declare_template(s, &compose, [one_line(&e.title, 200)], [line]);
     Ok(json!({"composing": true, "to": to.len(), "compose": compose}))
 }
 

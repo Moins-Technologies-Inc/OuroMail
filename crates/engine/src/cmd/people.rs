@@ -483,8 +483,12 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
 fn email(s: &mut Session, v: &Value) -> CmdResult {
     let id = target(s, v)?;
     let to = s.mailbox.contact(id).and_then(Contact::address).ok_or_else(|| fail("this contact has no e-mail address"))?;
-    // (Beside a message being written, which stays open, saved first: #286.)
-    s.run("mail.new", &json!({"to": to.full()}))
+    // (Beside a message being written, which stays open, saved first: #286.) It copies nothing of
+    // the contact's into the Subject or the text, and the contact's name and address onto the To
+    // line (OuroMail #5, `agent::declare_template`).
+    let opened = s.run("mail.new", &json!({"to": to.full()}))?;
+    crate::agent::declare_template(s, &opened["compose"], Vec::new(), [to.full()]);
+    Ok(opened)
 }
 
 fn from_message(s: &mut Session, v: &Value) -> CmdResult {
@@ -572,5 +576,7 @@ fn forward(s: &mut Session, v: &Value) -> CmdResult {
         "compose.attach",
         &json!({"name": card_name(&c), "data": super::base64_encode(card.as_bytes()), "mime": "text/vcard", "compose": compose}),
     )?;
+    // It copies in the contact's name alone (OuroMail #5, `agent::declare_template`).
+    crate::agent::declare_template(s, &compose, [mailcraft_names::shown(&c.name(), 200)], Vec::new());
     Ok(json!({"composing": true, "contact": id, "compose": compose}))
 }

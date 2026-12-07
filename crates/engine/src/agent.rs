@@ -21,6 +21,9 @@ use mailcraft_model::{FolderKind, Id, Mailbox, Task};
 use serde_json::{Value, json};
 use unicode_segmentation::UnicodeSegmentation;
 
+mod agent_made;
+#[cfg(test)]
+mod agent_made_tests;
 #[cfg(test)]
 #[path = "agent_signing_tests.rs"]
 mod agent_signing_tests;
@@ -30,12 +33,23 @@ mod changed_lines;
 mod contact_move_tests;
 #[cfg(test)]
 mod delete_form_tests;
+mod line_field;
+mod link_addresses;
+mod link_hosts;
 mod new_message_text;
+mod opened_messages;
 mod resulting_lines;
 #[cfg(test)]
 mod resulting_lines_tests;
+mod template_spans;
+#[cfg(test)]
+mod template_spans_tests;
+pub(crate) use agent_made::{agent_sources_of, attached_item_refusal, made_from_agents, mark_agent_messages};
 pub(crate) use new_message_text::new_message_refusal;
+pub(crate) use opened_messages::opened_message_refusal;
 pub(crate) use resulting_lines::resulting_line_refusal;
+pub use template_spans::TemplateText;
+pub(crate) use template_spans::declare as declare_template;
 
 use crate::cmd::compose::{LEAVING, draft_gone};
 use crate::{Session, p};
@@ -4794,28 +4808,7 @@ pub(crate) fn hidden_text_refusal(id: &str, params: &Value) -> Option<String> {
 /// Collect every link href stored in `body` (both direct runs and table cells), including `tel:`
 /// links omitted from [`mailcraft_model::rich::RichText::to_plain`] when digits match (SEC-F5).
 fn collect_rich_links(body: &mailcraft_model::rich::RichText) -> Vec<&str> {
-    let mut links = Vec::new();
-    for p in body.paragraphs() {
-        for run in &p.runs {
-            if let Some(url) = run.style.link.as_deref() {
-                links.push(url);
-            }
-            if let Some(table) = run.table.as_deref() {
-                for row in table.rows() {
-                    for cell in row {
-                        for line in &cell.lines {
-                            for c in line {
-                                if let Some(url) = c.style.link.as_deref() {
-                                    links.push(url);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    links
+    body.paragraphs().iter().flat_map(link_addresses::paragraph_links).collect()
 }
 
 /// Normalize only plain ASCII spaces (`' '`) the way [`mailcraft_names::correction_text`] does
@@ -4901,9 +4894,10 @@ pub(crate) fn setter_reading_refusal(s: &Session, id: &str, params: &Value) -> O
                 // and links inside table cells) that was not already present verbatim in `existing`.
                 let prior_links: std::collections::HashSet<&str> =
                     existing.map(|x| collect_rich_links(x.body()).into_iter().collect()).unwrap_or_default();
+                // Its host is read as F3 reads a message's (S7, `link_addresses::link_address_refusal`).
                 for url in collect_rich_links(&rich) {
                     if !prior_links.contains(url)
-                        && let Some(why) = check_setter_text(id, "", url)
+                        && let Some(why) = link_addresses::link_address_refusal(id, url)
                     {
                         return Some(why);
                     }
@@ -4920,11 +4914,10 @@ pub(crate) fn setter_reading_refusal(s: &Session, id: &str, params: &Value) -> O
                 ("replyTo", prior.map_or("", |c| c.reply_to.as_str())),
                 ("subject", prior.map_or("", |c| c.subject.as_str())),
             ] {
-                if let Some(raw) = p::str(params, key) {
-                    let next = raw.replace(['\r', '\n'], " ");
-                    if let Some(why) = check_setter_text(id, old_val, &next) {
-                        return Some(why);
-                    }
+                if let Some(raw) = p::str(params, key)
+                    && let Some(why) = line_field::line_field_refusal(id, old_val, raw)
+                {
+                    return Some(why);
                 }
             }
             if let Some(next_body) = p::str(params, "body") {
@@ -4952,7 +4945,8 @@ pub(crate) fn setter_reading_refusal(s: &Session, id: &str, params: &Value) -> O
             let next = replaced_at(&prior, params, subject)?;
             check_setter_text(id, &prior, &next)
         }
-        // F1: the Subject and body an agent's `mail.new` starts a message with, read against nothing.
+        // F1 and G1: the recipients, Subject and body an agent's `mail.new` starts a message
+        // with, read against nothing.
         "mail.new" => new_message_refusal(id, params),
         _ => None,
     }

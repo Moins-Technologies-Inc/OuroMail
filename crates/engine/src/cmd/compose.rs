@@ -342,7 +342,8 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
         to: text("to", link.to.join("; ")),
         cc: text("cc", link.cc.join("; ")),
         bcc: text("bcc", link.bcc.join("; ")),
-        subject: text("subject", link.subject),
+        // One line, as `compose.set` keeps it: a line break is a space (CORR S1).
+        subject: text("subject", link.subject).replace(['\r', '\n'], " "),
         // A blank line, then the signature.
         body: RichBody::from_plain(&if sig.is_some() { format!("{body}\n") } else { body }),
         ..Default::default()
@@ -377,7 +378,7 @@ fn reply_source(s: &Session, v: &Value) -> Result<Message, CmdError> {
 }
 
 /// `RE: subject`, unless it already starts that way.
-pub(super) fn prefixed(prefix: &str, subject: &str) -> String {
+pub(crate) fn prefixed(prefix: &str, subject: &str) -> String {
     let lower = subject.trim_start().to_ascii_lowercase();
     if lower.starts_with(&format!("{}:", prefix.to_ascii_lowercase())) { subject.trim().to_string() } else { format!("{prefix}: {}", subject.trim()) }
 }
@@ -389,7 +390,7 @@ const ORIGINAL: &str = "-----Original Message-----";
 /// Where a plain-text quoted original starts, in characters: the blank line before its opening
 /// line, in whichever interface language wrote it. `None` when the text has no such line. An HTML
 /// original is not in the body, so this is only for a quote written into the text.
-pub(super) fn plain_quote_start(text: &str) -> Option<usize> {
+pub(crate) fn plain_quote_start(text: &str) -> Option<usize> {
     let mut best: Option<usize> = None;
     for lang in mailcraft_i18n::Lang::ALL {
         let marker = format!("\n\n{}", lang.t(ORIGINAL));
@@ -1342,6 +1343,7 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         in_reply_to: m.in_reply_to.clone(),
         references: m.references.clone(),
         signature,
+        reopened_from: Some(m.id),
         ..Default::default()
     }
 }
@@ -2307,6 +2309,10 @@ fn build_as(s: &Session, c: &Compose, strict: bool, message_id: Option<&str>) ->
         // Kept with a draft saved here (and by `send_now` with a message waiting in the
         // Outbox), never in what is written or sent.
         draft_signature: if strict { None } else { draft_signature_of(c, &message_id) },
+        // A draft an agent's command brought in, saved again, is that draft still; anything else
+        // keeps which of the agent's messages it was made from (OuroMail #5).
+        agent_made: crate::agent::made_from_agents(c, &s.mailbox).0,
+        agent_sources: crate::agent::made_from_agents(c, &s.mailbox).1,
         message_id,
         ..Default::default()
     })

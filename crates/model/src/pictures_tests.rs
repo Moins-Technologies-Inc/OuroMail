@@ -80,6 +80,14 @@ fn names_and_descriptions_are_cleaned() {
     assert_eq!(clean_alt(&"x".repeat(1000)).chars().count(), crate::signature::MAX_ALT);
 }
 
+/// G4 (OuroMail #5): the editor's stand-in for a picture, U+FFFC, is no part of what a
+/// description says, so the HTML `alt`, the text part and the agent check read the same words.
+#[test]
+fn a_description_drops_the_object_replacement_character() {
+    assert_eq!(clean_alt("Our\u{fffc} logo\u{fffc}"), "Our logo");
+    assert_eq!(clean_alt(" \u{fffc} "), "");
+}
+
 #[test]
 fn a_picture_handed_back_is_checked_as_a_new_one() {
     let none = vec![];

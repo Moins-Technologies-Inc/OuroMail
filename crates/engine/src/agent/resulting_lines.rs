@@ -3,16 +3,21 @@
 //! N1 (owner option A′): what an agent's command leaves in the Subject and the body of a message
 //! being written is read as `compose.set` reads the same text (Decision 21's resulting-line check,
 //! [`check_setter_text`]), whatever the command: `compose.type`, `edit.replace`, `edit.paste`,
-//! `insert.symbol`, an undo or redo of the message's own, a picture's description (F2), and any
-//! writer added later. Lines kept as they were at the start and the end of the text are left out
-//! by the check itself (O1), as for `compose.set`.
+//! `insert.symbol`, an undo or redo of the message's own, a picture's description (F2), the link
+//! addresses it adds (F3, [`super::link_addresses`]), and any writer added later. Lines kept as
+//! they were at the start and the end of the text are left out by the check itself (O1), as for
+//! `compose.set`.
 //! [`Session::run`](crate::Session::run) calls it after every agent command, with the messages
 //! being written as they were before it and as they are after it, and undoes the command on a
 //! refusal. The commands that can tell beforehand (`compose.set`, `compose.replaceSubject`,
 //! `compose.replaceText`) still refuse at the gate ([`super::setter_reading_refusal`]), so that
-//! an agent hears why before anything runs.
+//! an agent hears why before anything runs. A message the command opens is read by
+//! [`super::opened_messages`] (G2).
+
+use mailcraft_model::rich::Paragraph;
 
 use super::check_setter_text;
+use super::link_addresses::{added_link_refusal, paragraph_link_pairs};
 use crate::Compose;
 
 /// The messages being written at one moment: the current one and those put aside.
@@ -24,9 +29,10 @@ pub(crate) type Open<'a> = (Option<&'a Compose>, &'a [Compose]);
 const READ_BY_THEMSELVES: &[&str] = &["proof.change"];
 
 /// Why what the agent's command `id` left in a message being written is refused: the first
-/// message (the current one, then those put aside) whose Subject, then body, `compose.set` would
-/// refuse as the change from what it held before. Messages the command opened are not read here:
-/// there is no text of theirs to compare with (a reply's quoted original is the sender's).
+/// message (the current one, then those put aside) whose Subject, then body, then added link
+/// addresses `compose.set` would refuse as the change from what it held before. Messages the
+/// command opened are not read here: there is no text of theirs to compare with
+/// ([`super::opened_messages`] reads them against nothing).
 pub(crate) fn resulting_line_refusal(id: &str, before: Open<'_>, after: Open<'_>) -> Option<String> {
     if READ_BY_THEMSELVES.contains(&id) {
         return None;
@@ -45,8 +51,18 @@ pub(crate) fn resulting_line_refusal(id: &str, before: Open<'_>, after: Open<'_>
             return Some(why);
         }
         let (prior, next) = (words(was), words(now));
-        if prior == next { None } else { check_setter_text(id, &prior, &next) }
+        if prior != next
+            && let Some(why) = check_setter_text(id, &prior, &next)
+        {
+            return Some(why);
+        }
+        added_link_refusal(id, links(was), links(now))
     })
+}
+
+/// Every link in a message's text, with the text it is on (S5).
+fn links(c: &Compose) -> Vec<(&str, String)> {
+    c.body.text().paragraphs().iter().flat_map(paragraph_link_pairs).collect()
 }
 
 /// The words of a message's body as the check reads them: a paragraph to a line, a pasted
@@ -56,8 +72,13 @@ pub(crate) fn resulting_line_refusal(id: &str, before: Open<'_>, after: Open<'_>
 /// in the text as one U+FFFC, which the check would refuse as a character that draws nothing;
 /// typed text never holds one, and a picture's place is no word an agent could change.
 fn words(c: &Compose) -> String {
+    words_of(c, c.body.text().paragraphs().iter())
+}
+
+/// [`words`] of only `paragraphs` of `c` (some of its own), each a line.
+pub(super) fn words_of<'p>(c: &Compose, paragraphs: impl Iterator<Item = &'p Paragraph>) -> String {
     let mut out = String::new();
-    for (i, paragraph) in c.body.text().paragraphs().iter().enumerate() {
+    for (i, paragraph) in paragraphs.enumerate() {
         if i > 0 {
             out.push('\n');
         }
