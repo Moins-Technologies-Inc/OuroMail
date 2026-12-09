@@ -77,6 +77,12 @@ fn words(c: &Compose) -> String {
 
 /// [`words`] of only `paragraphs` of `c` (some of its own), each a line.
 pub(super) fn words_of<'p>(c: &Compose, paragraphs: impl Iterator<Item = &'p Paragraph>) -> String {
+    paragraphs_words(paragraphs, &|id| described(c, id))
+}
+
+/// The words of `paragraphs`, each a line, with pasted tables flattened without tabs and pictures
+/// rendered as `[description]` when `describe` names one (never raw U+FFFC).
+pub(super) fn paragraphs_words<'p>(paragraphs: impl Iterator<Item = &'p Paragraph>, describe: &dyn Fn(u32) -> Option<String>) -> String {
     let mut out = String::new();
     for (i, paragraph) in paragraphs.enumerate() {
         if i > 0 {
@@ -86,7 +92,7 @@ pub(super) fn words_of<'p>(c: &Compose, paragraphs: impl Iterator<Item = &'p Par
             if let Some(table) = &run.table {
                 out.push_str(&table.plain().replace(['\t', '\n'], " "));
             } else if let Some(id) = run.picture {
-                if let Some(said) = described(c, id) {
+                if let Some(said) = describe(id) {
                     out.push('[');
                     out.push_str(&said);
                     out.push(']');
@@ -99,12 +105,15 @@ pub(super) fn words_of<'p>(c: &Compose, paragraphs: impl Iterator<Item = &'p Par
     out
 }
 
-/// The description of picture `id` of `c` as the plain-text part says it: cleaned as a line of the
-/// body is (no control character but the tab, no U+FFFC) and trimmed; `None` when that leaves
-/// nothing (the part then says a word of the program's own, not the agent's).
-fn described(c: &Compose, id: u32) -> Option<String> {
-    let alt = &c.pictures.iter().find(|p| p.id == id)?.alt;
+/// A picture description cleaned as the plain-text part says it (no control character but the tab,
+/// no U+FFFC) and trimmed; `None` when that leaves nothing.
+pub(super) fn clean_alt(alt: &str) -> Option<String> {
     let clean: String = alt.chars().filter(|ch| (*ch == '\t' || !ch.is_control()) && *ch != '\u{fffc}').collect();
     let said = clean.trim();
     (!said.is_empty()).then(|| said.to_string())
+}
+
+/// The description of picture `id` of `c` as the plain-text part says it.
+fn described(c: &Compose, id: u32) -> Option<String> {
+    clean_alt(&c.pictures.iter().find(|p| p.id == id)?.alt)
 }

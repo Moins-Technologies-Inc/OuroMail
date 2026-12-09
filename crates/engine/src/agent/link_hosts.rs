@@ -19,7 +19,13 @@
 //!   to each, so it is split as a recipient line is (`Address::parse_list`) and each is read. So
 //!   is whatever stands behind every `@` of it, for the program that opens the link may find an
 //!   address where that reader finds none (`a@host <>` is a name to it) or another one (two `@`,
-//!   two addresses with a space between them). What stands behind a `#` is no part of the message
+//!   two addresses with a space between them), from where the white space and comments behind
+//!   the `@` end (RFC 5322 lets them stand there: `a@ host` and `a@(x)host` write to `host`).
+//!   They may stand beside every dot of a domain too (`a@mail . host`, `a@mail.(x)host`), and a
+//!   comment may hold the comma a line of addresses is parted at (`a@(,)host`): so each line of
+//!   the link (To, Cc, Bcc) is read once more whole, its white space and comments left out
+//!   wherever they stand, and what stands behind every `@` of that is read as a domain.
+//!   What stands behind a `#` is no part of the message
 //!   for this program, but one that keeps it writes to it: a fragment that holds an `@` is
 //!   refused. (A web address with escapes in its host is no link here: the program keeps none,
 //!   whoever adds it.)
@@ -31,6 +37,8 @@
 //!
 //! Read for every link address an agent's command adds to a message, one a message an agent's
 //! command opens holds, and one `signature.set` adds (`link_addresses::link_address_refusal`).
+
+use std::collections::HashMap;
 
 use mailcraft_model::Address;
 use mailcraft_model::host_mapping::mapped_host;
@@ -66,8 +74,10 @@ pub(super) fn host_refusal(id: &str, url: &str) -> Option<String> {
 /// as it reads decoded, each one it holds apart (a `,` or `;` that was written encoded separates
 /// two for the program that opens the link): its domain written as `xn--…` read as letters, then
 /// the address read as `compose.set` reads a line. The same for whatever stands behind every `@`
-/// of it, where the list reader finds no address or another one. A link with an `@` behind its
-/// `#` is refused: this program leaves a fragment out, another writes to it.
+/// of it, where the list reader finds no address or another one ([`behind_every_at`]), and once
+/// more for each line of the link whole, its white space and comments left out
+/// ([`without_white_space_and_comments`]). A link with an `@` behind its `#` is refused: this
+/// program leaves a fragment out, another writes to it.
 fn mailto_refusal(id: &str, url: &str) -> Option<String> {
     if fragment_holds_an_at(url) {
         return Some(format!(
@@ -89,24 +99,107 @@ fn mailto_refusal(id: &str, url: &str) -> Option<String> {
             }
         }
         // Mapped first, so that an `@` of another width is one too.
-        let mapped = mapped_host(address);
-        for (at, _) in mapped.match_indices('@') {
-            let after = mapped.get(at.saturating_add(1)..).unwrap_or("");
-            let domain = after.split(|c: char| c.is_whitespace() || DOMAIN_ENDS.contains(c)).next().unwrap_or("");
-            if let Some(why) = domain_refusal(id, "x", domain) {
-                return Some(why);
-            }
+        if let Some(why) = behind_every_at(id, &mapped_host(address)) {
+            return Some(why);
         }
         if let Some(why) = check_setter_text(id, "", &format!("mailto:{address}")) {
             return Some(why);
         }
     }
-    None
+    // Each line whole, as a mail program is handed it (the addresses of a line joined by commas,
+    // RFC 6068): there a comma inside a comment parts no address, and white space or a comment
+    // beside a dot of a domain is no part of it (RFC 5322), so both are left out before the read.
+    [&link.to, &link.cc, &link.bcc].into_iter().find_map(|line| behind_every_at(id, &without_white_space_and_comments(&mapped_host(&line.join(",")))))
+}
+
+/// Why what stands behind an `@` of `text` is refused as a domain ([`domain_refusal`]): behind
+/// each `@`, from where the white space and comments behind it end, up to where a domain ends.
+pub(super) fn behind_every_at(id: &str, text: &str) -> Option<String> {
+    let ends = comment_ends(text);
+    text.match_indices('@').find_map(|(at, _)| {
+        let after = past_white_space_and_comments(text, &ends, at.saturating_add(1));
+        domain_refusal(id, "x", domain_at_the_start_of(after))
+    })
+}
+
+/// Where each comment of `text` ends: for every `(` behind which the brackets close again, the
+/// place of the `)` that closes it (RFC 5322: a comment may hold another, and a backslash before
+/// a character of a comment makes it no bracket). A bracket behind a backslash is given its end
+/// as well, for a reader that meets it outside every comment, where a backslash hides nothing.
+/// One pass, whatever the text: nothing is read again for a comment that never closes.
+pub(super) fn comment_ends(text: &str) -> HashMap<usize, usize> {
+    let mut ends = HashMap::new();
+    // (The brackets still open, each with how deep the text stands behind it: one closes where
+    // the depth first falls below that.)
+    let (mut open, mut depth, mut escaped): (Vec<(usize, isize)>, isize, bool) = (Vec::new(), 0, false);
+    for (at, c) in text.char_indices() {
+        let counts = !escaped;
+        escaped = c == '\\' && !escaped;
+        match c {
+            '(' => {
+                depth = if counts { depth.saturating_add(1) } else { depth };
+                open.push((at, depth));
+            }
+            ')' if counts => {
+                depth = depth.saturating_sub(1);
+                while let Some((from, _)) = open.pop_if(|(_, deep)| *deep > depth) {
+                    ends.insert(from, at);
+                }
+            }
+            _ => {}
+        }
+    }
+    ends
+}
+
+/// `text` from `from` on, from where the white space and comments it starts with there end (RFC
+/// 5322 CFWS: a space, a tab, a folded line break, a comment in round brackets, another inside
+/// it, a backslash before a character of it, which is then no bracket). A comment that never
+/// closes is none: the text behind its opening bracket is read the same way. `ends`: where the
+/// comments of `text` end ([`comment_ends`]).
+pub(super) fn past_white_space_and_comments<'t>(text: &'t str, ends: &HashMap<usize, usize>, from: usize) -> &'t str {
+    let mut at = from;
+    loop {
+        let rest = text.get(at..).unwrap_or("");
+        at = match rest.chars().next() {
+            Some('(') => ends.get(&at).copied().unwrap_or(at).saturating_add(1),
+            Some(c) if c.is_whitespace() => at.saturating_add(c.len_utf8()),
+            _ => return rest,
+        };
+    }
+}
+
+/// `text` with its white space and comments left out wherever they stand: around an `@`, beside
+/// a dot of a domain, between two addresses (and a comma inside a comment with it). A bracket
+/// that opens no comment that closes, or closes none, is left out alone and what stands behind it
+/// is kept: it errs toward reading.
+pub(super) fn without_white_space_and_comments(text: &str) -> String {
+    let ends = comment_ends(text);
+    let mut left = String::with_capacity(text.len());
+    let mut at = 0;
+    while let Some(c) = text.get(at..).and_then(|rest| rest.chars().next()) {
+        at = match (c, ends.get(&at)) {
+            ('(', Some(end)) => end.saturating_add(1),
+            _ => {
+                if !(c.is_whitespace() || matches!(c, '(' | ')')) {
+                    left.push(c);
+                }
+                at.saturating_add(c.len_utf8())
+            }
+        };
+    }
+    left
 }
 
 /// What ends a domain in an address line, besides white space: the next address's separator, an
 /// angle bracket, a quote, a comment, another `@`.
 const DOMAIN_ENDS: &str = ",;<>\"()@";
+
+/// The domain `after` starts with (`after`: what stands behind an `@`): up to white space, or to
+/// what else ends a domain in an address line ([`DOMAIN_ENDS`]).
+pub(super) fn domain_at_the_start_of(after: &str) -> &str {
+    after.split(|c: char| c.is_whitespace() || DOMAIN_ENDS.contains(c)).next().unwrap_or("")
+}
 
 /// Why an address at `domain` is refused: the domain mapped as a mail program maps it (so that
 /// labels joined by a full stop of another width are labels, and `xn--` in another form is

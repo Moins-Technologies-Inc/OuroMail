@@ -383,6 +383,15 @@ pub struct Message {
     /// ([`crate::agent_mark`]): what can't be read is [`crate::agent_mark::UNKNOWN_SOURCE`].
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::agent_mark::sources_or_unknown")]
     pub agent_sources: Vec<Id>,
+    /// The lines the program itself wrote above the original quoted in it (OuroMail #5), as the
+    /// reply or forward that wrote them declared them: kept with a message made from an agent's
+    /// messages ([`Message::agent_sources`]) and with no other. When such a message is read whole
+    /// in the place of one of those that is gone, these lines are left out where they stand, and
+    /// what each copied in from the original is read on its own. Set only by the engine
+    /// (`cmd::compose`'s `build_as`), this computer's alone ([`Message::for_server`]), and read
+    /// leniently ([`crate::agent_mark`]): what can't be read declares nothing.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::agent_mark::header_or_none")]
+    pub quote_header: Vec<crate::agent_mark::QuoteHeaderLine>,
     pub pinned: bool,
     /// Its snooze (#949): when it comes back and where it came from; once it has come back, the
     /// mark it wears until opened. `None` for a message never snoozed.
@@ -820,6 +829,7 @@ impl Message {
         // which of the agent's messages it was made from.)
         self.agent_made = false;
         self.agent_sources = Vec::new();
+        self.quote_header = Vec::new();
         self
     }
 

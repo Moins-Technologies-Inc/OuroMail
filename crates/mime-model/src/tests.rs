@@ -588,6 +588,8 @@ fn message() -> impl Strategy<Value = Message> {
             agent_made: true,
             // Nor which of an agent's messages it was made from.
             agent_sources: vec![3],
+            // Nor the lines the program declared above a quoted original.
+            quote_header: vec![mailcraft_model::agent_mark::QuoteHeaderLine { line: "From: Not Carried".into(), copied: "Not Carried".into() }],
             pinned: true,
             snooze: Some(mailcraft_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
             warnings_dismissed: vec!["external".into()],

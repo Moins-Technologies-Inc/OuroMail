@@ -8,9 +8,11 @@
 //! Bcc, as an agent's `mail.new` reads its own), its Subject, its text and its link addresses,
 //! each against nothing as `compose.set` reads them in an empty message, with none of the
 //! exclusions G2 keeps for the owner's own mail (a draft opened again, the quoted original and its
-//! mark, the `RE:`/`FW:` Subject). It is read from the message, not from what the program wrote
-//! around it (an opening line, header lines in the interface language), so the words of the
-//! program are never what refuses it.
+//! mark, the `RE:`/`FW:` Subject). Its link addresses are every one a quote of it can carry,
+//! whatever their length (round 7), and what a message made again takes of the two pieces around
+//! a quote mark in it is read as that message takes it (round 8, [`super::reopened_piece`]). It
+//! is read from the message, not from what the program wrote around it (an opening line, header
+//! lines in the interface language), so the words of the program are never what refuses it.
 //!
 //! The mark is only on what was brought in (round 3, decision 2). A message written from one (a
 //! reply, a forward, a message sent again, a draft of these saved, by the owner or by an agent) is
@@ -22,19 +24,26 @@
 //! is written, as in any message (`compose.set`'s gate and the resulting-line check), so an
 //! agent's own reply is let off nothing by not being marked. When one of those messages is no
 //! longer there to read (deleted for good, or its number says nothing), the message made from it
-//! is read whole itself: it errs toward reading. Only a draft an agent brought in, saved again,
-//! stays marked: it is that draft still.
+//! is read whole itself: it errs toward reading. Read so, the lines the program itself wrote above
+//! the quoted original are left out, as the reply or forward declared them, and what they copied
+//! in from the original is read on its own ([`super::quote_header`]). Only a draft an agent
+//! brought in, saved again, stays marked: it is that draft still.
 //!
 //! The owner's drafts, quotes and signature stay excluded: what the owner brings in or writes is
 //! never marked, and the mark is no header, so no message file can set it.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
+use mailcraft_model::draft_signature::DraftSignature;
 use mailcraft_model::{Address, Id, Mailbox, Message};
 
 use super::check_setter_text;
 use super::line_field::line_field_refusal;
 use super::link_addresses::{link_address_refusal, paragraph_links};
+use super::quote_header::{copied_refusal, declared, without};
+use super::reopened_piece;
+use super::resulting_lines::{clean_alt, paragraphs_words};
 use crate::{Compose, Session};
 
 /// The commands that bring in messages from what they are handed (`data`, `entries`; an agent
@@ -142,7 +151,17 @@ pub(crate) fn attached_item_refusal(s: &Session, id: &str, item: Id) -> Option<S
 /// a Reply All, a draft opened again and Resend; each line as `mail.new` and `compose.set` read
 /// theirs), then its Subject, then its text part (which a reply, a forward or Resend carries as it
 /// is), then what the reading pane shows of it ([`Message::shown_text`], its HTML as text: the
-/// part under a quote mark included), then the link addresses of its HTML, each against nothing.
+/// part under a quote mark included), then the link addresses of its HTML, each against nothing:
+/// those its text holds as a message being written would hold them, then every other one a quote
+/// of it can carry (`mailcraft_html::quotable_links`: the original quoted under a reply or
+/// forward keeps addresses of up to 64 KiB, and `mailto:` and `tel:` ones with white space in
+/// them; a message's own text keeps none longer than 2,048 bytes and none with white space).
+/// Last, of a message whose HTML holds the quote mark, what Open Draft and Resend take of the two
+/// pieces around it ([`reopened_piece::carried`]): the text and the link addresses of each piece,
+/// read on its own, since the whole message may hold them as no content at all.
+/// Of a message written here (no agent's command brought it in), the header lines the program
+/// declared above a quoted original are left out of the text part and of what is shown, where
+/// they stand, and what they copied in from the original is read on its own first.
 fn message_refusal(id: &str, m: &Message) -> Option<String> {
     let lines: [&[Address]; 5] = [std::slice::from_ref(&m.from), &m.reply_to, &m.to, &m.cc, &m.bcc];
     if let Some(why) = lines.iter().find_map(|line| line_field_refusal(id, "", &line.iter().map(Address::full).collect::<Vec<_>>().join("; "))) {
@@ -151,13 +170,84 @@ fn message_refusal(id: &str, m: &Message) -> Option<String> {
     if let Some(why) = check_setter_text(id, "", &m.subject) {
         return Some(why);
     }
-    if let Some(why) = check_setter_text(id, "", &m.body.text) {
+    let header = declared(m);
+    // (The text part as it is and what is shown of the message, each read once.)
+    let (text_part, shown_text) = (m.body.text.as_str(), m.shown_text());
+    let (text, shown) = (without(header, text_part), without(header, &shown_text));
+    let copied_read = text.is_some() || shown.is_some();
+    if copied_read && let Some(why) = copied_refusal(id, header) {
         return Some(why);
     }
-    if let Some(why) = check_setter_text(id, "", &m.shown_text()) {
+    if let Some(why) = check_setter_text(id, "", text.as_deref().unwrap_or(text_part)) {
         return Some(why);
     }
-    let html = m.body.html.as_deref().map(mailcraft_mime_model::rich::from_html);
-    let links: Vec<&str> = html.iter().flat_map(|rich| rich.paragraphs().iter().flat_map(paragraph_links)).collect();
-    links.into_iter().find_map(|url| link_address_refusal(id, url))
+    if let Some(why) = check_setter_text(id, "", shown.as_deref().unwrap_or(&shown_text)) {
+        return Some(why);
+    }
+    let html = m.body.html.as_deref();
+    // Round 9 (R8-N2 / R8-C1): read whole-HTML links with the same draft reader (`safe_link`) that
+    // `cmd::compose::reopened` uses, so non-web schemes (`intent`, `webcal`, `ftp`, etc.) are read.
+    let rich = html.map(|h| mailcraft_mime_model::rich::from_html_with_pictures(h, &mut |_| None));
+    let links: Vec<&str> = rich.iter().flat_map(|rich| rich.paragraphs().iter().flat_map(paragraph_links)).collect();
+    if let Some(why) = links.iter().find_map(|url| link_address_refusal(id, url)) {
+        return Some(why);
+    }
+    // (Each address once: those read above are not read again.)
+    let carried = html.map(mailcraft_html::quotable_links).unwrap_or_default();
+    let mut read: HashSet<&str> = links.into_iter().collect();
+    if let Some(why) = carried.iter().filter(|url| read.insert(url.as_str())).find_map(|url| link_address_refusal(id, url)) {
+        return Some(why);
+    }
+    // Round 9 (R8-N1): a saved HTML signature snapshot (`Message::draft_signature`) is spliced into
+    // a reopened draft independently of its rendered fragment, so read its own paragraphs and HTML.
+    if let Some(snapshot) = m.draft_signature.as_ref()
+        && let Some(why) = draft_signature_refusal(id, snapshot)
+    {
+        return Some(why);
+    }
+    // Round 8: what a message made again (Open Draft, Resend) takes of the two pieces around the
+    // quote mark, which the whole message may hold as no content at all: the text of each, the
+    // declared header lines left out as above, then the link addresses not read yet.
+    let pieces = html.and_then(reopened_piece::carried)?;
+    for piece in &pieces.texts {
+        let rest = without(header, piece);
+        if rest.is_some()
+            && !copied_read
+            && let Some(why) = copied_refusal(id, header)
+        {
+            return Some(why);
+        }
+        if let Some(why) = check_setter_text(id, "", rest.as_deref().unwrap_or(piece)) {
+            return Some(why);
+        }
+    }
+    pieces.links.iter().filter(|url| read.insert(url.as_str())).find_map(|url| link_address_refusal(id, url))
+}
+
+/// What a draft's saved HTML signature snapshot ([`DraftSignature`]) carries into a reopened draft
+/// (OuroMail #5, round 9, R8-N1): its own body paragraphs (text, pasted tables, picture
+/// descriptions and link addresses of any `safe_link` scheme) and its raw HTML (text and link
+/// addresses as `authored_signature_html` and the draft reader keep them).
+fn draft_signature_refusal(id: &str, snapshot: &DraftSignature) -> Option<String> {
+    let sig = snapshot.signature();
+    let body_words = paragraphs_words(sig.body().paragraphs().iter(), &|pid| sig.picture(pid).and_then(|p| clean_alt(&p.alt)));
+    if let Some(why) = check_setter_text(id, "", &body_words) {
+        return Some(why);
+    }
+    if let Some(why) = sig.body().paragraphs().iter().flat_map(paragraph_links).find_map(|url| link_address_refusal(id, url)) {
+        return Some(why);
+    }
+    let html = sig.html()?;
+    let cleaned = mailcraft_html::quotable(html);
+    if let Some(why) = check_setter_text(id, "", &mailcraft_html::quote_to_text(&cleaned)) {
+        return Some(why);
+    }
+    let rich = mailcraft_mime_model::rich::from_html_with_pictures(html, &mut |_| None);
+    let links: Vec<&str> = rich.paragraphs().iter().flat_map(paragraph_links).collect();
+    if let Some(why) = links.iter().find_map(|url| link_address_refusal(id, url)) {
+        return Some(why);
+    }
+    let carried = mailcraft_html::quotable_links(html);
+    let mut seen: HashSet<&str> = links.into_iter().collect();
+    carried.iter().filter(|url| seen.insert(url.as_str())).find_map(|url| link_address_refusal(id, url))
 }

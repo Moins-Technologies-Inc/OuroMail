@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use super::followup::FollowUpPlan;
 use super::zimbra_mail::SENDING_NOT_BUILT;
 use super::{bad, base64_decode, done, fail, needs_compose, needs_message, source};
+use crate::agent::HeaderLine;
 use crate::composing::MAX_PROOF_LANGUAGE_CODES;
 use crate::session::SubjectStep;
 use crate::{BodyFormat, CmdError, CmdResult, CommandSpec, Compose, ComposeMode, InsertedSignature, Quote, Session, p};
@@ -441,19 +442,32 @@ fn reply_from(s: &Session, m: &Message) -> String {
     }
 }
 
-/// The original message under a reply or forward, as plain text.
-fn quoted(s: &Session, m: &Message) -> String {
+/// The header lines above the original `m` quoted under a reply or forward, in the order they
+/// are written, each with whether what follows its name is copied in from the original. Both
+/// forms of the quote are written from these, and they are what the message declares as the
+/// program's own (`agent::declare_quote_header`, OuroMail #5).
+fn header_lines(s: &Session, m: &Message) -> Vec<HeaderLine> {
     let [from, sent, to, cc, subject] = header_names(s);
-    let mut out = format!("\n\n{}\n", s.interface_language.t(ORIGINAL));
-    out.push_str(&format!("{from} {}\n", m.from.full()));
-    out.push_str(&format!("{sent} {}\n", sent_on(s, m)));
+    let mut lines =
+        vec![HeaderLine { name: from, value: m.from.full(), copied: true }, HeaderLine { name: sent, value: sent_on(s, m), copied: false }];
     if !m.to.is_empty() {
-        out.push_str(&format!("{to} {}\n", quoted_list(&m.to)));
+        lines.push(HeaderLine { name: to, value: quoted_list(&m.to), copied: true });
     }
     if !m.cc.is_empty() {
-        out.push_str(&format!("{cc} {}\n", quoted_list(&m.cc)));
+        lines.push(HeaderLine { name: cc, value: quoted_list(&m.cc), copied: true });
     }
-    out.push_str(&format!("{subject} {}\n\n", m.subject));
+    lines.push(HeaderLine { name: subject, value: m.subject.clone(), copied: true });
+    lines
+}
+
+/// The original message under a reply or forward, as plain text, under its `header` lines.
+fn quoted(s: &Session, m: &Message, header: &[HeaderLine]) -> String {
+    let mut out = format!("\n\n{}\n", s.interface_language.t(ORIGINAL));
+    for line in header {
+        out.push_str(&line.text());
+        out.push('\n');
+    }
+    out.push('\n');
     out.push_str(m.body.text.trim_end());
     out.push('\n');
     out
@@ -478,20 +492,13 @@ pub(crate) const QUOTE_MARK: &str = "<div id=\"mailcraft-quote\">";
 /// (`mailcraft_html::quotable`): it goes to other people, whose programs might run what ours never
 /// would. With it, the pictures written into the original (`data:`) that it shows, each to go
 /// as a part of its own ([`Written`]).
-fn quoted_html(s: &Session, m: &Message, html: &str, envs: &[mailcraft_html::Env]) -> (String, Vec<Attachment>) {
+fn quoted_html(m: &Message, header: &[HeaderLine], html: &str, envs: &[mailcraft_html::Env]) -> (String, Vec<Attachment>) {
     let e = mailcraft_html::escape;
-    let [from, sent, to, cc, subject] = header_names(s).map(e);
     let mut out = String::from(QUOTE_MARK);
     out.push_str("<hr style=\"border:none;border-top:solid #E1E1E1 1.0pt\"><div>");
-    out.push_str(&format!("<b>{from}</b> {}<br>", e(&m.from.full())));
-    out.push_str(&format!("<b>{sent}</b> {}<br>", e(&sent_on(s, m))));
-    if !m.to.is_empty() {
-        out.push_str(&format!("<b>{to}</b> {}<br>", e(&quoted_list(&m.to))));
-    }
-    if !m.cc.is_empty() {
-        out.push_str(&format!("<b>{cc}</b> {}<br>", e(&quoted_list(&m.cc))));
-    }
-    out.push_str(&format!("<b>{subject}</b> {}</div><br>\r\n", e(&m.subject)));
+    let lines: Vec<String> = header.iter().map(|line| format!("<b>{}</b> {}", e(line.name), e(&line.value))).collect();
+    out.push_str(&lines.join("<br>"));
+    out.push_str("</div><br>\r\n");
     let mut written = Written::of(m);
     out.push_str(&mailcraft_html::quotable_with_pictures(html, &mut |mime, picture| written.add(mime, picture), envs));
     out.push_str("\r\n</div>");
@@ -733,9 +740,10 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     // An original in HTML is carried below with its look; one in plain text is quoted in the body,
     // and so is one whose HTML the reading pane shows its text for.
     let (shown, envs) = as_shown(s, &m, place);
+    let header = if quoting { header_lines(s, &m) } else { Vec::new() };
     let quote = match shown {
         Some(html) if quoting => {
-            let (html, written) = quoted_html(s, &m, html, &envs);
+            let (html, written) = quoted_html(&m, &header, html, &envs);
             let text = quote_text(s.interface_language.t(ORIGINAL), &html);
             // The pictures the quote still shows: not those of what was left out of it. (A
             // forward carries the original's own as its attachments.) And those written into
@@ -746,7 +754,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
         }
         _ => None,
     };
-    let body = if quoting && quote.is_none() { quoted(s, &m) } else { String::new() };
+    let body = if quoting && quote.is_none() { quoted(s, &m, &header) } else { String::new() };
     let sig = chosen_signature(s, m.account, &from, None, true);
     // A line to write on, a blank one, then the signature above the original.
     let body = if sig.is_some() { format!("\n{}", body.strip_prefix('\n').unwrap_or(&body)) } else { body };
@@ -769,6 +777,8 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
         references: if mode == ComposeMode::Forward { Vec::new() } else { references },
         // A reply to or forward of an Encrypted message is Encrypted too, unless the owner turns it off (#30 R16).
         encrypt: super::encrypting::was_encrypted(&m).then_some(true),
+        // The lines written above the quoted original just now are the program's own.
+        quote_header: if quoting { crate::agent::declare_quote_header(s.interface_language.t(ORIGINAL), &header) } else { Vec::new() },
         ..Default::default()
     };
     if let Some(sig) = &sig {
@@ -1231,10 +1241,10 @@ fn reopened(s: &Session, m: &Message) -> Compose {
     // rich text, the original as it was carried. A draft is a file anybody could have written (or
     // an older MailCraft, which carried the original as it came), so what is below the mark is
     // made fit to quote again: for what this program wrote, that changes nothing.
-    let (own_html, quote) = match m.body.html.as_deref().and_then(|h| h.find(QUOTE_MARK).map(|at| (h, at))) {
-        Some((html, at)) => {
-            let end = html.rfind("</body>").filter(|end| *end >= at).unwrap_or(html.len());
-            let quoted = mailcraft_html::quotable(html.get(at..end).unwrap_or("")).trim_end().to_string();
+    // (The split is made where an agent's message is read by it: `agent::reopened_piece`.)
+    let (own_html, quote) = match m.body.html.as_deref().and_then(crate::agent::reopened_pieces) {
+        Some(pieces) => {
+            let (above, quoted) = (pieces.above, pieces.quoted);
             // (Its text part is what the HTML reads as: the text part the draft file carries is
             // only asked which language the opening line is in.)
             let marker = mailcraft_i18n::Lang::ALL
@@ -1244,7 +1254,7 @@ fn reopened(s: &Session, m: &Message) -> Compose {
                 .unwrap_or_else(|| s.interface_language.t(ORIGINAL));
             let text = quote_text(marker, &quoted);
             let pictures = shown_pictures(m, &quoted);
-            (Some(html.get(..at).unwrap_or("").to_string()), Some(Quote { text, html: quoted, pictures }))
+            (Some(above.to_string()), Some(Quote { text, html: quoted, pictures }))
         }
         None => (m.body.html.clone(), None),
     };
@@ -1344,6 +1354,10 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         references: m.references.clone(),
         signature,
         reopened_from: Some(m.id),
+        // The lines a message written here declared as the program's. A message an agent's
+        // command brought in declares nothing, whatever its mailbox file says, so no message made
+        // again from it takes a declaration from it (OuroMail #5, round 7).
+        quote_header: if m.agent_made { Vec::new() } else { m.quote_header.clone() },
         ..Default::default()
     }
 }
@@ -2313,6 +2327,8 @@ fn build_as(s: &Session, c: &Compose, strict: bool, message_id: Option<&str>) ->
         // keeps which of the agent's messages it was made from (OuroMail #5).
         agent_made: crate::agent::made_from_agents(c, &s.mailbox).0,
         agent_sources: crate::agent::made_from_agents(c, &s.mailbox).1,
+        // Kept only with a message made from an agent's: nothing else is ever read whole for it.
+        quote_header: if crate::agent::made_from_agents(c, &s.mailbox).1.is_empty() { Vec::new() } else { c.quote_header.clone() },
         message_id,
         ..Default::default()
     })

@@ -27,7 +27,8 @@
 //!   line count: in any other message it is text like any other;
 //! - the signature: its paragraphs are marked ([`Paragraph::signature`](mailcraft_model::rich::Paragraph));
 //! - the owner's draft opened again as the mailbox holds it (`ComposeMode::Draft`: Edit Draft,
-//!   Undo Send), which is that draft's text, compared with nothing it didn't already hold.
+//!   Undo Send), which is that draft's text, compared with nothing it didn't already hold (a draft
+//!   an agent's command brought in is read whole as opened, its restored signature included).
 
 use std::sync::Arc;
 
@@ -67,7 +68,7 @@ fn refusal(id: &str, mailbox: &Mailbox, load: &dyn Fn(Id) -> Option<Arc<Message>
         return Some(why);
     }
     if c.mode == ComposeMode::Draft {
-        return None;
+        return agent_made_draft_refusal(id, load, c);
     }
     if let Some(read) = template_refusal(id, c) {
         return read;
@@ -120,4 +121,16 @@ fn plain_quote_at(c: &Compose) -> Option<usize> {
         return None;
     }
     plain_quote_start(&c.body.plain())
+}
+
+/// What an agent's command opened from an agent-made draft (`ComposeMode::Draft` whose own message
+/// is `agent_made`; never the owner's own draft): every paragraph of the opened text (including a
+/// restored signature and anything revealed by splitting around its rendered fragment) and every
+/// link address it kept (all `safe_link` schemes).
+fn agent_made_draft_refusal(id: &str, load: &dyn Fn(Id) -> Option<Arc<Message>>, c: &Compose) -> Option<String> {
+    if !c.draft.or(c.reopened_from).and_then(load).is_some_and(|m| m.agent_made) {
+        return None;
+    }
+    let all = c.body.text().paragraphs();
+    check_setter_text(id, "", &words_of(c, all.iter())).or_else(|| all.iter().flat_map(paragraph_links).find_map(|url| link_address_refusal(id, url)))
 }

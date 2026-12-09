@@ -869,6 +869,12 @@ pub struct Compose {
     /// (OuroMail #5). Never read from a file.
     #[serde(skip)]
     pub agent_sources: Vec<Id>,
+    /// The lines the program wrote above the original quoted in it, as the reply or forward that
+    /// wrote them declared them ([`crate::agent::declare_quote_header`]): what is saved or sent
+    /// of a message made from an agent's keeps them
+    /// ([`mailcraft_model::Message::quote_header`], OuroMail #5). Never read from a file.
+    #[serde(skip)]
+    pub quote_header: Vec<mailcraft_model::agent_mark::QuoteHeaderLine>,
     /// Changed since it was opened or last saved.
     pub dirty: bool,
     /// The owner, not only an agent, changed it since it was opened (#494): an agent asks the

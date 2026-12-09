@@ -36,8 +36,14 @@ mod delete_form_tests;
 mod line_field;
 mod link_addresses;
 mod link_hosts;
+#[cfg(test)]
+mod link_hosts_tests;
 mod new_message_text;
 mod opened_messages;
+mod quote_header;
+mod reopened_piece;
+#[cfg(test)]
+mod reopened_piece_tests;
 mod resulting_lines;
 #[cfg(test)]
 mod resulting_lines_tests;
@@ -47,6 +53,8 @@ mod template_spans_tests;
 pub(crate) use agent_made::{agent_sources_of, attached_item_refusal, made_from_agents, mark_agent_messages};
 pub(crate) use new_message_text::new_message_refusal;
 pub(crate) use opened_messages::opened_message_refusal;
+pub(crate) use quote_header::{HeaderLine, declare as declare_quote_header};
+pub(crate) use reopened_piece::pieces as reopened_pieces;
 pub(crate) use resulting_lines::resulting_line_refusal;
 pub use template_spans::TemplateText;
 pub(crate) use template_spans::declare as declare_template;
