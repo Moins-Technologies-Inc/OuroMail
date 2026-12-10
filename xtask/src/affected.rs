@@ -42,6 +42,7 @@ const ALSO_READ_BY: &[(&str, &str)] = &[("crates/smime/testdata/", "mailcraft-mi
 /// complete.
 pub const TREE_WIDE: &[(&str, &str)] = &[
     ("crates/engine/tests/files_mark.rs", "binary_id(mailcraft-engine::files_mark)"),
+    ("crates/html/tests/compat_provenance.rs", "binary_id(mailcraft-html::compat_provenance)"),
     ("crates/model/src/headers_tests.rs", "(package(mailcraft-model) & test(/every_name_the_program_reads_stays_on_the_message$/))"),
     (
         "apps/mailcraft-cli/tests/graph_changes.rs",

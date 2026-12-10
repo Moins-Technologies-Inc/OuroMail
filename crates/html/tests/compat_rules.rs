@@ -433,7 +433,7 @@ fn a_document_with_only_warnings_is_checked_and_has_no_error() {
 }
 
 #[test]
-fn the_new_rules_have_their_rulebook_ids_and_severities() {
+fn the_new_rules_have_their_ids_and_severities() {
     let expected = [
         (Rule::DataUriImage, "OL-IMG-004", Severity::Error),
         (Rule::FormControl, "OL-EL-002", Severity::Error),
