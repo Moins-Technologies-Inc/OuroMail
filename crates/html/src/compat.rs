@@ -14,6 +14,14 @@
 //! at-rule). Comments, conditional comments and scripts are not checked, and nothing named by the
 //! document is fetched or opened.
 //!
+//! Provenance: all 24 rule identifiers (`OL-*` for classic Outlook / email-client HTML and
+//! CSS compatibility, `MC-*` for MailCraft's own authored-HTML writer limits) and all
+//! detection and fix logic here are original work under MIT OR Apache-2.0, not derived from
+//! any external vendor specification. Compatibility facts are cross-checked against
+//! `caniemail` (MIT License; see `NOTICE`), Microsoft's public Word 2007 HTML/CSS reference,
+//! and W3C/WHATWG/IETF specifications; see `docs/signature-compat-rules.md` for the per-rule
+//! source table.
+//!
 //! The rules:
 //!
 //! - `OL-IMG-001`: a picture whose source is SVG, by its path's extension or a `data:` type.
@@ -151,7 +159,9 @@ pub enum Rule {
 }
 
 impl Rule {
-    /// Every rule: the rulebook's, in the order of their ids, then MailCraft's own.
+    /// Every rule: the classic-Outlook / email-client compatibility rules (`OL-*`) in
+    /// identifier order, then MailCraft's own writer-limit rules (`MC-*`). See
+    /// `docs/signature-compat-rules.md`.
     pub const ALL: [Rule; 24] = [
         Rule::BackgroundImage,
         Rule::Gradient,
