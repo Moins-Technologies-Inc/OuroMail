@@ -23,8 +23,12 @@
 //!   the `@` end (RFC 5322 lets them stand there: `a@ host` and `a@(x)host` write to `host`).
 //!   They may stand beside every dot of a domain too (`a@mail . host`, `a@mail.(x)host`), and a
 //!   comment may hold the comma a line of addresses is parted at (`a@(,)host`): so each line of
-//!   the link (To, Cc, Bcc) is read once more whole, its white space and comments left out
-//!   wherever they stand, and what stands behind every `@` of that is read as a domain.
+//!   the link (To, Cc, Bcc) is read whole with its white space and comments left out wherever
+//!   they stand — once quote-blind, and once recognizing RFC 5322 quoted strings (`"..."`, with
+//!   `\"`/`\\` quoted-pairs) so brackets inside quotes cannot open or close comments around a
+//!   split `xn--` label — checking both what stands behind every `@` and every `xn--` label,
+//!   plus every `xn--` label standing anywhere in the raw decoded, host-mapped line regardless
+//!   of quotes, comments, brackets or backslashes around it.
 //!   What stands behind a `#` is no part of the message
 //!   for this program, but one that keeps it writes to it: a fragment that holds an `@` is
 //!   refused. (A web address with escapes in its host is no link here: the program keeps none,
@@ -75,8 +79,11 @@ pub(super) fn host_refusal(id: &str, url: &str) -> Option<String> {
 /// two for the program that opens the link): its domain written as `xn--…` read as letters, then
 /// the address read as `compose.set` reads a line. The same for whatever stands behind every `@`
 /// of it, where the list reader finds no address or another one ([`behind_every_at`]), and once
-/// more for each line of the link whole, its white space and comments left out
-/// ([`without_white_space_and_comments`]). A link with an `@` behind its `#` is refused: this
+/// more for each line of the link whole with its white space and comments left out, both
+/// quote-blind ([`without_white_space_and_comments`]) and quote-aware
+/// ([`without_white_space_and_comments_quote_aware`]), plus every `xn--` label standing anywhere
+/// in the mapped line and in the quote-aware stripped line ([`every_xn_label`]). A link with an
+/// `@` behind its `#` is refused: this
 /// program leaves a fragment out, another writes to it.
 fn mailto_refusal(id: &str, url: &str) -> Option<String> {
     if fragment_holds_an_at(url) {
@@ -109,7 +116,28 @@ fn mailto_refusal(id: &str, url: &str) -> Option<String> {
     // Each line whole, as a mail program is handed it (the addresses of a line joined by commas,
     // RFC 6068): there a comma inside a comment parts no address, and white space or a comment
     // beside a dot of a domain is no part of it (RFC 5322), so both are left out before the read.
-    [&link.to, &link.cc, &link.bcc].into_iter().find_map(|line| behind_every_at(id, &without_white_space_and_comments(&mapped_host(&line.join(",")))))
+    // Every `xn--` label standing anywhere in the mapped line is read as well, regardless of
+    // quotes, comments, brackets or backslashes around it (OuroMail #5, R7-C2 Option A), and one
+    // quote-aware whole-line reading beside the quote-blind one strips comments and white space
+    // outside closed RFC 5322 quoted strings so quoted brackets cannot hide a split `xn--` label
+    // (OuroMail #5, R10-N1).
+    [&link.to, &link.cc, &link.bcc].into_iter().find_map(|line| {
+        let mapped = mapped_host(&line.join(","));
+        behind_every_at(id, &without_white_space_and_comments(&mapped)).or_else(|| every_xn_label(id, &mapped)).or_else(|| {
+            let quote_aware = without_white_space_and_comments_quote_aware(&mapped);
+            behind_every_at(id, &quote_aware).or_else(|| every_xn_label(id, &quote_aware))
+        })
+    })
+}
+
+/// Why any `xn--` label token standing anywhere in `text` (already mapped with [`mapped_host`]) is
+/// refused ([`domain_refusal`]): each maximal ASCII label run (`[A-Za-z0-9-]`) that starts with
+/// `xn--` (ASCII case-insensitive), regardless of quotes, comments, brackets or backslashes around
+/// it. One linear pass over `text`.
+pub(super) fn every_xn_label(id: &str, text: &str) -> Option<String> {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+        .filter(|token| token.get(..4).is_some_and(|start| start.eq_ignore_ascii_case("xn--")))
+        .find_map(|label| domain_refusal(id, "x", label))
 }
 
 /// Why what stands behind an `@` of `text` is refused as a domain ([`domain_refusal`]): behind
@@ -182,6 +210,62 @@ pub(super) fn without_white_space_and_comments(text: &str) -> String {
             ('(', Some(end)) => end.saturating_add(1),
             _ => {
                 if !(c.is_whitespace() || matches!(c, '(' | ')')) {
+                    left.push(c);
+                }
+                at.saturating_add(c.len_utf8())
+            }
+        };
+    }
+    left
+}
+
+/// Where the RFC 5322 quoted string opening at `open` (`text[open..]`, starting with `"`) closes:
+/// the byte offset of its closing unescaped `"`, respecting quoted-pairs (`\"`, `\\`, `\c`), or
+/// `None` if it never closes.
+fn quoted_string_end(text: &str, open: usize) -> Option<usize> {
+    let mut escaped = false;
+    for (offset, c) in text.get(open.saturating_add(1)..)?.char_indices() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if c == '"' {
+            return Some(open.saturating_add(1).saturating_add(offset));
+        }
+    }
+    None
+}
+
+/// `text` with its white space and comments left out wherever they stand, while recognizing RFC
+/// 5322 quoted strings (`"..."`, with `\"` / `\\` quoted-pairs) outside comments as units so
+/// round brackets inside a closed quoted string do not open or close comments. Each closed quoted
+/// string is kept as `""` (preserving the delimiter boundary without leaving its brackets for
+/// later readers). An unclosed `"` is kept as a literal `"` so it never swallows the rest of the
+/// line; inside a comment `(...)`, `"` starts no quoted string; an unclosed `(` is dropped alone
+/// so what follows is still read. Linear in `text.len()`.
+pub(super) fn without_white_space_and_comments_quote_aware(text: &str) -> String {
+    let ends = comment_ends(text);
+    let mut left = String::with_capacity(text.len());
+    let mut at = 0;
+    let mut no_more_closed_quotes = false;
+    while let Some(c) = text.get(at..).and_then(|rest| rest.chars().next()) {
+        at = match c {
+            '"' if !no_more_closed_quotes => {
+                if let Some(close) = quoted_string_end(text, at) {
+                    left.push_str("\"\"");
+                    close.saturating_add(1)
+                } else {
+                    no_more_closed_quotes = true;
+                    left.push('"');
+                    at.saturating_add(1)
+                }
+            }
+            '(' => match ends.get(&at) {
+                Some(end) => end.saturating_add(1),
+                None => at.saturating_add(1),
+            },
+            _ => {
+                if !(c.is_whitespace() || c == ')') {
                     left.push(c);
                 }
                 at.saturating_add(c.len_utf8())
