@@ -6385,11 +6385,23 @@ msgstr "署名の編集"
 msgid "Edit Signature as Text"
 msgstr "署名をテキストで編集"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "署名をテキストとして編集しますか？"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "タスクの編集"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "テキストとして編集"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9750,6 +9762,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "両方を保持"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "HTML を維持"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -19761,6 +19779,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Microsoft Graph に切り替え"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "リッチ テキストに切り替えますか？"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "リッチ テキストに切り替え"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -19771,6 +19801,12 @@ msgstr "それらを使わずに切り替え"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Google サインインに切り替えても、ダウンロード済みのメッセージとフォルダーは保持されます。Google が同じアカウントでサインインしない限り、現在のアプリ パスワードが引き続き使用されます。"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "リッチ テキストに切り替えると、スタイル、表、リモート画像やリンク付き画像、カスタム HTML 書式が削除され、よりシンプルなリッチ テキストのコピーのみが残ります。"
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -23827,6 +23863,12 @@ msgstr "このメッセージは古い暗号化方式で送信されたため、
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "このメッセージは完全に削除されます。"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "このメッセージでは、HTML 署名のデザインではなく、エディターに表示されているシンプルなテキストのコピーが送信されます。保存済みの署名は変更されず、このメッセージのみに適用され、テキストを編集すると元に戻せません。"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

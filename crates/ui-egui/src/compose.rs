@@ -765,7 +765,7 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
         .on_hover_text(tl!("The signature is then sent as the simpler text shown here, not as it was designed"));
     app.hit.add("composeSignatureAsText", 0, edit.rect);
     if edit.clicked() {
-        let _ = app.run("compose.signatureAsText", json!({"value": true}));
+        crate::signature_switch_confirm::ask_compose_as_text(app);
     }
 }
 

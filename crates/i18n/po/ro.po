@@ -6471,11 +6471,23 @@ msgstr "Editare semnătură"
 msgid "Edit Signature as Text"
 msgstr "Editare semnătură ca text"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "Editați semnătura ca text?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "Editare sarcină"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "Editează ca text"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9914,6 +9926,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "Le păstrez pe amândouă"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "Păstrează HTML"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -20060,6 +20078,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Trecere la Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "Comutați la text îmbogățit?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "Comută la text îmbogățit"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -20070,6 +20100,12 @@ msgstr "Schimbare fără ele"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Trecerea la conectarea Google păstrează mesajele și dosarele descărcate. Parola de aplicație actuală rămâne în uz dacă Google nu se conectează exact cu acest cont."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "Comutarea la text îmbogățit elimină stilurile, tabelele, imaginile la distanță sau cu link și formatarea HTML personalizată, păstrând doar copia mai simplă de text îmbogățit."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24222,6 +24258,12 @@ msgstr "Acest mesaj a fost trimis cu o criptare mai veche, care nu poate spune d
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Acest mesaj va fi șters definitiv."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "Acest mesaj va trimite copia de text mai simplă afișată în editor în locul aspectului semnăturii HTML. Semnătura salvată rămâne neschimbată; aceasta afectează doar acest mesaj și nu poate fi anulată după ce editați textul."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

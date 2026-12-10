@@ -6471,11 +6471,23 @@ msgstr "Upravit podpis"
 msgid "Edit Signature as Text"
 msgstr "Upravit podpis jako text"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "Upravit podpis jako text?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "Upravit úkol"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "Upravit jako text"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9916,6 +9928,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "Ponechat obojí"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "Ponechat HTML"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -20062,6 +20080,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Přepnout na Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "Přepnout na formátovaný text?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "Přepnout na formátovaný text"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -20072,6 +20102,12 @@ msgstr "Přepnout bez nich"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Přechod na přihlášení přes Google zachová stažené zprávy a složky. Stávající heslo aplikace zůstane v použití, pokud se Google nepřihlásí jako tentýž účet."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "Přepnutím na formátovaný text se odstraní styly, tabulky, vzdálené nebo odkazované obrázky a vlastní formátování HTML a zůstane jen jednodušší kopie formátovaného textu."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24224,6 +24260,12 @@ msgstr "Tato zpráva byla odeslána starším šifrováním, které nepozná, zd
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Tato zpráva bude trvale odstraněna."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "Tato zpráva odešle jednodušší textovou kopii zobrazenou v editoru místo vzhledu HTML podpisu. Váš uložený podpis zůstane beze změny; týká se to jen této zprávy a po úpravě textu to nelze vrátit zpět."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

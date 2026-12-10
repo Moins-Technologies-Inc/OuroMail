@@ -6390,11 +6390,23 @@ msgstr "Editar Assinatura"
 msgid "Edit Signature as Text"
 msgstr "Editar Assinatura como Texto"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "Editar assinatura como texto?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "Editar Tarefa"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "Editar como texto"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9769,6 +9781,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "Manter Ambos"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "Manter HTML"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -19792,6 +19810,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Alternar para Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "Mudar para texto formatado?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "Mudar para texto formatado"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -19802,6 +19832,12 @@ msgstr "Alternar sem Elas"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Mudar para entrada do Google mantém suas mensagens e pastas transferidas. Sua palavra-passe de app atual continua em uso a menos que o Google entre como esta mesma conta."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "Mudar para texto formatado remove estilos, tabelas, imagens remotas ou ligadas e formatação HTML personalizada, deixando apenas a cópia mais simples em texto formatado."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -23876,6 +23912,12 @@ msgstr "Esta mensagem foi enviada com uma encriptação mais antiga que não con
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Esta mensagem será eliminada permanentemente."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "Esta mensagem enviará a cópia de texto mais simples mostrada no editor em vez do aspeto da assinatura HTML. A sua assinatura guardada permanece inalterada; isto afeta apenas esta mensagem e não pode ser anulado depois de editar o texto."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

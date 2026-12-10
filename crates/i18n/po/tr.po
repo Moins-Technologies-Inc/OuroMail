@@ -6474,11 +6474,23 @@ msgstr "İmzayı Düzenle"
 msgid "Edit Signature as Text"
 msgstr "İmzayı Metin Olarak Düzenle"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "İmza metin olarak düzenlensin mi?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "Görevi Düzenle"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "Metin olarak düzenle"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9903,6 +9915,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "İkisini de Koru"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "HTML’yi koru"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -20037,6 +20055,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Microsoft Graph'a Geç"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "Zengin metne geçilsin mi?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "Zengin metne geç"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -20047,6 +20077,12 @@ msgstr "Onlar Olmadan Geç"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Google oturum açmaya geçmek indirilen iletilerinizi ve klasörlerinizi korur. Google bu aynı hesap olarak oturum açmadığı sürece geçerli uygulama parolanız kullanımda kalır."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "Zengin metne geçmek stilleri, tabloları, uzak veya bağlantılı resimleri ve özel HTML biçimlendirmesini kaldırır; yalnızca daha basit zengin metin kopyası kalır."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24181,6 +24217,12 @@ msgstr "Bu ileti, değiştirilip değiştirilmediğini söyleyemeyen eski bir ş
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Bu ileti kalıcı olarak silinecek."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "Bu ileti, HTML imzasının tasarımı yerine düzenleyicide gösterilen daha basit metin kopyasını gönderir. Kayıtlı imzanız değişmez; bu yalnızca bu iletiyi etkiler ve metni düzenledikten sonra geri alınamaz."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

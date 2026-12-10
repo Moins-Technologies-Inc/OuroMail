@@ -6468,11 +6468,23 @@ msgstr "ხელმოწერის რედაქტირება"
 msgid "Edit Signature as Text"
 msgstr "ხელმოწერის რედაქტირება ტექსტად"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "დარედაქტირდეს ხელმოწერა ტექსტად?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "დავალების რედაქტირება"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "ტექსტად რედაქტირება"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9897,6 +9909,12 @@ msgstr "კბ"
 #, fuzzy
 msgid "Keep Both"
 msgstr "ორივეს შენარჩუნება"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "HTML-ის შენარჩუნება"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -20031,6 +20049,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Microsoft Graph-ზე გადასვლა"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "გადაირთოს ფორმატირებულ ტექსტზე?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "ფორმატირებულ ტექსტზე გადართვა"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -20041,6 +20071,12 @@ msgstr "გადასვლა მათ გარეშე"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "Google-ით შესვლაზე გადასვლისას თქვენი ჩამოტვირთული წერილები და საქაღალდეები შენარჩუნდება. თქვენი ამჟამინდელი აპლიკაციის პაროლი გამოყენებაში რჩება, თუ Google იმავე ანგარიშით არ შევა."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "ფორმატირებულ ტექსტზე გადართვა წაშლის სტილებს, ცხრილებს, დაშორებულ ან ბმულიან სურათებს და მორგებულ HTML ფორმატირებას, დატოვებს მხოლოდ ფორმატირებული ტექსტის უფრო მარტივ ასლს."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24174,6 +24210,12 @@ msgstr "ეს წერილი გაიგზავნა უფრო ძ�
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "ეს წერილი სამუდამოდ წაიშლება."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "ეს შეტყობინება HTML ხელმოწერის გაფორმების ნაცვლად რედაქტორში ნაჩვენებ უფრო მარტივ ტექსტურ ასლს გაგზავნის. თქვენი შენახული ხელმოწერა უცვლელი რჩება; ეს მხოლოდ ამ შეტყობინებას ეხება და ტექსტის რედაქტირების შემდეგ ვერ გაუქმდება."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

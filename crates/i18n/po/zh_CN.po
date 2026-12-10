@@ -6462,11 +6462,23 @@ msgstr "编辑签名"
 msgid "Edit Signature as Text"
 msgstr "将签名编辑为文本"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "将签名作为文本编辑？"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "编辑任务"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "作为文本编辑"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9873,6 +9885,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "两者都保留"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "保留 HTML"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -19987,6 +20005,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "切换到 Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "切换到富文本？"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "切换到富文本"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -19997,6 +20027,12 @@ msgstr "不带这些项目切换"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "切换到 Google 登录会保留您下载的邮件和文件夹。除非 Google 使用同一账户登录，否则您当前的应用密码将继续使用。"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "切换到富文本将移除样式、表格、远程或带链接的图片以及自定义 HTML 格式，仅保留较简单的富文本副本。"
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24113,6 +24149,12 @@ msgstr "此邮件是用较旧的加密方式发送的，无法判断途中是否
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "此邮件将被永久删除。"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "此邮件将发送编辑器中显示的较简单文本副本，而不是 HTML 签名的设计。您保存的签名保持不变；这仅影响此邮件，且编辑文本后无法撤销。"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

@@ -6459,11 +6459,23 @@ msgstr "Aláírás szerkesztése"
 msgid "Edit Signature as Text"
 msgstr "Az aláírás szerkesztése szövegként"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "Szerkeszti az aláírást szövegként?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "Feladat szerkesztése"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "Szerkesztés szövegként"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9878,6 +9890,12 @@ msgstr "KB"
 #, fuzzy
 msgid "Keep Both"
 msgstr "Tartsd meg mindkettőt"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "HTML megtartása"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -19998,6 +20016,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "Átkapcsolás Microsoft Graph- ra"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "Váltás formázott szövegre?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "Váltás formázott szövegre"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -20008,6 +20038,12 @@ msgstr "Váltás nélkül"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "A Google-bejelentkezésre történő átállás megtartja a letöltött üzeneteket és mappákat. Az aktuális app jelszavad használatban marad, kivéve, ha a Google ugyanazt a fiókot írja alá."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "A formázott szövegre váltás eltávolítja a stílusokat, táblázatokat, távoli vagy hivatkozott képeket és az egyéni HTML-formázást, és csak az egyszerűbb formázott szöveges másolatot hagyja meg."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -24142,6 +24178,12 @@ msgstr "Ezt a levelet régebbi titkosítással küldték, amely nem tudja megál
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Ezt az üzenetet véglegesen törölni kell."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "Ez az üzenet a szerkesztőben látható egyszerűbb szöveges másolatot küldi el a HTML-aláírás kialakítása helyett. A mentett aláírás változatlan marad; ez csak erre az üzenetre vonatkozik, és a szöveg szerkesztése után nem vonható vissza."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

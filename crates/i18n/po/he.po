@@ -6389,11 +6389,23 @@ msgstr "עריכת חתימה"
 msgid "Edit Signature as Text"
 msgstr "עריכת חתימה כטקסט"
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit Signature as Text?"
+msgstr "לערוך את החתימה כטקסט?"
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
 msgstr "עריכת משימה"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Edit as text"
+msgstr "ערוך כטקסט"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
@@ -9770,6 +9782,12 @@ msgstr "ק״ב"
 #, fuzzy
 msgid "Keep Both"
 msgstr "שמירת שניהם"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Keep HTML"
+msgstr "שמור HTML"
 
 #. command label
 #: crates/engine/src/cmd/device_limits.rs
@@ -19793,6 +19811,18 @@ msgid "Switch to Microsoft Graph"
 msgstr "מעבר אל Microsoft Graph"
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich Text?"
+msgstr "לעבור לטקסט עשיר?"
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switch to Rich text"
+msgstr "עבור לטקסט עשיר"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Switch without Them"
@@ -19803,6 +19833,12 @@ msgstr "מעבר בלעדיהם"
 #, fuzzy
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
 msgstr "המעבר לכניסה באמצעות Google שומר את ההודעות והתיקיות שהורדו. סיסמת האפליקציה הנוכחית שלך תמשיך לשמש אלא אם הכניסה ב־Google תתבצע לאותו החשבון."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
+msgstr "מעבר לטקסט עשיר מסיר סגנונות, טבלאות, תמונות מרוחקות או מקושרות ועיצוב HTML מותאם אישית, ומשאיר רק את העותק הפשוט יותר בטקסט עשיר."
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -23877,6 +23913,12 @@ msgstr "הודעה זו נשלחה בהצפנה ישנה יותר שאינה י�
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "הודעה זו תימחק לצמיתות."
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+#, fuzzy
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
+msgstr "הודעה זו תשלח את עותק הטקסט הפשוט יותר המוצג בעורך במקום עיצוב חתימת ה-HTML. החתימה השמורה שלך לא תשתנה; השינוי חל רק על הודעה זו ולא ניתן לבטלו לאחר עריכת הטקסט."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

@@ -29,6 +29,7 @@ pub(crate) fn page(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     );
     ui.add_space(6.0);
     after_leave_question(app, ui.ctx());
+    crate::signature_switch_confirm::after_switch_question(app, ui.ctx());
     crate::outlook_signature_import::inline_panel(app, ui, t);
     let names: Vec<String> = app.session.mailbox.signatures.iter().map(|s| s.name.clone()).collect();
     if app.session.signature_edit.is_none()
@@ -275,22 +276,29 @@ fn editing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let file_tab = file.enabled;
     let html = app.session.signature_edit.as_ref().and_then(|e| e.signature.html().map(str::to_string));
     ui.horizontal(|ui| {
-        for (on, label) in [(html.is_none(), tl!("Rich text")), (html.is_some(), tl!("HTML"))] {
-            if ui.add(egui::Button::selectable(on && !file_tab, label)).clicked() {
-                if file_tab && let Err(why) = app.run("ui.signatureFile", json!({"name": name, "enabled": false})) {
-                    refuse(app, why);
-                    continue;
-                }
-                if !on {
-                    app.signature_note = None;
-                    // HTML starts from what the signature is now.
-                    let source = match (&html, app.session.signature_edit.as_ref()) {
-                        (None, Some(e)) => json!(mailcraft_engine::mime::rich::to_html(e.body.text())),
-                        _ => serde_json::Value::Null,
-                    };
-                    if let Err(why) = app.run("signature.html", json!({"html": source})) {
+        let rich_tab = ui.add(egui::Button::selectable(html.is_none() && !file_tab, tl!("Rich text")));
+        app.hit.add("signatureRichTab", 0, rich_tab.rect);
+        if rich_tab.clicked() {
+            crate::signature_switch_confirm::on_rich_tab_clicked(app, ui.ctx(), &name, file_tab, html.as_deref());
+        }
+        let html_tab = ui.add(egui::Button::selectable(html.is_some() && !file_tab, tl!("HTML")));
+        app.hit.add("signatureHtmlTab", 0, html_tab.rect);
+        if html_tab.clicked() {
+            let ok = !file_tab
+                || match app.run("ui.signatureFile", json!({"name": name, "enabled": false})) {
+                    Ok(_) => true,
+                    Err(why) => {
                         refuse(app, why);
+                        false
                     }
+                };
+            if ok && html.is_none() {
+                app.signature_note = None;
+                // HTML starts from what the signature is now.
+                if let Some(source) = app.session.signature_edit.as_ref().map(|e| mailcraft_engine::mime::rich::to_html(e.body.text()))
+                    && let Err(why) = app.run("signature.html", json!({"html": source}))
+                {
+                    refuse(app, why);
                 }
             }
         }
@@ -864,6 +872,10 @@ mod html_import_tests;
 #[cfg(test)]
 #[path = "signature_picture_refusal_tests.rs"]
 mod picture_refusal_tests;
+
+#[cfg(test)]
+#[path = "signature_switch_confirm_tests.rs"]
+mod switch_confirm_tests;
 
 /// The open signature as `signature.save` keeps it: with the text it has now, which lets its HTML
 /// go when that text is no longer the HTML's (`Signature::set_body`). Save is judged on this.

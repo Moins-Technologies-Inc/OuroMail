@@ -368,6 +368,7 @@ mod signature_import;
 mod signature_link_tests;
 #[cfg(test)]
 mod signature_rename_tests;
+mod signature_switch_confirm;
 mod signatures;
 #[cfg(test)]
 mod signing_problems_tests;

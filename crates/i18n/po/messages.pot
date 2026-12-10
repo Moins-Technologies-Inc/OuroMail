@@ -5372,9 +5372,19 @@ msgstr ""
 msgid "Edit Signature as Text"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Edit Signature as Text?"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 msgid "Edit Task"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Edit as text"
 msgstr ""
 
 #. android
@@ -8207,6 +8217,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/open_shared.rs
 msgid "Keep Both"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Keep HTML"
 msgstr ""
 
 #. command label
@@ -16600,6 +16615,16 @@ msgid "Switch to Microsoft Graph"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Switch to Rich Text?"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Switch to Rich text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 msgid "Switch without Them"
 msgstr ""
@@ -16607,6 +16632,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Switching to Google sign-in keeps your downloaded messages and folders. Your current app password stays in use unless Google signs in as this same account."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "Switching to Rich text removes styles, tables, remote or linked pictures, and custom HTML formatting, leaving only the simpler rich-text copy."
 msgstr ""
 
 #. command label, interface, ribbon
@@ -20054,6 +20084,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "This message will be permanently deleted."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/signature_switch_confirm.rs
+msgid "This message will send the simpler text copy shown in the editor instead of the HTML signature's design. Your saved signature is unchanged; this affects only this message, and cannot be undone once you edit the text."
 msgstr ""
 
 #. interface
